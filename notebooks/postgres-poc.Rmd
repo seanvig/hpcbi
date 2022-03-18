@@ -1,0 +1,44 @@
+---
+title: "postgres-poc"
+author: "Sean Taylor"
+date: "3/18/2022"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(RPostgreSQL)
+library(DBI)
+```
+
+## Connection to to postgres
+
+```{r}
+pgdrv <- dbDriver(drvName = "PostgreSQL")
+
+db <- DBI::dbConnect(
+  pgdrv,
+  dbname="p_hpc_registration",
+  host="ppldss01",
+  user=Sys.getenv("LOGNAME"),
+  password = system("cat ~/.ssh/sch-passwd", intern=TRUE)
+)
+```
+
+## Basic queries
+```{r}
+dbListTables(db)
+```
+
+
+```{r}
+dbListFields(db, "hpc_log")
+```
+
+```{r}
+dbGetQuery(db, "
+           SELECT *
+           FROM ilab_billing
+           LIMIT 10")
+```
+
