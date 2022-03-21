@@ -8,7 +8,7 @@ output: html_document
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 library(RPostgreSQL)
-library(DBI)
+library(ggplot2)
 ```
 
 ## Connection to to postgres
@@ -36,9 +36,45 @@ dbListFields(db, "hpc_log")
 ```
 
 ```{r}
-dbGetQuery(db, "
+RPostgreSQL::dbGetQuery(db, "
            SELECT *
-           FROM ilab_billing
+           FROM hpc_log
            LIMIT 10")
+```
+
+## Dashboard queries
+
+### HPC Units Fraction
+
+```{r}
+start_date <- '2017-09'
+
+query <- ""
+query <- paste(query, "SELECT")
+query <- paste(query, "  sum(units) as job_units,")
+query <- paste(query, "  sum(ncpus * duration_min / 60) as cpu_hours,")
+query <- paste(query, "  sum(ncpus * duration_min / 60 / 46080) as util,")
+query <- paste(query, "  to_char(start_datetm, 'yyyy-MM') as RunDate,")
+query <- paste(query, "  project_code,")
+query <- paste(query, "  queue")
+query <- paste(query, "FROM")
+query <- paste(query, "  hpc_log")
+query <- paste(query, "WHERE")
+query <- paste(query, "  start_datetm >= to_date('", start_date, "', 'yyyy-MM')")
+query <- paste(query, "GROUP BY")
+query <- paste(query, "  RunDate,")
+query <- paste(query, "  project_code,")
+query <- paste(query, "  queue")
+query <- paste(query, "ORDER BY")
+query <- paste(query, "  RunDate")
+
+
+utilization <- dbGetQuery(db, query)
+utilization
+```
+```{r fig.width=10}
+ggplot(utilization) +
+  geom_bar(aes(x=rundate, y=cpu_hours, fill=queue), stat='identity') +
+  theme(axis.text.x=element_text(angle = 90))
 ```
 
