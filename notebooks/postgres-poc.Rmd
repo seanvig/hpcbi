@@ -9,6 +9,8 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE)
 library(RPostgreSQL)
 library(ggplot2)
+library(ggridges)
+library(dplyr)
 ```
 
 ## Connection to to postgres
@@ -38,8 +40,9 @@ dbListFields(db, "hpc_log")
 ```{r}
 RPostgreSQL::dbGetQuery(db, "
            SELECT *
-           FROM hpc_log
-           LIMIT 10")
+           FROM ilab_billing
+           WHERE lan='417200010801'
+           ")
 ```
 
 ## Dashboard queries
@@ -56,7 +59,14 @@ query <- paste(query, "  sum(ncpus * duration_min / 60) as cpu_hours,")
 query <- paste(query, "  sum(ncpus * duration_min / 60 / 46080) as util,")
 query <- paste(query, "  to_char(start_datetm, 'yyyy-MM') as RunDate,")
 query <- paste(query, "  project_code,")
-query <- paste(query, "  queue")
+query <- paste(query, "  queue,")
+query <- paste(query, "  CASE")
+query <- paste(query, "    WHEN queue = 'freeq' THEN 'Tier 1'")
+query <- paste(query, "    WHEN queue = 'paidq' THEN 'Tier 2'")
+query <- paste(query, "    WHEN queue = 'longq' THEN 'LongQ'")
+query <- paste(query, "    WHEN queue IN ('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') THEN 'Legacy'")
+query <- paste(query, "    ELSE 'Tier 3'")
+query <- paste(query, " END AS Tier")
 query <- paste(query, "FROM")
 query <- paste(query, "  hpc_log")
 query <- paste(query, "WHERE")
@@ -72,9 +82,174 @@ query <- paste(query, "  RunDate")
 utilization <- dbGetQuery(db, query)
 utilization
 ```
-```{r fig.width=10}
+```{r fig.width=15, fig.height=5}
+dates <- data.frame(
+  date=c("2018-10", "2020-03", "2020-04", "2020-07", "2021-05"),
+  event=c("CIDR", "COVID", "Showback", "Chargeback", "T2 Rate increase")
+)
+
 ggplot(utilization) +
-  geom_bar(aes(x=rundate, y=cpu_hours, fill=queue), stat='identity') +
+  geom_bar(aes(x=rundate, y=cpu_hours, fill=tier), stat='identity') +
+  geom_vline(data=dates, aes(xintercept=date), linetype="dotted") +
+  geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5), label=event))+
   theme(axis.text.x=element_text(angle = 90))
+```
+
+### Users per Tier
+```{r}
+start_date <- '2017-09'
+
+query <- ""
+query <- paste(query, "SELECT")
+query <- paste(query, "  COUNT(DISTINCT user_name),")
+query <- paste(query, "  CASE")
+query <- paste(query, "    WHEN queue = 'freeq' THEN 'Tier 1'")
+query <- paste(query, "    WHEN queue = 'paidq' THEN 'Tier 2'")
+query <- paste(query, "    WHEN queue = 'longq' THEN 'LongQ'")
+query <- paste(query, "    WHEN queue IN ('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') THEN 'Legacy'")
+query <- paste(query, "    ELSE 'Tier 3'")
+query <- paste(query, " END AS Tier,")
+query <- paste(query, "  to_char(start_datetm, 'yyyy-MM') as RunDate")
+query <- paste(query, "FROM")
+query <- paste(query, "  hpc_log")
+query <- paste(query, "WHERE")
+query <- paste(query, "  start_datetm >= to_date('", start_date, "', 'yyyy-MM')")
+query <- paste(query, "GROUP BY")
+query <- paste(query, "  Tier,")
+query <- paste(query, "  RunDate")
+
+
+userstier <- dbGetQuery(db, query)
+userstier
+
+```
+
+
+
+
+```{r}
+ggplot(userstier) +
+  geom_col(aes(x=rundate, y=count, fill=tier), position="fill") +
+  theme(axis.text.x=element_text(angle = 90))
+
+ggplot(userstier) +
+  geom_col(aes(x=rundate, y=count, fill=tier), position="stack") +
+  theme(axis.text.x=element_text(angle = 90))
+
+```
+
+
+
+### Power users
+
+```{r}
+start_date <- '2017-09'
+units_threshold <- 1000000
+
+query <- ""
+query <- paste(query, "select")
+query <- paste(query, "  *")
+query <- paste(query, "from")
+query <- paste(query, "  (")
+query <- paste(query, "    select")
+query <- paste(query, "      sum(units) as job_units,")
+query <- paste(query, "      to_char(start_datetm, 'yyyy-MM') as RunDate,")
+query <- paste(query, "      user_name")
+query <- paste(query, "    from")
+query <- paste(query, "      hpc_log")
+query <- paste(query, "    where")
+query <- paste(query, "      start_datetm >= to_date('", start_date, "', 'yyyy-MM')")
+query <- paste(query, "    group by")
+query <- paste(query, "      RunDate,")
+query <- paste(query, "      user_name")
+query <- paste(query, "    order by")
+query <- paste(query, "      RunDate")
+query <- paste(query, "  )")
+query <- paste(query, "where")
+query <- paste(query, "job_units > ", units_threshold)
+
+powerusers <- dbGetQuery(db, query)
+powerusers
+
+
+```
+
+
+### Utilization profile
+```{r}
+start_date <- '2017-09'
+
+query <- ""
+query <- paste(query, "SELECT")
+query <- paste(query, "  duration_min,")
+query <- paste(query, "  to_char(start_datetm, 'yyyy-MM') as RunDate")
+query <- paste(query, "FROM")
+query <- paste(query, "  hpc_log")
+query <- paste(query, "WHERE")
+query <- paste(query, "  start_datetm >= to_date('", start_date, "', 'yyyy-MM')")
+query <- paste(query, "AND  duration_min > 0")
+
+# query <- paste(query, " LIMIT 1000")
+
+joblength <- dbGetQuery(db, query) %>% 
+  mutate(bins = cut(duration_min, 
+                    breaks = c(0,1,2,5,10,30,60,120,360,Inf),
+                    labels = c('1 min', '2 min', '5 min', '10 min', 
+                               '30 min', '60 min', '120 min', '360 min', '> 360 min')))
+joblength
+
+```
+
+```{r}
+ggplot(joblength) +
+  geom_bar(aes(x=bins)) +
+  theme(axis.text.x=element_text(angle = 45))
+
+  # geom_density_ridges(aes(x=bins, y=duration_min))
+
+ggplot(joblength) +
+  geom_density(aes(x=duration_min)) +
+  scale_x_continuous(limits=c(0,400))
+
+ggplot(joblength) +
+  geom_histogram(aes(x=duration_min), boundary = 0) +
+  # scale_x_sqrt() +
+  # coord_trans(x="sqrt") +
+  scale_x_continuous(limits = c(0,400), trans="sqrt") +
+  scale_y_sqrt()
+
+```
+
+### Heavy users
+
+```{r}
+start_date <- '2017-09'
+units_threshold <- 100000
+
+query <- ""
+query <- paste(query, "SELECT")
+query <- paste(query, "  COUNT(DISTINCT user_name) AS users,")
+query <- paste(query, "  COUNT(CASE WHEN job_units > ", units_threshold, " THEN 1 END) AS heavy_users,")
+query <- paste(query, "  AVG(job_units) AS mean_units,")
+query <- paste(query, "  RunDate")
+query <- paste(query, "FROM")
+query <- paste(query, "  (SELECT")
+query <- paste(query, "    SUM(units) AS job_units,")
+query <- paste(query, "    to_char(start_datetm, 'yyyy-MM') as RunDate,")
+query <- paste(query, "    user_name")
+query <- paste(query, "  FROM")
+query <- paste(query, "    hpc_log")
+query <- paste(query, "  WHERE")
+query <- paste(query, "    start_datetm >= to_date('", start_date, "', 'yyyy-MM')")
+query <- paste(query, "  GROUP BY")
+query <- paste(query, "    user_name,")
+query <- paste(query, "    RunDate)")
+query <- paste(query, "GROUP BY")
+query <- paste(query, "  RunDate")
+
+
+powerusers <- dbGetQuery(db, query)
+powerusers
+
 ```
 
