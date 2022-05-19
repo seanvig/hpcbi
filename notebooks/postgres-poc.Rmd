@@ -34,15 +34,30 @@ dbListTables(db)
 
 
 ```{r}
-dbListFields(db, "hpc_log")
+dbListFields(db, "lan")
 ```
 
+### Adhoc Queries
+
+
+
+## Email users
+
 ```{r}
-RPostgreSQL::dbGetQuery(db, "
-           SELECT *
-           FROM ilab_billing
-           WHERE lan='417200010801'
+users <- dbGetQuery(db, "
+           SELECT user_email
+           FROM users
+           ;
            ")
+
+
+pis <- dbGetQuery(db, "SELECT distinct COALESCE(owner_email,pi_email_or_group_id) as pi_email
+                  FROM lan
+                  ")
+
+emails <- unique(c(users$user_email,pis$pi_email))
+
+paste(emails,collapse=";")
 ```
 
 ## Dashboard queries
