@@ -6,45 +6,54 @@ library(tidyverse)
 library(lubridate)
 
 
-#########
-ui <- dashboardPage(
-  dashboardHeader(title = "HPC Utilization"),
-  
-  dashboardSidebar(
-    sidebarMenu(
-      menuItem("Utilization", tabName='util', icon = icon("dashboard"))
-    )
-  ),
-  
-  dashboardBody(
-    tabItems(
-      #First tab content
-      tabItem(tabName='util',
-              fluidRow(
-                box(plotOutput("util"), width=12)
-              )
-      )
+## DB connection ---------------------
+### Set up connection
+pgdrv <- dbDriver(drvName = "PostgreSQL")
+
+db <- DBI::dbConnect(
+  pgdrv,
+  dbname="p_hpc_registration",
+  host="ppldss01",
+  user="svc_rsc_hpc_log",
+  password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
+)
+
+### connect to hpc log
+hpclog <- tbl(db, "hpc_log")
+
+
+
+## UI --------------------------------
+
+
+sidebar <- dashboardSidebar(
+  sidebarMenu(
+    menuItem("Utilization", tabName='util', icon = icon("dashboard"))
+  )
+)
+
+body <- dashboardBody(
+  tabItems(
+    #First tab content
+    tabItem(tabName='util',
+            fluidRow(
+              box(plotOutput("util"), width=12)
+            )
     )
   )
 )
 
 
-##############
+ui <- dashboardPage(
+  dashboardHeader(title = "HPC Utilization"),
+  sidebar,
+  body
+)
+
+
+## Server -----------------------
 server <- function(input, output) {
   
-  ### Set up connection
-  pgdrv <- dbDriver(drvName = "PostgreSQL")
-  
-  db <- DBI::dbConnect(
-    pgdrv,
-    dbname="p_hpc_registration",
-    host="ppldss01",
-    user="svc_rsc_hpc_log",
-    password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
-  )
-  
-  ### connect to hpc log
-  hpclog <- tbl(db, "hpc_log")
   
   ### Query
   start_date <- '2017-09'
