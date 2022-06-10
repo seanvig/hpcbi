@@ -7,6 +7,7 @@ library(lubridate)
 
 
 ## DB connection ---------------------
+
 ### Set up connection
 pgdrv <- dbDriver(drvName = "PostgreSQL")
 
@@ -21,6 +22,9 @@ db <- DBI::dbConnect(
 ### connect to hpc log
 hpclog <- tbl(db, "hpc_log")
 
+## Initialize variables
+service_date <- parse_date_time('2017-09', "ym")
+
 
 
 ## UI --------------------------------
@@ -34,10 +38,16 @@ sidebar <- dashboardSidebar(
 
 body <- dashboardBody(
   tabItems(
-    #First tab content
+    # First tab content
     tabItem(tabName='util',
             fluidRow(
               box(plotOutput("util"), width=12)
+            ),
+            fluidRow(
+              box(plotOutput('util_parse'), width = 4),
+              box(dateRangeInput("dates", h5("Date range"), 
+                             start = today() - months(1),
+                             format = "yyyy-mm-dd"), width=2)
             )
     )
   )
@@ -55,26 +65,69 @@ ui <- dashboardPage(
 server <- function(input, output) {
   
   
-  ### Query
-  start_date <- '2017-09'
+  ### Query---
   
-  utilization2 <- hpclog %>%
-    filter(start_datetm >= to_date(start_date, 'yyyy-MM')) %>%
-    select(project_code, queue, ncpus, duration_min, units)%>%
-    mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
+  
+  ## This version of the query pushes the entire operation to the 
+  ## postgres server. Not sure if it is more efficient than 
+  ## pulling a base query and using R functions to parse
+  
+  # utilization2 <- hpclog %>%
+  #   filter(start_datetm >= to_date(start_date, 'yyyy-MM')) %>%
+  #   select(project_code, queue, ncpus, duration_min, units)%>%
+  #   mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
+  #          tier=case_when(
+  #            queue == 'freeq' ~ 'Tier 1',
+  #            queue == 'paidq' ~ 'Tier 2',
+  #            queue == 'longq' ~ 'LongQ',
+  #            queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+  #            TRUE ~ 'Tier 3'
+  #          )) %>%
+  #   group_by(project_code, queue, rundate, tier) %>%
+  #   summarize (job_units=sum(units), 
+  #              cpu_hours=(sum(ncpus * duration_min/60)),
+  #              util=(sum(ncpus * duration_min/60/46080)),
+  #              .groups='keep')
+  
+  
+
+  ## This version of the query pulls a base query and then uses R functions to parse
+  hpclogparse <- hpclog %>%
+    filter(start_datetm >= to_date(service_date, 'yyyy-MM')) %>%
+    select(project_code, user_name, queue, ncpus, duration_min, units, start_datetm) %>%
+    collect() %>%
+    mutate(rundate=format(start_datetm, '%Y-%m'),
            tier=case_when(
              queue == 'freeq' ~ 'Tier 1',
              queue == 'paidq' ~ 'Tier 2',
              queue == 'longq' ~ 'LongQ',
              queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
              TRUE ~ 'Tier 3'
-           )) %>%
-    group_by(project_code, queue, rundate, tier) %>%
-    summarize (job_units=sum(units), 
+           ))
+  
+  ## This performs transformations for the global utilization table.
+  ## I don't want this to be reactive to the date picker
+  utilization <- hpclogparse  %>%
+    group_by(project_code, queue, rundate, tier, user_name) %>%
+    summarize (job_units=sum(units),
                cpu_hours=(sum(ncpus * duration_min/60)),
                util=(sum(ncpus * duration_min/60/46080)),
                .groups='keep')
+
+  ## This is a date reactive version of the above query. Is there a way 
+  ## to do this more efficiently so I don't have to replicate the same query?
+  util_slice <- reactive({
+    hpclogparse  %>%
+      filter(start_datetm >= format(input$dates[1])  & start_datetm < format(input$dates[2])) %>%
+      group_by(project_code, queue, rundate, tier, user_name) %>%
+      summarize (job_units=sum(units),
+                 cpu_hours=(sum(ncpus * duration_min/60)),
+                 util=(sum(ncpus * duration_min/60/46080)),
+                 .groups='keep')
+  })
   
+  
+    
   ### outputs
   
   output$util <- renderPlot({
@@ -83,13 +136,33 @@ server <- function(input, output) {
       event=c("CIDR", "COVID", "Showback", "Chargeback", "T2 Rate increase", "2022 DT")
     )
     
-    ggplot(utilization2) +
+
+    ggplot(utilization) +
       geom_bar(aes(x=rundate, y=cpu_hours, fill=tier), stat='identity') +
       geom_vline(data=dates, aes(xintercept=date), linetype="dotted") +
       geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
-      theme(axis.text.x=element_text(angle = 90))
+      theme(axis.text.x=element_text(angle = 90)) +
+      ggtitle("Total utilization")
   })
+  
+  output$util_parse <- renderPlot({
+    data <- util_slice() %>%
+      group_by(user_name) %>%
+      summarize(Utilization = sum(job_units)) %>%
+      arrange(desc(Utilization)) %>%
+      mutate(User = user_name) %>%
+      slice(1:10)
+    
+    ggplot(data, aes(x=reorder(User, Utilization), y=Utilization)) +
+      geom_segment(aes(xend=User, yend=0), color="skyblue")+
+      geom_point(size = 3, color = "blue") +
+      coord_flip()+
+      xlab("User") +
+      ggtitle("Top Users")
+  })
+  
 }
 
-##############
+
+## App -------------------------
 shinyApp(ui, server)
