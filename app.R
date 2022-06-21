@@ -21,6 +21,10 @@ db <- DBI::dbConnect(
 
 ### connect to hpc log
 hpclog <- tbl(db, "hpc_log")
+project <- tbl(db, "project")
+users <- tbl(db, "users")
+
+
 
 ## Initialize variables
 service_date <- parse_date_time('2017-09', "ym")
@@ -44,10 +48,15 @@ body <- dashboardBody(
               box(plotOutput("util"), width=12)
             ),
             fluidRow(
-              box(plotOutput('util_parse'), width = 4),
               box(dateRangeInput("dates", h5("Date range"), 
-                             start = today() - months(1),
-                             format = "yyyy-mm-dd"), width=2)
+                                 start = today() - months(1),
+                                 format = "yyyy-mm-dd"), width=3)
+              
+            ),
+            fluidRow(
+              box(plotOutput('util_parse'), width = 4),
+              box(plotOutput('proj_parse'), width = 4),
+              box(plotOutput('dept_parse'), width = 4)
             )
     )
   )
@@ -72,60 +81,109 @@ server <- function(input, output) {
   ## postgres server. Not sure if it is more efficient than 
   ## pulling a base query and using R functions to parse
   
-  # utilization2 <- hpclog %>%
-  #   filter(start_datetm >= to_date(start_date, 'yyyy-MM')) %>%
-  #   select(project_code, queue, ncpus, duration_min, units)%>%
-  #   mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
-  #          tier=case_when(
-  #            queue == 'freeq' ~ 'Tier 1',
-  #            queue == 'paidq' ~ 'Tier 2',
-  #            queue == 'longq' ~ 'LongQ',
-  #            queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-  #            TRUE ~ 'Tier 3'
-  #          )) %>%
-  #   group_by(project_code, queue, rundate, tier) %>%
-  #   summarize (job_units=sum(units), 
-  #              cpu_hours=(sum(ncpus * duration_min/60)),
-  #              util=(sum(ncpus * duration_min/60/46080)),
-  #              .groups='keep')
-  
-  
-
-  ## This version of the query pulls a base query and then uses R functions to parse
-  hpclogparse <- hpclog %>%
+  utilization <- hpclog %>%
     filter(start_datetm >= to_date(service_date, 'yyyy-MM')) %>%
-    select(project_code, user_name, queue, ncpus, duration_min, units, start_datetm) %>%
-    collect() %>%
-    mutate(rundate=format(start_datetm, '%Y-%m'),
+    select(project_code, queue, ncpus, duration_min, units)%>%
+    mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
            tier=case_when(
              queue == 'freeq' ~ 'Tier 1',
              queue == 'paidq' ~ 'Tier 2',
              queue == 'longq' ~ 'LongQ',
              queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
              TRUE ~ 'Tier 3'
-           ))
-  
-  ## This performs transformations for the global utilization table.
-  ## I don't want this to be reactive to the date picker
-  utilization <- hpclogparse  %>%
-    group_by(project_code, queue, rundate, tier, user_name) %>%
+           )) %>%
+    group_by(rundate, tier) %>%
     summarize (job_units=sum(units),
                cpu_hours=(sum(ncpus * duration_min/60)),
                util=(sum(ncpus * duration_min/60/46080)),
                .groups='keep')
+  
+  
+
+  ## This version of the query pulls a base query and then uses R functions to parse
+  # hpclogparse <- hpclog %>%
+  #   filter(start_datetm >= to_date(service_date, 'yyyy-MM')) %>%
+  #   select(project_code, user_name, queue, ncpus, duration_min, units, start_datetm) %>%
+  #   collect() %>%
+  #   mutate(rundate=format(start_datetm, '%Y-%m'),
+  #          tier=case_when(
+  #            queue == 'freeq' ~ 'Tier 1',
+  #            queue == 'paidq' ~ 'Tier 2',
+  #            queue == 'longq' ~ 'LongQ',
+  #            queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+  #            TRUE ~ 'Tier 3'
+  #          ))
+  
+  ## This performs transformations for the global utilization table.
+  ## I don't want this to be reactive to the date picker
+  # utilization <- hpclogparse  %>%
+  #   group_by(project_code, queue, rundate, tier, user_name) %>%
+  #   summarize (job_units=sum(units),
+  #              cpu_hours=(sum(ncpus * duration_min/60)),
+  #              util=(sum(ncpus * duration_min/60/46080)),
+  #              .groups='keep')
 
   ## This is a date reactive version of the above query. Is there a way 
   ## to do this more efficiently so I don't have to replicate the same query?
+  # util_slice <- reactive({
+  #   hpclogparse  %>%
+  #     filter(start_datetm >= format(input$dates[1])  & start_datetm < format(input$dates[2])) %>%
+  #     group_by(project_code, queue, rundate, tier, user_name) %>%
+  #     summarize (job_units=sum(units),
+  #                cpu_hours=(sum(ncpus * duration_min/60)),
+  #                util=(sum(ncpus * duration_min/60/46080)),
+  #                .groups='keep')
+  # })
+  
+  # start <- "2021-10-01"
+  # end <- "2022-06-20"
+  # 
+  # input <- data.frame(dates=c(start, end))
+  
   util_slice <- reactive({
-    hpclogparse  %>%
-      filter(start_datetm >= format(input$dates[1])  & start_datetm < format(input$dates[2])) %>%
-      group_by(project_code, queue, rundate, tier, user_name) %>%
-      summarize (job_units=sum(units),
-                 cpu_hours=(sum(ncpus * duration_min/60)),
-                 util=(sum(ncpus * duration_min/60/46080)),
-                 .groups='keep')
+    hpclog %>%
+      select(user_name, units, start_datetm )%>%
+      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      group_by(user_name) %>%
+      summarize(Utilization = sum(units)) %>%
+      # show_query()
+      collect() %>% 
+      arrange(desc(Utilization)) %>%
+      mutate(User = user_name) %>%
+      slice(1:10)
   })
   
+  
+  
+  proj_slice <- reactive({
+    hpclog %>%
+      left_join(project, by="project_code") %>%
+      select(project_name, units, start_datetm) %>%
+      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      group_by(project_name) %>%
+      summarize(Utilization = sum(units)) %>%
+      # show_query()
+      collect() %>%
+      arrange(desc(Utilization)) %>%
+      mutate(Project = project_name) %>%
+      replace_na(list(Project="Unknown")) %>%
+      slice(1:10)
+  })
+
+  dept_slice <- reactive({
+    hpclog %>%
+      left_join(users, by=c("user_name"="username")) %>%
+      select(department, units, start_datetm) %>%
+      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      group_by(department) %>%
+      summarize(Utilization = sum(units)) %>%
+      # show_query()
+      collect() %>%
+      arrange(desc(Utilization)) %>%
+      mutate(Department = department) %>%
+      replace_na(list(Department="Unknown")) %>%
+      slice(1:10)
+  })
   
     
   ### outputs
@@ -146,19 +204,34 @@ server <- function(input, output) {
   })
   
   output$util_parse <- renderPlot({
-    data <- util_slice() %>%
-      group_by(user_name) %>%
-      summarize(Utilization = sum(job_units)) %>%
-      arrange(desc(Utilization)) %>%
-      mutate(User = user_name) %>%
-      slice(1:10)
-    
-    ggplot(data, aes(x=reorder(User, Utilization), y=Utilization)) +
+    ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization)) +
       geom_segment(aes(xend=User, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
       coord_flip()+
       xlab("User") +
       ggtitle("Top Users")
+  })
+  
+  output$proj_parse <- renderPlot({
+
+    ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization)) +
+      geom_segment(aes(xend=Project, yend=0), color="skyblue")+
+      geom_point(size = 3, color = "blue") +
+      scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
+      coord_flip()+
+      xlab("Project") +
+      ggtitle("Top Projects")
+  })
+  
+  output$dept_parse <- renderPlot({
+    
+    ggplot(dept_slice(), aes(x=reorder(Department, Utilization), y=Utilization)) +
+      geom_segment(aes(xend=Department, yend=0), color="skyblue")+
+      geom_point(size = 3, color = "blue") +
+      scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
+      coord_flip()+
+      xlab("Department") +
+      ggtitle("Top Departments")
   })
   
 }

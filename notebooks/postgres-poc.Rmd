@@ -49,6 +49,30 @@ dbListFields(db, "lan")
 
 ### Adhoc Queries
 
+```{r}
+hpclog <- tbl(db, "hpc_log")
+project <- tbl(db, "project")
+project_user <- tbl(db, "project_user")
+users <- tbl(db, "users")
+lan <- tbl(db, "lan")
+project_lan <- tbl(db, "project_lan")
+
+res <- lan %>%
+  select(lan_code, lan, accounting_unit, pi_email_or_group_id) %>%
+  filter(pi_email_or_group_id == "john.aitchison@seattlechildrens.org") %>%
+  left_join((project_lan %>% 
+               select(project_code, lan_code)), by="lan_code") %>%
+  left_join((project_user %>%
+               select(project_code, user_code)), by="project_code") %>%
+  left_join((users %>%
+               select(user_code, username, user_email, department, job_title)), by="user_code") %>%
+  select(username, user_email, department,job_title) %>%
+  collect() %>%
+  unique()
+
+res
+
+```
 
 
 ## Email users
