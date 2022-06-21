@@ -7,9 +7,9 @@ library(lubridate)
 library(plotly)
 options(bitmapType='cairo') ## solves "unable to open connection to X11 disply" issue
 
-## DB connection ---------------------
+# DB connection ---------------------
 
-### Set up connection
+## Set up connection
 pgdrv <- dbDriver(drvName = "PostgreSQL")
 
 db <- DBI::dbConnect(
@@ -20,7 +20,7 @@ db <- DBI::dbConnect(
   password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
 )
 
-### connect to hpc log
+## connect to hpc log
 hpclog <- tbl(db, "hpc_log")
 project <- tbl(db, "project")
 users <- tbl(db, "users")
@@ -32,18 +32,20 @@ service_date <- parse_date_time('2017-09', "ym")
 
 
 
-## UI --------------------------------
+# UI --------------------------------
 
 
+## Sidebar layout 
 sidebar <- dashboardSidebar(
   sidebarMenu(
     menuItem("Utilization", tabName='util', icon = icon("dashboard"))
   )
 )
 
+## Body layout
 body <- dashboardBody(
   tabItems(
-    # First tab content
+    # Utilization tab content
     tabItem(tabName='util',
             fluidRow(
               box(plotlyOutput("util"), width=12)
@@ -75,7 +77,21 @@ ui <- dashboardPage(
 server <- function(input, output) {
   
   
-  ### Query---
+  ### Query
+  
+  ## This version of the query pulls a base query and then uses R functions to parse
+  # hpclogparse <- hpclog %>%
+  #   filter(start_datetm >= to_date(service_date, 'yyyy-MM')) %>%
+  #   select(project_code, user_name, queue, ncpus, duration_min, units, start_datetm) %>%
+  #   collect() %>%
+  #   mutate(rundate=format(start_datetm, '%Y-%m'),
+  #          tier=case_when(
+  #            queue == 'freeq' ~ 'Tier 1',
+  #            queue == 'paidq' ~ 'Tier 2',
+  #            queue == 'longq' ~ 'LongQ',
+  #            queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+  #            TRUE ~ 'Tier 3'
+  #          ))
   
   
   ## This version of the query pushes the entire operation to the 
@@ -103,44 +119,13 @@ server <- function(input, output) {
   
   
   
-  ## This version of the query pulls a base query and then uses R functions to parse
-  # hpclogparse <- hpclog %>%
-  #   filter(start_datetm >= to_date(service_date, 'yyyy-MM')) %>%
-  #   select(project_code, user_name, queue, ncpus, duration_min, units, start_datetm) %>%
-  #   collect() %>%
-  #   mutate(rundate=format(start_datetm, '%Y-%m'),
-  #          tier=case_when(
-  #            queue == 'freeq' ~ 'Tier 1',
-  #            queue == 'paidq' ~ 'Tier 2',
-  #            queue == 'longq' ~ 'LongQ',
-  #            queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-  #            TRUE ~ 'Tier 3'
-  #          ))
-  
   ## local variables to use for debugging
   # start <- "2021-10-01"
   # end <- "2022-06-20"
   # input <- data.frame(dates=c(start, end))
-  
-  user_slice <- reactive ({
-    user_slice <- hpclog %>%
-      left_join(users, by=c("user_name"="username")) %>%
-      select(user_name, user_email, departments, units, start_datetm )%>%
-      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD'))
-  })
-  
-  util_slice <- reactive({
-    util_slice <- user_slice() %>%
-      group_by(user_name, user_email) %>%
-      summarize(Utilization = sum(units)) %>%
-      # show_query()
-      collect() %>%
-      mutate(User = user_name) %>%
-      arrange(desc(Utilization)) %>%
-      ungroup() %>%
-      slice(1:10)
-  })
-  
+  # 
+
+  ## Query to pull top users
   util_slice <- reactive({
     util_slice <- hpclog %>%
       left_join(users, by=c("user_name"="username")) %>%
@@ -156,8 +141,8 @@ server <- function(input, output) {
       slice(1:10)
   })
   
-  
-  
+
+  ## Query to pull top projects 
   proj_slice <- reactive({
     proj_slice <- hpclog %>%
       left_join(project, by="project_code") %>%
@@ -173,6 +158,8 @@ server <- function(input, output) {
       slice(1:10)
   })
   
+  
+  ## Query to pull top departments
   dept_slice <- reactive({
     dept_slice <- hpclog %>%
       left_join(users, by=c("user_name"="username")) %>%
@@ -191,6 +178,8 @@ server <- function(input, output) {
   
   ### outputs
   
+  
+  ## plot overall utilization
   output$util <- renderPlotly({
     dates <- data.frame(
       date=c("2018-10", "2020-03", "2020-04", "2020-07", "2021-05", "2022-05"),
@@ -209,8 +198,9 @@ server <- function(input, output) {
     
   })
   
+  
+  ## plot top users
   output$util_parse <- renderPlotly({
-    
     p<- ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization, label=user_email)) +
       geom_segment(aes(xend=User, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
@@ -221,8 +211,8 @@ server <- function(input, output) {
     ggplotly(p, tooltip = c("label", "Utilization"))
   })
   
+  ## plot top projects
   output$proj_parse <- renderPlotly({
-    
     p<- ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization, label=Project)) +
       geom_segment(aes(xend=Project, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
@@ -234,8 +224,8 @@ server <- function(input, output) {
     ggplotly(p, tooltip = c("label", "Utilization"))
   })
   
+  ## plot top departments
   output$dept_parse <- renderPlotly({
-    
     p<- ggplot(dept_slice(), aes(x=reorder(Department, Utilization), y=Utilization, label=Department)) +
       geom_segment(aes(xend=Department, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
@@ -251,5 +241,5 @@ server <- function(input, output) {
 
 
 
-## App -------------------------
+# App -------------------------
 shinyApp(ui, server)
