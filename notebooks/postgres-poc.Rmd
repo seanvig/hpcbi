@@ -94,6 +94,13 @@ emails <- unique(c(users$user_email,pis$pi_email))
 paste(emails,collapse=";")
 ```
 
+```{r}
+pis <- lan %>%
+  mutate(pi_email = coalesce(owner_email, pi_email_or_group_id)) %>%
+  select(pi_email)
+```
+
+
 ## Dashboard queries
 
 ### dplyr base query

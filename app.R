@@ -24,6 +24,8 @@ db <- DBI::dbConnect(
 hpclog <- tbl(db, "hpc_log")
 project <- tbl(db, "project")
 users <- tbl(db, "users")
+project_lan <- tbl(db, "project_lan")
+lan <- tbl(db, "lan")
 
 
 
@@ -146,15 +148,19 @@ server <- function(input, output) {
   proj_slice <- reactive({
     proj_slice <- hpclog %>%
       left_join(project, by="project_code") %>%
-      select(project_name, units, start_datetm) %>%
+      left_join(project_lan, by="project_code") %>%
+      left_join(lan, by="lan_code") %>%
+      mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+      select(project_name, PI, units, start_datetm) %>%
       filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
-      group_by(project_name) %>%
+      group_by(project_name, PI) %>%
       summarize(Utilization = sum(units)) %>%
       # show_query()
       collect() %>%
       arrange(desc(Utilization)) %>%
       mutate(Project = project_name) %>%
       replace_na(list(Project="Unknown")) %>%
+      ungroup()%>%
       slice(1:10)
   })
   
@@ -213,7 +219,7 @@ server <- function(input, output) {
   
   ## plot top projects
   output$proj_parse <- renderPlotly({
-    p<- ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization, label=Project)) +
+    p<- ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization, label=Project, label2=PI)) +
       geom_segment(aes(xend=Project, yend=0), color="#00BFC4")+
       geom_point(size = 3, color = "#00A9FF") +
       scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
@@ -221,7 +227,7 @@ server <- function(input, output) {
       xlab("Project") +
       ggtitle("Top Projects")
     
-    ggplotly(p, tooltip = c("label", "Utilization"))
+    ggplotly(p, tooltip = c("label", "label2", "Utilization"))
   })
   
   ## plot top departments
