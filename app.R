@@ -5,7 +5,8 @@ library(ggplot2)
 library(tidyverse)
 library(lubridate)
 library(plotly)
-
+# options(shiny.usecairo=FALSE)
+# Sys.setenv("DISPLAY"=":0.0")
 
 ## DB connection ---------------------
 
@@ -46,7 +47,7 @@ body <- dashboardBody(
     # First tab content
     tabItem(tabName='util',
             fluidRow(
-              box(plotOutput("util"), width=12)
+              box(plotlyOutput("util"), width=12)
             ),
             fluidRow(
               box(dateRangeInput("dates", h5("Date range"), 
@@ -115,41 +116,40 @@ server <- function(input, output) {
   #            TRUE ~ 'Tier 3'
   #          ))
   
-  ## This performs transformations for the global utilization table.
-  ## I don't want this to be reactive to the date picker
-  # utilization <- hpclogparse  %>%
-  #   group_by(project_code, queue, rundate, tier, user_name) %>%
-  #   summarize (job_units=sum(units),
-  #              cpu_hours=(sum(ncpus * duration_min/60)),
-  #              util=(sum(ncpus * duration_min/60/46080)),
-  #              .groups='keep')
-
-  ## This is a date reactive version of the above query. Is there a way 
-  ## to do this more efficiently so I don't have to replicate the same query?
-  # util_slice <- reactive({
-  #   hpclogparse  %>%
-  #     filter(start_datetm >= format(input$dates[1])  & start_datetm < format(input$dates[2])) %>%
-  #     group_by(project_code, queue, rundate, tier, user_name) %>%
-  #     summarize (job_units=sum(units),
-  #                cpu_hours=(sum(ncpus * duration_min/60)),
-  #                util=(sum(ncpus * duration_min/60/46080)),
-  #                .groups='keep')
-  # })
-  
+  ## local variables to use for debugging
   # start <- "2021-10-01"
   # end <- "2022-06-20"
   # 
   # input <- data.frame(dates=c(start, end))
-
+  
+  user_slice <- reactive ({
+    user_slice <- hpclog %>%
+      left_join(users, by=c("user_name"="username")) %>%
+      select(user_name, user_email, departments, units, start_datetm )%>%
+      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD'))
+  })
+  
   util_slice <- reactive({
-    hpclog %>%
+    util_slice <- user_slice() %>%
+      group_by(user_name, user_email) %>%
+      summarize(Utilization = sum(units)) %>%
+      # show_query()
+      collect() %>%
+      mutate(User = user_name) %>%
+      arrange(desc(Utilization)) %>%
+      ungroup() %>%
+      slice(1:10)
+  })
+  
+  util_slice <- reactive({
+    util_slice <- hpclog %>%
       left_join(users, by=c("user_name"="username")) %>%
       select(user_name, user_email, units, start_datetm )%>%
       filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
       group_by(user_name, user_email) %>%
       summarize(Utilization = sum(units)) %>%
       # show_query()
-      collect() %>% 
+      collect() %>%
       mutate(User = user_name) %>%
       arrange(desc(Utilization)) %>%
       ungroup() %>%
@@ -159,7 +159,7 @@ server <- function(input, output) {
   
   
   proj_slice <- reactive({
-    hpclog %>%
+    proj_slice <- hpclog %>%
       left_join(project, by="project_code") %>%
       select(project_name, units, start_datetm) %>%
       filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
@@ -174,7 +174,7 @@ server <- function(input, output) {
   })
 
   dept_slice <- reactive({
-    foo<- hpclog %>%
+    dept_slice <- hpclog %>%
       left_join(users, by=c("user_name"="username")) %>%
       select(department, units, start_datetm) %>%
       filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
@@ -185,29 +185,32 @@ server <- function(input, output) {
       arrange(desc(Utilization)) %>%
       mutate(Department = department) %>%
       replace_na(list(Department="Unknown")) %>%
-      # reorder(Department, Utilization) %>%
       slice(1:10)
   })
   
     
   ### outputs
   
-  output$util <- renderPlot({
+  output$util <- renderPlotly({
     dates <- data.frame(
       date=c("2018-10", "2020-03", "2020-04", "2020-07", "2021-05", "2022-05"),
       event=c("CIDR", "COVID", "Showback", "Chargeback", "T2 Rate increase", "2022 DT")
     )
     
 
-    ggplot(utilization) +
+    p<- ggplot(utilization) +
       geom_bar(aes(x=rundate, y=cpu_hours, fill=tier), stat='identity') +
       geom_vline(data=dates, aes(xintercept=date), linetype="dotted") +
       geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
       theme(axis.text.x=element_text(angle = 90)) +
       ggtitle("Total utilization")
+    
+    ggplotly(p)
+    
   })
   
-  output$util_parse <- renderPlot({
+  output$util_parse <- renderPlotly({
+    
     p<- ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization, label=user_email)) +
       geom_segment(aes(xend=User, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
