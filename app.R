@@ -202,8 +202,8 @@ server <- function(input, output) {
   ## plot top users
   output$util_parse <- renderPlotly({
     p<- ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization, label=user_email)) +
-      geom_segment(aes(xend=User, yend=0), color="skyblue")+
-      geom_point(size = 3, color = "blue") +
+      geom_segment(aes(xend=User, yend=0), color="#7CAE00")+
+      geom_point(size = 3, color = "#00BE67") +
       coord_flip()+
       xlab("User") +
       ggtitle("Top Users")
@@ -214,8 +214,8 @@ server <- function(input, output) {
   ## plot top projects
   output$proj_parse <- renderPlotly({
     p<- ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization, label=Project)) +
-      geom_segment(aes(xend=Project, yend=0), color="skyblue")+
-      geom_point(size = 3, color = "blue") +
+      geom_segment(aes(xend=Project, yend=0), color="#00BFC4")+
+      geom_point(size = 3, color = "#00A9FF") +
       scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
       coord_flip()+
       xlab("Project") +
@@ -227,8 +227,8 @@ server <- function(input, output) {
   ## plot top departments
   output$dept_parse <- renderPlotly({
     p<- ggplot(dept_slice(), aes(x=reorder(Department, Utilization), y=Utilization, label=Department)) +
-      geom_segment(aes(xend=Department, yend=0), color="skyblue")+
-      geom_point(size = 3, color = "blue") +
+      geom_segment(aes(xend=Department, yend=0), color="#FF61CC")+
+      geom_point(size = 3, color = "#C77CFF") +
       scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
       coord_flip()+
       xlab("Department") +
