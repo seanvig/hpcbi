@@ -5,8 +5,7 @@ library(ggplot2)
 library(tidyverse)
 library(lubridate)
 library(plotly)
-# options(shiny.usecairo=FALSE)
-# Sys.setenv("DISPLAY"=":0.0")
+options(bitmapType='cairo') ## solves "unable to open connection to X11 disply" issue
 
 ## DB connection ---------------------
 
@@ -98,7 +97,9 @@ server <- function(input, output) {
     summarize (job_units=sum(units),
                cpu_hours=(sum(ncpus * duration_min/60)),
                util=(sum(ncpus * duration_min/60/46080)),
-               .groups='keep')
+               .groups='keep') %>%
+    collect() %>%
+    mutate(rundate=ym(rundate))
   
   
 
@@ -119,7 +120,6 @@ server <- function(input, output) {
   ## local variables to use for debugging
   # start <- "2021-10-01"
   # end <- "2022-06-20"
-  # 
   # input <- data.frame(dates=c(start, end))
   
   user_slice <- reactive ({
@@ -200,9 +200,9 @@ server <- function(input, output) {
 
     p<- ggplot(utilization) +
       geom_bar(aes(x=rundate, y=cpu_hours, fill=tier), stat='identity') +
-      geom_vline(data=dates, aes(xintercept=date), linetype="dotted") +
-      geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
-      theme(axis.text.x=element_text(angle = 90)) +
+      geom_vline(data=dates, aes(xintercept=as.numeric(ym(date))), linetype="dotted") +
+      geom_text(data=dates, aes(x=ym(date), y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
+      # theme(axis.text.x=element_text(angle = 90)) +
       ggtitle("Total utilization")
     
     ggplotly(p)
