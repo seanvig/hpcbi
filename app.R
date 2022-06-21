@@ -4,6 +4,7 @@ library(RPostgreSQL)
 library(ggplot2)
 library(tidyverse)
 library(lubridate)
+library(plotly)
 
 
 ## DB connection ---------------------
@@ -54,9 +55,9 @@ body <- dashboardBody(
               
             ),
             fluidRow(
-              box(plotOutput('util_parse'), width = 4),
-              box(plotOutput('proj_parse'), width = 4),
-              box(plotOutput('dept_parse'), width = 4)
+              box(plotlyOutput('util_parse'), width = 4),
+              box(plotlyOutput('proj_parse'), width = 4),
+              box(plotlyOutput('dept_parse'), width = 4)
             )
     )
   )
@@ -139,17 +140,19 @@ server <- function(input, output) {
   # end <- "2022-06-20"
   # 
   # input <- data.frame(dates=c(start, end))
-  
+
   util_slice <- reactive({
     hpclog %>%
-      select(user_name, units, start_datetm )%>%
+      left_join(users, by=c("user_name"="username")) %>%
+      select(user_name, user_email, units, start_datetm )%>%
       filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
-      group_by(user_name) %>%
+      group_by(user_name, user_email) %>%
       summarize(Utilization = sum(units)) %>%
       # show_query()
       collect() %>% 
-      arrange(desc(Utilization)) %>%
       mutate(User = user_name) %>%
+      arrange(desc(Utilization)) %>%
+      ungroup() %>%
       slice(1:10)
   })
   
@@ -171,7 +174,7 @@ server <- function(input, output) {
   })
 
   dept_slice <- reactive({
-    hpclog %>%
+    foo<- hpclog %>%
       left_join(users, by=c("user_name"="username")) %>%
       select(department, units, start_datetm) %>%
       filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
@@ -182,6 +185,7 @@ server <- function(input, output) {
       arrange(desc(Utilization)) %>%
       mutate(Department = department) %>%
       replace_na(list(Department="Unknown")) %>%
+      # reorder(Department, Utilization) %>%
       slice(1:10)
   })
   
@@ -204,38 +208,46 @@ server <- function(input, output) {
   })
   
   output$util_parse <- renderPlot({
-    ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization)) +
+    p<- ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization, label=user_email)) +
       geom_segment(aes(xend=User, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
       coord_flip()+
       xlab("User") +
       ggtitle("Top Users")
+    
+    ggplotly(p, tooltip = c("label", "Utilization"))
   })
   
-  output$proj_parse <- renderPlot({
+  output$proj_parse <- renderPlotly({
 
-    ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization)) +
+    p<- ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization, label=Project)) +
       geom_segment(aes(xend=Project, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
       scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
       coord_flip()+
       xlab("Project") +
       ggtitle("Top Projects")
+    
+    ggplotly(p, tooltip = c("label", "Utilization"))
   })
   
-  output$dept_parse <- renderPlot({
+  output$dept_parse <- renderPlotly({
     
-    ggplot(dept_slice(), aes(x=reorder(Department, Utilization), y=Utilization)) +
+    p<- ggplot(dept_slice(), aes(x=reorder(Department, Utilization), y=Utilization, label=Department)) +
       geom_segment(aes(xend=Department, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
       scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
       coord_flip()+
       xlab("Department") +
       ggtitle("Top Departments")
+    
+    ggplotly(p, tooltip = c("label", "Utilization"))
   })
   
 }
 
+
+##Plotly seems to be broken...Rstudio issue with plotting?
 
 ## App -------------------------
 shinyApp(ui, server)
