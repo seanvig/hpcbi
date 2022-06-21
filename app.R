@@ -22,6 +22,8 @@ db <- DBI::dbConnect(
 ### connect to hpc log
 hpclog <- tbl(db, "hpc_log")
 project <- tbl(db, "project")
+users <- tbl(db, "users")
+
 
 
 ## Initialize variables
@@ -46,11 +48,15 @@ body <- dashboardBody(
               box(plotOutput("util"), width=12)
             ),
             fluidRow(
+              box(dateRangeInput("dates", h5("Date range"), 
+                                 start = today() - months(1),
+                                 format = "yyyy-mm-dd"), width=3)
+              
+            ),
+            fluidRow(
               box(plotOutput('util_parse'), width = 4),
               box(plotOutput('proj_parse'), width = 4),
-              box(dateRangeInput("dates", h5("Date range"), 
-                             start = today() - months(1),
-                             format = "yyyy-mm-dd"), width=2)
+              box(plotOutput('dept_parse'), width = 4)
             )
     )
   )
@@ -129,7 +135,7 @@ server <- function(input, output) {
   #                .groups='keep')
   # })
   
-  # start <- "2022-05-20"
+  # start <- "2021-10-01"
   # end <- "2022-06-20"
   # 
   # input <- data.frame(dates=c(start, end))
@@ -160,11 +166,24 @@ server <- function(input, output) {
       collect() %>%
       arrange(desc(Utilization)) %>%
       mutate(Project = project_name) %>%
+      replace_na(list(Project="Unknown")) %>%
       slice(1:10)
-    
-    
   })
 
+  dept_slice <- reactive({
+    hpclog %>%
+      left_join(users, by=c("user_name"="username")) %>%
+      select(department, units, start_datetm) %>%
+      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      group_by(department) %>%
+      summarize(Utilization = sum(units)) %>%
+      # show_query()
+      collect() %>%
+      arrange(desc(Utilization)) %>%
+      mutate(Department = department) %>%
+      replace_na(list(Department="Unknown")) %>%
+      slice(1:10)
+  })
   
     
   ### outputs
@@ -185,13 +204,6 @@ server <- function(input, output) {
   })
   
   output$util_parse <- renderPlot({
-    # data <- util_slice() %>%
-    #   group_by(user_name) %>%
-    #   summarize(Utilization = sum(job_units)) %>%
-    #   arrange(desc(Utilization)) %>%
-    #   mutate(User = user_name) %>%
-    #   slice(1:10)
-    
     ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization)) +
       geom_segment(aes(xend=User, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
@@ -205,11 +217,22 @@ server <- function(input, output) {
     ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization)) +
       geom_segment(aes(xend=Project, yend=0), color="skyblue")+
       geom_point(size = 3, color = "blue") +
+      scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
       coord_flip()+
       xlab("Project") +
       ggtitle("Top Projects")
   })
   
+  output$dept_parse <- renderPlot({
+    
+    ggplot(dept_slice(), aes(x=reorder(Department, Utilization), y=Utilization)) +
+      geom_segment(aes(xend=Department, yend=0), color="skyblue")+
+      geom_point(size = 3, color = "blue") +
+      scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
+      coord_flip()+
+      xlab("Department") +
+      ggtitle("Top Departments")
+  })
   
 }
 
