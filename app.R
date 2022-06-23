@@ -27,6 +27,8 @@ users <- tbl(db, "users")
 project_lan <- tbl(db, "project_lan")
 lan <- tbl(db, "lan")
 
+
+## Initial queries
 totalusers <- users %>%
   select(user_code) %>%
   summarize(n()) %>%
@@ -230,6 +232,8 @@ server <- function(input, output) {
     
     valueBox(subtitle = "Active Users", users, icon=icon("user"), color="green", width = NULL)
   })
+  
+  ## Total projects value box
   output$activeProjects <- renderValueBox({
     
     proj <- proj_slice() %>%
@@ -239,6 +243,7 @@ server <- function(input, output) {
     valueBox(subtitle = "Active Projects", proj, icon=icon("file"), color="light-blue", width = NULL)
   })
   
+  ## Total departments value box
   output$activeDepts <- renderValueBox({
     
     dept <- dept_slice() %>%
