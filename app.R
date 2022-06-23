@@ -78,20 +78,30 @@ body <- dashboardBody(
                                  format = "yyyy-mm-dd"), width=3)
             ),
             
+            # fluidRow(
+            #   column(width = 4,
+            #          infoBox(totalusers, title = "Total Users", icon=icon("user"), color="green", width =NULL),
+            #          valueBoxOutput("activeUsers", width = NULL)
+            #          ),
+            #   column(width = 4,
+            #          infoBox(totalprojects, title = "Total Projects", icon=icon("file"), color="light-blue", width=NULL),
+            #          valueBoxOutput("activeProjects", width = NULL)
+            #          ),
+            #   column(width = 4,
+            #          infoBox(totaldept, title = "Total Departments", icon=icon("building"), color="purple", width=NULL),
+            #          valueBoxOutput("activeDepts", width = NULL)
+            #          )
+            # ),
+            
             fluidRow(
-              column(width = 4,
-                     infoBox(totalusers, title = "Total Users", icon=icon("user"), color="green", width =NULL),
-                     valueBoxOutput("activeUsers", width = NULL)
-                     ),
-              column(width = 4,
-                     infoBox(totalprojects, title = "Total Projects", icon=icon("file"), color="light-blue", width=NULL),
-                     valueBoxOutput("activeProjects", width = NULL)
-                     ),
-              column(width = 4,
-                     infoBox(totaldept, title = "Total Departments", icon=icon("building"), color="purple", width=NULL),
-                     valueBoxOutput("activeDepts", width = NULL)
-                     )
+              infoBox(totalusers, title = "Total Users", icon=icon("user"), color="green", width =2),
+              valueBoxOutput("activeUsers", width = 2),
+              infoBox(totalprojects, title = "Total Projects", icon=icon("file"), color="light-blue", width=2),
+              valueBoxOutput("activeProjects", width = 2),
+              infoBox(totaldept, title = "Total Departments", icon=icon("building"), color="purple", width=2),
+              valueBoxOutput("activeDepts", width = 2)
             ),
+             
             fluidRow(
               box(title = "Top Users",
                   background = "green", 
