@@ -27,6 +27,20 @@ users <- tbl(db, "users")
 project_lan <- tbl(db, "project_lan")
 lan <- tbl(db, "lan")
 
+totalusers <- users %>%
+  select(user_code) %>%
+  summarize(n()) %>%
+  pull()
+
+totalprojects <- project %>%
+  select(project_code) %>%
+  summarize(n()) %>%
+  pull()
+
+totaldept <- users %>%
+  select(department) %>%
+  pull() %>%
+  n_distinct()
 
 
 ## Initialize variables
@@ -50,18 +64,42 @@ body <- dashboardBody(
     # Utilization tab content
     tabItem(tabName='util',
             fluidRow(
-              box(plotlyOutput("util"), width=12)
-            ),
-            fluidRow(
-              box(dateRangeInput("dates", h5("Date range"), 
+              box(title = "Total utilization", status = "primary",
+                  solidHeader = TRUE, collapsible = TRUE,
+                  plotlyOutput("util"), width=9),
+              box(title = "Date selection", 
+                  solidHEader = TRUE, collapsible = TRUE,
+                  background = "light-blue",
+                  dateRangeInput("dates", "Date range:",
+                                 min = service_date,
                                  start = today() - months(1),
                                  format = "yyyy-mm-dd"), width=3)
-              
+            ),
+            
+            fluidRow(
+              column(width = 4,
+                     infoBox(totalusers, title = "Total Users", icon=icon("user"), color="green", width =NULL),
+                     valueBoxOutput("activeUsers", width = NULL)
+                     ),
+              column(width = 4,
+                     infoBox(totalprojects, title = "Total Projects", icon=icon("file"), color="light-blue", width=NULL),
+                     valueBoxOutput("activeProjects", width = NULL)
+                     ),
+              column(width = 4,
+                     infoBox(totaldept, title = "Total Departments", icon=icon("building"), color="purple", width=NULL),
+                     valueBoxOutput("activeDepts", width = NULL)
+                     )
             ),
             fluidRow(
-              box(plotlyOutput('util_parse'), width = 4),
-              box(plotlyOutput('proj_parse'), width = 4),
-              box(plotlyOutput('dept_parse'), width = 4)
+              box(title = "Top Users",
+                  background = "green", 
+                  plotlyOutput('util_parse'), width = 4),
+              box(title = "Top Projects",
+                  background = "light-blue", 
+                  plotlyOutput('proj_parse'), width = 4),
+              box(title = "Top Departments",
+                  background = "purple", 
+                  plotlyOutput('dept_parse'), width = 4)
             )
     )
   )
@@ -79,7 +117,7 @@ ui <- dashboardPage(
 server <- function(input, output) {
   
   
-  ### Query
+  ### Query -----
   
   ## This version of the query pulls a base query and then uses R functions to parse
   # hpclogparse <- hpclog %>%
@@ -139,8 +177,7 @@ server <- function(input, output) {
       collect() %>%
       mutate(User = user_name) %>%
       arrange(desc(Utilization)) %>%
-      ungroup() %>%
-      slice(1:10)
+      ungroup() 
   })
   
 
@@ -160,8 +197,7 @@ server <- function(input, output) {
       arrange(desc(Utilization)) %>%
       mutate(Project = project_name) %>%
       replace_na(list(Project="Unknown")) %>%
-      ungroup()%>%
-      slice(1:10)
+      ungroup()
   })
   
   
@@ -177,12 +213,40 @@ server <- function(input, output) {
       collect() %>%
       arrange(desc(Utilization)) %>%
       mutate(Department = department) %>%
-      replace_na(list(Department="Unknown")) %>%
-      slice(1:10)
+      replace_na(list(Department="Unknown")) 
   })
   
   
-  ### outputs
+  ## Query to count users
+  
+  ### outputs ----
+  
+  ## Total users value box
+  output$activeUsers <- renderValueBox({
+    
+    users <- util_slice() %>%
+      summarise(n()) %>%
+      pull()
+    
+    valueBox(subtitle = "Active Users", users, icon=icon("user"), color="green", width = NULL)
+  })
+  output$activeProjects <- renderValueBox({
+    
+    proj <- proj_slice() %>%
+      summarise(n()) %>%
+      pull()
+    
+    valueBox(subtitle = "Active Projects", proj, icon=icon("file"), color="light-blue", width = NULL)
+  })
+  
+  output$activeDepts <- renderValueBox({
+    
+    dept <- dept_slice() %>%
+      summarise(n()) %>%
+      pull()
+    
+    valueBox(subtitle = "Active Depts", dept, icon=icon("building"), color="purple", width = NULL)
+  })
   
   
   ## plot overall utilization
@@ -196,9 +260,9 @@ server <- function(input, output) {
     p<- ggplot(utilization) +
       geom_bar(aes(x=rundate, y=cpu_hours, fill=tier), stat='identity') +
       geom_vline(data=dates, aes(xintercept=as.numeric(ym(date))), linetype="dotted") +
-      geom_text(data=dates, aes(x=ym(date), y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
+      geom_text(data=dates, aes(x=ym(date), y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event)) #+
       # theme(axis.text.x=element_text(angle = 90)) +
-      ggtitle("Total utilization")
+      # ggtitle("Total utilization")
     
     ggplotly(p)
     
@@ -207,38 +271,48 @@ server <- function(input, output) {
   
   ## plot top users
   output$util_parse <- renderPlotly({
-    p<- ggplot(util_slice(), aes(x=reorder(User, Utilization), y=Utilization, label=user_email)) +
+    util <- util_slice() %>%
+      slice(1:10)
+    
+    p<- ggplot(util, aes(x=reorder(User, Utilization), y=Utilization, label=user_email)) +
       geom_segment(aes(xend=User, yend=0), color="#7CAE00")+
       geom_point(size = 3, color = "#00BE67") +
       coord_flip()+
-      xlab("User") +
-      ggtitle("Top Users")
+      xlab("User") #+
+      #ggtitle("Top Users")
     
     ggplotly(p, tooltip = c("label", "Utilization"))
   })
   
   ## plot top projects
   output$proj_parse <- renderPlotly({
-    p<- ggplot(proj_slice(), aes(x=reorder(Project, Utilization), y=Utilization, label=Project, label2=PI)) +
+    
+    proj <- proj_slice() %>%
+      slice(1:10)
+    
+    p<- ggplot(proj, aes(x=reorder(Project, Utilization), y=Utilization, label=Project, label2=PI)) +
       geom_segment(aes(xend=Project, yend=0), color="#00BFC4")+
       geom_point(size = 3, color = "#00A9FF") +
       scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
       coord_flip()+
-      xlab("Project") +
-      ggtitle("Top Projects")
+      xlab("Project") #+
+      #ggtitle("Top Projects")
     
     ggplotly(p, tooltip = c("label", "label2", "Utilization"))
   })
   
   ## plot top departments
   output$dept_parse <- renderPlotly({
-    p<- ggplot(dept_slice(), aes(x=reorder(Department, Utilization), y=Utilization, label=Department)) +
+    dept <- dept_slice() %>%
+      slice(1:10)
+    
+    p<- ggplot(dept, aes(x=reorder(Department, Utilization), y=Utilization, label=Department)) +
       geom_segment(aes(xend=Department, yend=0), color="#FF61CC")+
       geom_point(size = 3, color = "#C77CFF") +
       scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
       coord_flip()+
-      xlab("Department") +
-      ggtitle("Top Departments")
+      xlab("Department") #+
+      #ggtitle("Top Departments")
     
     ggplotly(p, tooltip = c("label", "Utilization"))
   })
