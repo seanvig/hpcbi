@@ -94,12 +94,14 @@ body <- dashboardBody(
             # ),
             
             fluidRow(
-              infoBox(totalusers, title = "Total Users", icon=icon("user"), color="green", width =2),
               valueBoxOutput("activeUsers", width = 2),
-              infoBox(totalprojects, title = "Total Projects", icon=icon("file"), color="light-blue", width=2),
+              infoBox(totalusers, title = "Total Users", icon=icon("user"), color="green", width =2),
+              
               valueBoxOutput("activeProjects", width = 2),
-              infoBox(totaldept, title = "Total Departments", icon=icon("building"), color="purple", width=2),
-              valueBoxOutput("activeDepts", width = 2)
+              infoBox(totalprojects, title = "Total Projects", icon=icon("file"), color="light-blue", width=2),
+              
+              valueBoxOutput("activeDepts", width = 2),
+              infoBox(totaldept, title = "Total Departments", icon=icon("building"), color="purple", width=2)
             ),
              
             fluidRow(
