@@ -152,25 +152,44 @@ server <- function(input, output) {
   ## postgres server. Not sure if it is more efficient than 
   ## pulling a base query and using R functions to parse
   
+  # utilization <- hpclog %>%
+  #   filter(start_datetm >= to_date(service_date, 'yyyy-MM')) %>%
+  #   select(event_jobid, queue, ncpus, duration_min, units, )%>%
+  #   mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
+  #          tier=case_when(
+  #            queue == 'freeq' ~ 'Tier 1',
+  #            queue == 'paidq' ~ 'Tier 2',
+  #            queue == 'longq' ~ 'LongQ',
+  #            queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+  #            TRUE ~ 'Tier 3'
+  #          )) %>%
+  #   # filter(rundate == "2017-09") %>%
+  #   # show_query()
+  #   # collect()
+  #   group_by(rundate, tier) %>%
+  #   summarize (cpu_hours=(sum(ncpus * duration_min/60)), #job_units=sum(units)
+  #             .groups='keep') %>% #util=(sum(ncpus * duration_min/60/46080))
+  #   # show_query()
+  #   collect() %>%
+  #   mutate(rundate=ym(rundate))
+  
   utilization <- hpclog %>%
     filter(start_datetm >= to_date(service_date, 'yyyy-MM')) %>%
-    select(project_code, queue, ncpus, duration_min, units)%>%
-    mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
-           tier=case_when(
-             queue == 'freeq' ~ 'Tier 1',
-             queue == 'paidq' ~ 'Tier 2',
-             queue == 'longq' ~ 'LongQ',
-             queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-             TRUE ~ 'Tier 3'
-           )) %>%
+    mutate(
+      rundate = date_trunc('month', start_datetm),
+      tier = case_when(
+        queue == 'freeq' ~ 'Tier 1',
+        queue == 'paidq' ~ 'Tier 2',
+        queue == 'longq' ~ 'LongQ',
+        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+        TRUE ~ 'Tier 3'
+      )
+    ) %>%
+    select(event_jobid, queue, ncpus, duration_min, units, rundate, tier) %>%
     group_by(rundate, tier) %>%
-    summarize (job_units=sum(units),
-               cpu_hours=(sum(ncpus * duration_min/60)),
-               util=(sum(ncpus * duration_min/60/46080)),
-               .groups='keep') %>%
+    summarize(cpu_hours = (sum(ncpus * duration_min / 60)), .groups = 'keep') %>%
     collect() %>%
-    mutate(rundate=ym(rundate))
-  
+    mutate(rundate = as.Date(rundate))  
   
   
   ## local variables to use for debugging

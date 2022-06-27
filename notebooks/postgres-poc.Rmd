@@ -113,6 +113,79 @@ hpclog <- tbl(db, "hpc_log")
 ```{r}
 start_date <- '2017-09'
 
+dplyrq <- function(start_date){
+  
+  utilization2 <- hpclog %>%
+    filter(end_datetm >= to_date(start_date, 'yyyy-MM')) %>%
+    select(project_code, queue, ncpus, duration_min, units)%>%
+    mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
+           tier=case_when(
+             queue == 'freeq' ~ 'Tier 1',
+             queue == 'paidq' ~ 'Tier 2',
+             queue == 'longq' ~ 'LongQ',
+             queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+             TRUE ~ 'Tier 3'
+           )) %>%
+    group_by(project_code, queue, rundate, tier) %>%
+    summarize (job_units=sum(units), 
+               cpu_hours=(sum(ncpus * duration_min/60)),
+               util=(sum(ncpus * duration_min/60/46080)),
+               .groups='keep')%>%
+  collect()
+  
+  return(utilization2)
+  
+}
+
+
+dashboardq <- function(start_date){
+  utilization <- hpclog %>%
+    filter(end_datetm >= to_date(start_date, 'yyyy-MM')) %>%
+    mutate(rundate=date_trunc('month', end_datetm),
+           tier=case_when(
+             queue == 'freeq' ~ 'Tier 1',
+             queue == 'paidq' ~ 'Tier 2',
+             queue == 'longq' ~ 'LongQ',
+             queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+             TRUE ~ 'Tier 3')
+           ) %>%
+    select(tier, ncpus, duration_min, rundate) %>%
+    group_by(rundate, tier) %>%
+    summarize(cpu_hours=(sum(ncpus * duration_min/60)), .groups='keep') %>%
+    # show_query()
+    collect() #%>%
+
+    
+    # mutate(rundate=ym(end_datetm),
+    #        tier=case_when(
+    #          queue == 'freeq' ~ 'Tier 1',
+    #          queue == 'paidq' ~ 'Tier 2',
+    #          queue == 'longq' ~ 'LongQ',
+    #          queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+    #          TRUE ~ 'Tier 3')
+    #        ) %>%
+
+    # mutate(rundate=to_char(end_datetm, 'yyyy-MM'),
+    #        tier=case_when(
+    #          queue == 'freeq' ~ 'Tier 1',
+    #          queue == 'paidq' ~ 'Tier 2',
+    #          queue == 'longq' ~ 'LongQ',
+    #          queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+    #          TRUE ~ 'Tier 3')
+    # ) %>%
+    # group_by(rundate, tier) %>%
+    # summarize (
+      # job_units=sum(units),
+      # cpu_hours=(sum(ncpus * duration_min/60)),
+      # util=(sum(ncpus * duration_min/60/46080)),
+      # .groups='keep')# %>%
+    # mutate(rundate=ym(rundate))
+}
+
+```
+
+
+```{r}
 utilization2 <- hpclog %>%
   filter(start_datetm >= to_date(start_date, 'yyyy-MM')) %>%
   select(project_code, queue, ncpus, duration_min, units)%>%
@@ -129,8 +202,6 @@ utilization2 <- hpclog %>%
              cpu_hours=(sum(ncpus * duration_min/60)),
              util=(sum(ncpus * duration_min/60/46080)),
              .groups='keep')
-
-
 ```
 
 ```{r fig.height=5, fig.width=15}
@@ -152,6 +223,42 @@ ggplot(utilization2) +
 ```{r}
 start_date <- '2017-09'
 
+sqlq <- function(start_date){
+  
+  query <- ""
+  query <- paste(query, "SELECT")
+  query <- paste(query, "  sum(units) as job_units,")
+  query <- paste(query, "  sum(ncpus * duration_min / 60) as cpu_hours,")
+  # query <- paste(query, "  sum(ncpus * duration_min / 60 / 46080) as util,")
+  query <- paste(query, "  to_char(end_datetm, 'yyyy-MM') as RunDate,")
+  query <- paste(query, "  project_code,")
+  query <- paste(query, "  queue,")
+  query <- paste(query, "  CASE")
+  query <- paste(query, "    WHEN queue = 'freeq' THEN 'Tier 1'")
+  query <- paste(query, "    WHEN queue = 'paidq' THEN 'Tier 2'")
+  query <- paste(query, "    WHEN queue = 'longq' THEN 'LongQ'")
+  query <- paste(query, "    WHEN queue IN ('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') THEN 'Legacy'")
+  query <- paste(query, "    ELSE 'Tier 3'")
+  query <- paste(query, " END AS Tier")
+  query <- paste(query, "FROM")
+  query <- paste(query, "  hpc_log")
+  query <- paste(query, "WHERE")
+  query <- paste(query, "  end_datetm >= to_date('", start_date, "', 'yyyy-MM')")
+  query <- paste(query, "GROUP BY")
+  query <- paste(query, "  RunDate,")
+  query <- paste(query, "  project_code,")
+  query <- paste(query, "  queue")
+  query <- paste(query, "ORDER BY")
+  query <- paste(query, "  RunDate")
+  
+  
+  utilization <- dbGetQuery(db, query)
+  return(utilization)
+}
+```
+
+
+```{r}
 query <- ""
 query <- paste(query, "SELECT")
 query <- paste(query, "  sum(units) as job_units,")
@@ -182,6 +289,23 @@ query <- paste(query, "  RunDate")
 utilization <- dbGetQuery(db, query)
 utilization
 ```
+
+
+### benchmarks
+```{r}
+system.time(results <- dplyrq(start_date))
+system.time(results <- dashboardq(start_date))
+system.time(results <- sqlq(start_date))
+
+```
+
+
+
+
+
+
+
+
 ```{r fig.width=15, fig.height=5}
 dates <- data.frame(
   date=c("2018-10", "2020-03", "2020-04", "2020-07", "2021-05"),
@@ -194,6 +318,9 @@ ggplot(utilization) +
   geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5), label=event))+
   theme(axis.text.x=element_text(angle = 90))
 ```
+
+
+
 
 ### Users per Tier
 ```{r}
