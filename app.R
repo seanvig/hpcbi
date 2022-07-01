@@ -252,8 +252,7 @@ server <- function(input, output) {
       # show_query()
       collect() %>%
       arrange(desc(Utilization)) %>%
-      mutate(Department = department) %>%
-      replace_na(list(Department="Unknown")) 
+      mutate(Department = replace(department, department =="", "Unknown"))
   })
 
   
