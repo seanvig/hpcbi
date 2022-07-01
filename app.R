@@ -188,41 +188,48 @@ server <- function(input, output) {
     select(event_jobid, queue, ncpus, duration_min, units, rundate, tier) %>%
     group_by(rundate, tier) %>%
     summarize(cpu_hours = (sum(ncpus * duration_min / 60)), .groups = 'keep') %>%
+    # show_query()
     collect() %>%
-    mutate(rundate = as.Date(rundate))  
+    mutate(rundate = as.Date(rundate))
   
   
   ## local variables to use for debugging
-  # start <- "2021-10-01"
-  # end <- "2022-06-20"
+  # start <- "2022-06-20"
+  # end <- "2022-06-30"
   # input <- data.frame(dates=c(start, end))
   # 
 
   ## Query to pull top users
   util_slice <- reactive({
     util_slice <- hpclog %>%
-      left_join(users, by=c("user_name"="username")) %>%
-      select(user_name, user_email, units, start_datetm )%>%
-      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
-      group_by(user_name, user_email) %>%
+      filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      select(user_name, units) %>%
+      left_join(
+        (users %>% 
+           select(username, user_email)
+        ), by=c("user_name"="username")) %>%
+      # show_query()     
+    
+    group_by(user_name, user_email) %>%
       summarize(Utilization = sum(units)) %>%
+      select(user_name, user_email, Utilization )%>%
       # show_query()
       collect() %>%
       mutate(User = user_name) %>%
       arrange(desc(Utilization)) %>%
-      ungroup() 
+      ungroup()
   })
   
 
   ## Query to pull top projects 
   proj_slice <- reactive({
     proj_slice <- hpclog %>%
+      filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
       left_join(project, by="project_code") %>%
       left_join(project_lan, by="project_code") %>%
       left_join(lan, by="lan_code") %>%
       mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-      select(project_name, PI, units, start_datetm) %>%
-      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      select(project_name, PI, units, end_datetm) %>%
       group_by(project_name, PI) %>%
       summarize(Utilization = sum(units)) %>%
       # show_query()
@@ -237,9 +244,9 @@ server <- function(input, output) {
   ## Query to pull top departments
   dept_slice <- reactive({
     dept_slice <- hpclog %>%
+      filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
       left_join(users, by=c("user_name"="username")) %>%
-      select(department, units, start_datetm) %>%
-      filter(start_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & start_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      select(department, units, end_datetm, user_name) %>%
       group_by(department) %>%
       summarize(Utilization = sum(units)) %>%
       # show_query()
@@ -248,7 +255,7 @@ server <- function(input, output) {
       mutate(Department = department) %>%
       replace_na(list(Department="Unknown")) 
   })
-  
+
   
   ## Query to count users
   
@@ -341,7 +348,7 @@ server <- function(input, output) {
   output$dept_parse <- renderPlotly({
     dept <- dept_slice() %>%
       slice(1:10)
-    
+
     p<- ggplot(dept, aes(x=reorder(Department, Utilization), y=Utilization, label=Department)) +
       geom_segment(aes(xend=Department, yend=0), color="#FF61CC")+
       geom_point(size = 3, color = "#C77CFF") +
