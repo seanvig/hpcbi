@@ -152,7 +152,7 @@ dashboardq <- function(start_date){
     select(tier, ncpus, duration_min, rundate) %>%
     group_by(rundate, tier) %>%
     summarize(cpu_hours=(sum(ncpus * duration_min/60)), .groups='keep') %>%
-    # show_query()
+    show_query()
     collect() #%>%
 
     
@@ -300,8 +300,36 @@ system.time(results <- sqlq(start_date))
 ```
 
 
+```{r}
+  start <- "2021-10-01"
+  end <- "2022-06-20"
+  input <- data.frame(dates=c(start, end))
+
+```
 
 
+```{r}
+
+userq <- function(){
+ hpclog %>%
+      filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
+      select(user_name, units) %>%
+      left_join(users, by=c("user_name"="username")) %>%
+      group_by(user_name, user_email) %>%
+      summarize(Utilization = sum(units)) %>%
+      select(user_name, user_email, Utilization )%>%
+      # show_query()
+      collect() %>%
+      mutate(User = user_name) %>%
+      arrange(desc(Utilization)) %>%
+      ungroup()
+}
+```
+
+```{r}
+system.time(results <- userq())
+
+```
 
 
 
