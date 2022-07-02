@@ -1,6 +1,32 @@
 library(shiny)
 library(shinydashboard)
 library(ggplot2)
+library(ggplot2)
+library(tidyverse)
+library(lubridate)
+library(plotly)
+library(RPostgreSQL)
+
+
+# DB connection ---------------------
+
+## Set up connection
+pgdrv <- dbDriver(drvName = "PostgreSQL")
+
+db <- DBI::dbConnect(
+  pgdrv,
+  dbname="p_hpc_registration",
+  host="ppldss01",
+  user="svc_rsc_hpc_log",
+  password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
+)
+
+## connect to hpc log
+hpclog <- tbl(db, "hpc_log")
+project <- tbl(db, "project")
+users <- tbl(db, "users")
+project_lan <- tbl(db, "project_lan")
+lan <- tbl(db, "lan")
 
 
 ## Initial queries -------------
