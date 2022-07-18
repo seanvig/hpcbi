@@ -10,6 +10,8 @@ options(bitmapType='cairo') ## solves "unable to open connection to X11 disply" 
 
 ## Initialize variables
 service_date <- parse_date_time('2017-09', "ym")
+core_date <- parse_date_time('2020-08', "ym")
+
 
 
 # UI --------------------------------
@@ -17,7 +19,8 @@ service_date <- parse_date_time('2017-09', "ym")
 ## Sidebar layout 
 sidebar <- dashboardSidebar(
   sidebarMenu(
-    menuItem("Utilization", tabName='util', icon = icon("dashboard"))
+    menuItem("Utilization", tabName='util', icon = icon("dashboard")),
+    menuItem("Project", tabName='proj', icon=icon("file"))
   )
 )
 
@@ -27,6 +30,10 @@ body <- dashboardBody(
     # Utilization tab content
     tabItem(tabName='util',
             utilizationUI('util', date=service_date)
+    ),
+    # Project tab content
+    tabItem(tabName='proj',
+            projectUI('proj', date=core_date)
     )
   )
 )
@@ -42,6 +49,8 @@ ui <- dashboardPage(
 # Server -----------------------
 server <- function(input, output) {
   utilizationServer('util', date=service_date)
+  
+  projectServer('proj', date=core_date)
 }
 
 
