@@ -29,7 +29,13 @@ project_lan <- tbl(db, "project_lan")
 lan <- tbl(db, "lan")
 
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-date <- core_date
+# date <- core_date
+
+projectlist <- project %>%
+  select(project_name, project_code) %>%
+  arrange(project_name) %>%
+  collect() %>%
+  deframe()
 
 
 ## UI logic ------------------
@@ -41,6 +47,13 @@ projectUI <- function(id, label = "Utilization", date){
     
     ## Total utilization --------
     fluidRow(
+      box(title = "Project selection", 
+          solidHEader = TRUE, collapsible = TRUE,
+          background = "light-blue",
+          selectInput(ns("project"), "Project",
+                      choices = projectlist,
+                      selected = RSC), 
+          width=3),
       box(title = "Total utilization", status = "primary",
           solidHeader = TRUE, collapsible = TRUE,
           plotlyOutput(ns("util")), width=9)
@@ -57,24 +70,26 @@ projectServer <- function(id, date,...){
       
       ## Total utilization ---------------
       ### Total utilization query
-      utilization <- hpclog %>%
+      utilization <- reactive({
+        hpclog %>%
         filter(start_datetm >= to_date(date, 'yyyy-MM')) %>%
         mutate(
           rundate = date_trunc('month', start_datetm)
         ) %>%
         select(event_jobid, queue, ncpus, duration_min, units, rundate, project_code) %>%
         inner_join(project, by="project_code") %>%
-        filter(project_code == RSC) %>%
+        filter(project_code == !!input$project) %>%
         group_by(rundate, queue) %>%
         summarize(cpu_hours = (sum(ncpus * duration_min / 60)), .groups = 'keep') %>%
         # show_query()
         collect() %>%
         mutate(rundate = as.Date(rundate))
+      })
       
       ### plot overall utilization
       output$util <- renderPlotly({
         
-        p<- ggplot(utilization) +
+        p<- ggplot(utilization()) +
           geom_bar(aes(x=rundate, y=cpu_hours, fill=queue), stat='identity') 
         
         ggplotly(p)
