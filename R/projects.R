@@ -80,7 +80,9 @@ projectServer <- function(id, date,...){
         inner_join(project, by="project_code") %>%
         filter(project_code == !!input$project) %>%
         group_by(rundate, queue) %>%
-        summarize(cpu_hours = (sum(ncpus * duration_min / 60)), .groups = 'keep') %>%
+        summarize(cpu_hours = (sum(ncpus * duration_min / 60)), 
+                  Utilization = sum(units),
+                  .groups = 'keep') %>%
         # show_query()
         collect() %>%
         mutate(rundate = as.Date(rundate))
@@ -90,7 +92,7 @@ projectServer <- function(id, date,...){
       output$util <- renderPlotly({
         
         p<- ggplot(utilization()) +
-          geom_bar(aes(x=rundate, y=cpu_hours, fill=queue), stat='identity') 
+          geom_bar(aes(x=rundate, y=Utilization, fill=queue), stat='identity') 
         
         ggplotly(p)
         

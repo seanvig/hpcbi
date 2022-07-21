@@ -122,7 +122,9 @@ utilizationServer <- function(id, date,...) {
         ) %>%
         select(event_jobid, queue, ncpus, duration_min, units, rundate, tier) %>%
         group_by(rundate, tier) %>%
-        summarize(cpu_hours = (sum(ncpus * duration_min / 60)), .groups = 'keep') %>%
+        summarize(cpu_hours = (sum(ncpus * duration_min / 60)), 
+                  Utilization = sum(units),
+                  .groups = 'keep') %>%
         collect() %>%
         mutate(rundate = as.Date(rundate))
       
@@ -135,9 +137,9 @@ utilizationServer <- function(id, date,...) {
         
         
         p<- ggplot(utilization) +
-          geom_bar(aes(x=rundate, y=cpu_hours, fill=tier), stat='identity') +
+          geom_bar(aes(x=rundate, y=Utilization, fill=tier), stat='identity') +
           geom_vline(data=dates, aes(xintercept=as.numeric(ym(date))), linetype="dotted") +
-          geom_text(data=dates, aes(x=ym(date), y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))
+          geom_text(data=dates, aes(x=ym(date), y= c(2.75e7, 2.75e7, 2.25e7, 2.5e7,2.75e7,2.75e7), label=event))
 
         ggplotly(p)
         
