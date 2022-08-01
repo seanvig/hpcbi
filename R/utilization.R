@@ -7,6 +7,8 @@ library(lubridate)
 library(plotly)
 library(RPostgreSQL)
 
+source("R/buildingBlocks.R")
+
 
 # DB connection ---------------------
 
@@ -85,13 +87,16 @@ utilizationUI <- function(id, label = "Utilization", date){
     fluidRow(
       box(title = "Top Users",
           background = "green",
-          plotlyOutput(ns('util_parse')), width = 4),
+          topChartOutput(ns('users')),
+          width = 4),
       box(title = "Top Projects",
           background = "light-blue",
-          plotlyOutput(ns('proj_parse')), width = 4),
+          topChartOutput(ns('projects')),
+          width = 4),
       box(title = "Top Departments",
           background = "purple",
-          plotlyOutput(ns('dept_parse')), width = 4)
+          topChartOutput(ns('depts')),
+          width = 4)
     )
     
     
@@ -160,9 +165,12 @@ utilizationServer <- function(id, date,...) {
           summarize(Utilization = sum(units)) %>%
           select(user_name, user_email, Utilization )%>%
           collect() %>%
-          mutate(User = user_name) %>%
+          ungroup() %>%
           arrange(desc(Utilization)) %>%
-          ungroup()
+          mutate(User = fct_reorder(user_name, Utilization)) 
+        
+        util_slice$user_name <- with(util_slice, reorder(User, Utilization))
+        return(util_slice)
       })
       
       ### Total users value box
@@ -176,18 +184,9 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top users
-      output$util_parse <- renderPlotly({
-        util <- util_slice() %>%
-          slice(1:10)
-
-        p<- ggplot(util, aes(x=reorder(User, Utilization), y=Utilization, label=user_email)) +
-          geom_segment(aes(xend=User, yend=0), color="#7CAE00")+
-          geom_point(size = 3, color = "#00BE67") +
-          coord_flip()+
-          xlab("User")
-
-        ggplotly(p, tooltip = c("label", "Utilization"))
-      })
+      topChartServer('users', foo=util_slice, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+                     line.color = "#7CAE00", point.color = "#00BE67",
+                     tooltip = c("label", "label2", "Utilization"))
       
       ## Top Projects -----------------
       ### Query to pull top projects
@@ -202,10 +201,11 @@ utilizationServer <- function(id, date,...) {
           group_by(project_name, PI) %>%
           summarize(Utilization = sum(units)) %>%
           collect() %>%
-          arrange(desc(Utilization)) %>%
           mutate(Project = project_name) %>%
           replace_na(list(Project="Unknown")) %>%
-          ungroup()
+          ungroup() %>%
+          arrange(desc(Utilization)) %>%
+          mutate(Project = fct_reorder(Project, Utilization)) 
       })
       
       ### Total projects value box
@@ -219,20 +219,11 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top projects
-      output$proj_parse <- renderPlotly({
+      topChartServer('projects', foo=proj_slice, cols=reactive(c("Project", "Utilization", "Project", "PI")),
+                     line.color = "#00BFC4", point.color = "#00A9FF",
+                     tooltip = c("label", "label2", "Utilization"))
 
-        proj <- proj_slice() %>%
-          slice(1:10)
-
-        p<- ggplot(proj, aes(x=reorder(Project, Utilization), y=Utilization, label=Project, label2=PI)) +
-          geom_segment(aes(xend=Project, yend=0), color="#00BFC4")+
-          geom_point(size = 3, color = "#00A9FF") +
-          scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
-          coord_flip()+
-          xlab("Project")
-
-        ggplotly(p, tooltip = c("label", "label2", "Utilization"))
-      })
+      
       
       ## Top Departments -----------
       ### Query to pull top departments
@@ -244,8 +235,11 @@ utilizationServer <- function(id, date,...) {
           group_by(department) %>%
           summarize(Utilization = sum(units)) %>%
           collect() %>%
+          mutate(Department = replace(department, department =="", "Unknown")) %>%
+          ungroup() %>%
           arrange(desc(Utilization)) %>%
-          mutate(Department = replace(department, department =="", "Unknown"))
+          mutate(Department = fct_reorder(Department, Utilization)) 
+        
       })
       
       ### Total departments value box
@@ -259,19 +253,10 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top departments
-      output$dept_parse <- renderPlotly({
-        dept <- dept_slice() %>%
-          slice(1:10)
-
-        p<- ggplot(dept, aes(x=reorder(Department, Utilization), y=Utilization, label=Department)) +
-          geom_segment(aes(xend=Department, yend=0), color="#FF61CC")+
-          geom_point(size = 3, color = "#C77CFF") +
-          scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
-          coord_flip()+
-          xlab("Department") 
-
-        ggplotly(p, tooltip = c("label", "Utilization"))
-      })
+      topChartServer('depts', foo=dept_slice, cols=reactive(c("Department", "Utilization", "Department")),
+                     line.color = "#FF61CC", point.color = "#C77CFF", 
+                     tooltip = c("label", "Utilization"))
+      
       
       
       
