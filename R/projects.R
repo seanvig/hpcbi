@@ -80,18 +80,35 @@ projectUI <- function(id, label = "Utilization", date){
     
     fluidRow(
       box(title = "LAN Information",
-          solidHeader = TRUE, collapsible = TRUE,
-          background = 'green',
+          solidHeader = TRUE, 
+          collapsible = TRUE, collapsed = TRUE,
+          background = 'blue',
           dataTableOutput(ns("lan")),
           width = 12)
     ),
     
     fluidRow(
       box(title = "User Information",
-          solidHeader = TRUE, collapsible = TRUE,
-          background = 'blue',
+          solidHeader = TRUE, 
+          collapsible = TRUE, collapsed = TRUE,
+          background = 'green',
           dataTableOutput(ns("user")),
           width = 12)
+    ),
+
+    fluidRow(
+      box(title = "Date selection", 
+          solidHEader = TRUE, collapsible = TRUE,
+          background = "light-blue",
+          dateRangeInput(ns("dates"), "Date range:",
+                         min = date,
+                         start = today() - months(1),
+                         format = "yyyy-mm-dd"), width=3),
+      
+      box(title = "Top Users",
+          background = "green",
+          topChartOutput(ns('users')),
+          width = 4)
     )
     
   )
@@ -109,9 +126,7 @@ projectServer <- function(id, date,...){
       utilization <- reactive({
         hpclog %>%
         filter(start_datetm >= to_date(date, 'yyyy-MM')) %>%
-        mutate(
-          rundate = date_trunc('month', start_datetm)
-        ) %>%
+        mutate(rundate = date_trunc('month', start_datetm)) %>%
         select(event_jobid, queue, ncpus, duration_min, units, rundate, project_code) %>%
         inner_join(project, by="project_code") %>%
         filter(project_code == !!input$project) %>%
@@ -119,7 +134,6 @@ projectServer <- function(id, date,...){
         summarize(cpu_hours = (sum(ncpus * duration_min / 60)), 
                   Utilization = sum(units),
                   .groups = 'keep') %>%
-        # show_query()
         collect() %>%
         mutate(rundate = as.Date(rundate))
       })
@@ -155,8 +169,8 @@ projectServer <- function(id, date,...){
 
       output$lan <- renderDataTable({
         dt <- project_lan %>%
-          # filter(project_code==!!input$project) %>%
-          filter(project_code==!!RSC) %>%
+          filter(project_code==!!input$project) %>%
+          # filter(project_code==!!RSC) %>%
           inner_join(lan, by = "lan_code") %>%
           select(lan, accounting_unit, pi_email_or_group_id, owner_email,
                  expiration_date, effective_start_date, effective_end_date) %>%
@@ -186,27 +200,82 @@ projectServer <- function(id, date,...){
         query <- paste(query, " SELECT *")
         query <- paste(query, " FROM")
         query <- paste(query, "  project_user")
-        query <- paste0(query, " WHERE project_code = '", RSC,"'")
+        query <- paste0(query, " WHERE project_code = '", input$project,"'")
         # query <- paste(query, "  project_code = ", RSC)
         query <- paste(query, ") AS pu")
         query <- paste(query, "ON u.user_code = pu.user_code")
         query
         
         projectUser <- dbGetQuery(db, query)
-        projectUser
         return(projectUser)
-        
-        
-        
-        
-        
-        
-        
       })
       
       output$user <- renderDataTable({
         projectUser()
       })
+      
+      ## Top Users ---------------
+      util_slice <- reactive({
+        data <- hpclog %>%
+          filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & 
+                   end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD') &
+                   project_code == !!input$project) %>%
+          select(user_name, units) %>%
+          inner_join(
+            (users %>%
+               select(username, user_email) %>%
+               filter(username %in% !!projectUser()$username)
+            ), by=c("user_name"="username")) %>%
+          group_by(user_name, user_email) %>%
+          summarize(utilization = sum(units)) %>%
+          select(user_name, user_email, utilization )%>%
+          ungroup() %>%
+          collect() %>%
+          arrange(desc(utilization)) %>%
+          mutate(User = fct_reorder(user_name, utilization),
+                 Utilization = utilization)
+        
+        return(data)
+        
+        # query <- ""
+        # query <- paste(query, "SELECT")
+        # query <- paste(query, " hpc.user_name, u.user_email,")
+        # query <- paste(query, " SUM(hpc.units) AS Utilization")
+        # query <- paste(query, "FROM")
+        # 
+        # query <- paste(query, "(")
+        # query <- paste(query, " SELECT user_name, units")
+        # query <- paste(query, " FROM hpc_log")
+        # query <- paste0(query, " WHERE (end_datetm >= to_date('", input$dates[1], "', 'yyyy-MM-DD') ")
+        # query <- paste0(query, " AND end_datetm < to_date('", input$dates[2], "', 'yyyy-MM-DD'))")
+        # query <- paste(query, ") AS hpc")
+        # 
+        # query <- paste(query, "INNER JOIN")
+        # query <- paste(query, "(")
+        # query <- paste(query, " SELECT username, user_email")
+        # query <- paste(query, " FROM users")
+        # query <- paste0(query, " WHERE username IN (", toString(sprintf("'%s'", projectUser()$username)), ")")
+        # query <- paste(query, ") AS u")
+        # query <- paste(query, "ON hpc.user_name = u.username")
+        # query <- paste(query, "GROUP BY hpc.user_name, u.user_email")
+        # query
+        # 
+        # result <- dbGetQuery(db, query)
+        # 
+        # data <- result %>%
+        #   arrange(desc(.data[['utilization']])) %>%
+        #   mutate(User = fct_reorder(.data[['user_name']], .data[['utilization']]),
+        #          Utilization = .data[['utilization']])
+        
+        # return(data)
+      })
+      
+
+      topChartServer('users', foo=util_slice, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+                     line.color = "#7CAE00", point.color = "#00BE67",
+                     tooltip = c("label", "label2", "Utilization"))
+
+      
     }
   )
   

@@ -169,8 +169,6 @@ utilizationServer <- function(id, date,...) {
           arrange(desc(Utilization)) %>%
           mutate(User = fct_reorder(user_name, Utilization)) 
         
-        util_slice$user_name <- with(util_slice, reorder(User, Utilization))
-        return(util_slice)
       })
       
       ### Total users value box
