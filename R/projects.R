@@ -58,8 +58,11 @@ projectUI <- function(id, label = "Utilization", date){
                    selectInput(ns("project"), "Project",
                                choices = projectlist,
                                selected = RSC),
+                   selectInput(ns("group"), "Group",
+                               choices = c("queue", "user_name"),
+                               selected = "queue"),
                    width = 12
-                   )
+               )
              ),
              fluidRow(
                box(
@@ -108,6 +111,11 @@ projectUI <- function(id, label = "Utilization", date){
       box(title = "Top Users",
           background = "green",
           topChartOutput(ns('users')),
+          width = 4),
+      
+      box(title = "Top Queues and Charges",
+          background = "blue",
+          topChartOutput(ns('queues')),
           width = 4)
     )
     
@@ -121,16 +129,22 @@ projectServer <- function(id, date,...){
     
     function(input, output, session) {
       
+      ## Helper functions --------------
+      mycurrency <- function(x){
+        return(paste("$", formatC(as.numeric(x), format="f", digits=2, big.mark=",")))
+      }
+      
+      
       ## Total utilization ---------------
       ### Total utilization query
       utilization <- reactive({
         hpclog %>%
         filter(start_datetm >= to_date(date, 'yyyy-MM')) %>%
         mutate(rundate = date_trunc('month', start_datetm)) %>%
-        select(event_jobid, queue, ncpus, duration_min, units, rundate, project_code) %>%
+        select(event_jobid, queue, ncpus, duration_min, units, rundate, project_code, user_name) %>%
         inner_join(project, by="project_code") %>%
         filter(project_code == !!input$project) %>%
-        group_by(rundate, queue) %>%
+        group_by(rundate, .data[[!!input$group]]) %>%
         summarize(cpu_hours = (sum(ncpus * duration_min / 60)), 
                   Utilization = sum(units),
                   .groups = 'keep') %>%
@@ -142,7 +156,7 @@ projectServer <- function(id, date,...){
       output$util <- renderPlotly({
         
         p<- ggplot(utilization()) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=queue), stat='identity') 
+          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[input$group]]), stat='identity') 
         
         ggplotly(p)
         
@@ -227,13 +241,15 @@ projectServer <- function(id, date,...){
                filter(username %in% !!projectUser()$username)
             ), by=c("user_name"="username")) %>%
           group_by(user_name, user_email) %>%
-          summarize(utilization = sum(units)) %>%
-          select(user_name, user_email, utilization )%>%
+          summarize(utilization = sum(units),
+                    cost = sum(units) * 0.0002 ) %>%
+          select(user_name, user_email, utilization, cost )%>%
           ungroup() %>%
           collect() %>%
           arrange(desc(utilization)) %>%
           mutate(User = fct_reorder(user_name, utilization),
-                 Utilization = utilization)
+                 Utilization = utilization,
+                 Cost = mycurrency(cost))
         
         return(data)
         
@@ -271,10 +287,46 @@ projectServer <- function(id, date,...){
       })
       
 
-      topChartServer('users', foo=util_slice, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+      topChartServer('users', df=util_slice, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
                      line.color = "#7CAE00", point.color = "#00BE67",
-                     tooltip = c("label", "label2", "Utilization"))
+                     tooltip = c("label", "label2", "label3", "Utilization"))
 
+      
+      
+      ## Top Queues and Charges ---------------
+      
+      queue_slice <- reactive({
+        data <- hpclog %>%
+          filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & 
+                   end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD') &
+                   project_code == !!input$project) %>%
+          select(queue, units, user_name) %>%
+          inner_join(
+            (users %>%
+               select(username, user_email) %>%
+               filter(username %in% !!projectUser()$username)
+            ), by=c("user_name"="username")) %>%
+          group_by(queue) %>%
+          summarize(utilization = sum(units),
+                    cost = sum(units) * 0.0002) %>%
+          select(queue, utilization, cost )%>%
+          ungroup() %>%
+          collect() %>%
+          arrange(desc(utilization)) %>%
+          mutate(Queue = fct_reorder(queue, utilization),
+                 Utilization = utilization,
+                 Cost = mycurrency(cost))
+        
+        return(data)
+        
+      })
+      
+      
+      topChartServer('queues', df=queue_slice, cols=reactive(c("Queue", "Utilization", "Cost")),
+                     line.color = "#00BFC4", point.color = "#00A9FF",
+                     tooltip = c("label", "Utilization"))
+      
+      
       
     }
   )

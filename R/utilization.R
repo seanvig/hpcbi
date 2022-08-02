@@ -182,7 +182,7 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top users
-      topChartServer('users', foo=util_slice, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+      topChartServer('users', df=util_slice, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "Utilization"))
       
@@ -217,7 +217,7 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top projects
-      topChartServer('projects', foo=proj_slice, cols=reactive(c("Project", "Utilization", "Project", "PI")),
+      topChartServer('projects', df=proj_slice, cols=reactive(c("Project", "Utilization", "Project", "PI")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
                      tooltip = c("label", "label2", "Utilization"))
 
@@ -251,7 +251,7 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top departments
-      topChartServer('depts', foo=dept_slice, cols=reactive(c("Department", "Utilization", "Department")),
+      topChartServer('depts', df=dept_slice, cols=reactive(c("Department", "Utilization", "Department")),
                      line.color = "#FF61CC", point.color = "#C77CFF", 
                      tooltip = c("label", "Utilization"))
       

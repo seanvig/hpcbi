@@ -13,7 +13,7 @@ topChartOutput <- function(id, label="topChart") {
     plotlyOutput(ns('top'))
 }
 
-topChartServer <- function(id, foo, cols, line.color, point.color, tooltip, ...) {
+topChartServer <- function(id, df, cols, line.color, point.color, tooltip, ...) {
   
   moduleServer(
     id,
@@ -22,12 +22,12 @@ topChartServer <- function(id, foo, cols, line.color, point.color, tooltip, ...)
       
       
       data <- reactive({
-        data <- foo() %>%
+        data <- df() %>%
           slice(1:10)
       })
       
       output$top<- renderPlotly({
-        p<-ggplot(data(), aes_string(x=cols()[1], y=cols()[2], label=cols()[3], label2=cols()[4])) +
+        p<-ggplot(data(), aes_string(x=cols()[1], y=cols()[2], label=cols()[3], label2=cols()[4], label3=cols()[5])) +
           geom_segment(aes_string(xend=cols()[1], yend=0), color=line.color)+
           geom_point(size = 3, color = point.color) +
           scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
