@@ -1,52 +1,13 @@
 library(shiny)
 library(shinydashboard)
 library(ggplot2)
-library(ggplot2)
 library(tidyverse)
 library(lubridate)
 library(plotly)
 library(RPostgreSQL)
 
-source("R/buildingBlocks.R")
-
-
-# DB connection ---------------------
-
-## Set up connection
-pgdrv <- dbDriver(drvName = "PostgreSQL")
-
-db <- DBI::dbConnect(
-  pgdrv,
-  dbname="p_hpc_registration",
-  host="ppldss01",
-  user="svc_rsc_hpc_log",
-  password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
-)
-
-## connect to hpc log
-hpclog <- tbl(db, "hpc_log")
-project <- tbl(db, "project")
-users <- tbl(db, "users")
-project_lan <- tbl(db, "project_lan")
-lan <- tbl(db, "lan")
-
-
-## Initial queries -------------
-totalusers <- users %>%
-  select(user_code) %>%
-  summarize(n()) %>%
-  pull()
-
-totalprojects <- project %>%
-  select(project_code) %>%
-  summarize(n()) %>%
-  pull()
-
-totaldept <- users %>%
-  select(department) %>%
-  pull() %>%
-  n_distinct()
-
+# source("R/dbconnection.R")
+# source("R/util.R")
 
 ## UI logic ------------------
 
@@ -68,19 +29,27 @@ utilizationUI <- function(id, label = "Utilization", date){
                          min = date,
                          start = today() - months(1),
                          format = "yyyy-mm-dd"), width=3)
-      
     ),
     
     ## Info cards -----------
     fluidRow(
       valueBoxOutput(ns("activeUsers"), width = 2),
-      infoBox(totalusers, title = "Total Users", icon=icon("user"), color="green", width =2),
+      infoBox(getTotalUsers(), 
+              title = "Total Users", 
+              icon=icon("user"), 
+              color="green", width =2),
       
       valueBoxOutput(ns("activeProjects"), width = 2),
-      infoBox(totalprojects, title = "Total Projects", icon=icon("file"), color="light-blue", width=2),
+      infoBox(getTotalProjects(), 
+              title = "Total Projects", 
+              icon=icon("file"), 
+              color="light-blue", width=2),
       
       valueBoxOutput(ns("activeDepts"), width = 2),
-      infoBox(totaldept, title = "Total Departments", icon=icon("building"), color="purple", width=2)
+      infoBox(getTotalDepts(), 
+              title = "Total Departments", 
+              icon=icon("building"), 
+              color="purple", width=2)
     ),
     
     ## Top plots -----------
@@ -98,8 +67,6 @@ utilizationUI <- function(id, label = "Utilization", date){
           topChartOutput(ns('depts')),
           width = 4)
     )
-    
-    
   )
 }
 
@@ -112,27 +79,7 @@ utilizationServer <- function(id, date,...) {
     function(input, output, session) {
       
       ## Total utilization ---------------
-      ### Total utilization query
-      utilization <- hpclog %>%
-        filter(start_datetm >= to_date(date, 'yyyy-MM')) %>%
-        mutate(
-          rundate = date_trunc('month', start_datetm),
-          tier = case_when(
-            queue == 'freeq' ~ 'Tier 1',
-            queue == 'paidq' ~ 'Tier 2',
-            queue == 'longq' ~ 'LongQ',
-            queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-            TRUE ~ 'Tier 3'
-          )
-        ) %>%
-        select(event_jobid, queue, ncpus, duration_min, units, rundate, tier) %>%
-        group_by(rundate, tier) %>%
-        summarize(cpu_hours = (sum(ncpus * duration_min / 60)), 
-                  Utilization = sum(units),
-                  .groups = 'keep') %>%
-        collect() %>%
-        mutate(rundate = as.Date(rundate))
-      
+      utilization <- getUtilization(date=date, groups='tier')
       ### plot overall utilization
       output$util <- renderPlotly({
         dates <- data.frame(
@@ -153,36 +100,17 @@ utilizationServer <- function(id, date,...) {
       
       ## Top Users ---------------
       ### Query to pull top users
-      util_slice <- reactive({
-        util_slice <- hpclog %>%
-          filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
-          select(user_name, units) %>%
-          left_join(
-            (users %>%
-               select(username, user_email)
-            ), by=c("user_name"="username")) %>%
-          group_by(user_name, user_email) %>%
-          summarize(Utilization = sum(units)) %>%
-          select(user_name, user_email, Utilization )%>%
-          collect() %>%
-          ungroup() %>%
-          arrange(desc(Utilization)) %>%
-          mutate(User = fct_reorder(user_name, Utilization)) 
-        
+      userUtil <- reactive({
+        getUserUtilization(start = input$dates[1], end=input$dates[2])
       })
       
       ### Total users value box
       output$activeUsers <- renderValueBox({
-
-        users <- util_slice() %>%
-          summarise(n()) %>%
-          pull()
-
-        valueBox(subtitle = "Active Users", users, icon=icon("user"), color="green", width = NULL)
+        valueBox(subtitle = "Active Users", countRecords(userUtil()), icon=icon("user"), color="green", width = NULL)
       })
       
       ### plot top users
-      topChartServer('users', df=util_slice, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+      topChartServer('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "Utilization"))
       
