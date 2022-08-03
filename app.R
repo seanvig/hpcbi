@@ -5,7 +5,7 @@ library(ggplot2)
 library(tidyverse)
 library(lubridate)
 library(plotly)
-options(bitmapType='cairo') ## solves "unable to open connection to X11 disply" issue
+options(bitmapType='cairo') ## solves "unable to open connection to X11 display" issue
 
 
 ## Initialize variables

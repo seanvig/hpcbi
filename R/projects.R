@@ -156,7 +156,9 @@ projectServer <- function(id, date,...){
       output$util <- renderPlotly({
         
         p<- ggplot(utilization()) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[input$group]]), stat='identity') 
+          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[input$group]]), stat='identity') +
+          scale_x_date(date_labels = "%b %Y")
+          
         
         ggplotly(p)
         
