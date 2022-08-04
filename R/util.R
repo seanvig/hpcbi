@@ -7,6 +7,18 @@ library(RPostgreSQL)
 
 # source("R/dbconnection.R")
 
+## Initial variables
+service_date <- parse_date_time('2017-09', "ym")
+core_date <- parse_date_time('2020-08', "ym")
+RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+
+milestones <- data.frame(
+  date=c("2018-10", "2020-03", "2020-04", "2020-07", "2021-05", "2022-05"),
+  event=c("CIDR", "COVID", "Showback", "Chargeback", "T2 Rate increase", "2022 Downtime")
+)
+
+
+
 ## Helper functions ----------------
 countRecords <- function(querydf){
   count <- querydf %>%

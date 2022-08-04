@@ -6,9 +6,6 @@ library(lubridate)
 library(plotly)
 library(RPostgreSQL)
 
-# source("R/dbconnection.R")
-# source("R/util.R")
-
 ## UI logic ------------------
 
 utilizationUI <- function(id, label = "Utilization", date){
@@ -19,16 +16,8 @@ utilizationUI <- function(id, label = "Utilization", date){
     
     ## Total utilization --------
     fluidRow(
-      box(title = "Total utilization", status = "primary",
-          solidHeader = TRUE, collapsible = TRUE,
-          plotlyOutput(ns("util")), width=9),
-      box(title = "Date selection", 
-          solidHEader = TRUE, collapsible = TRUE,
-          background = "light-blue",
-          dateRangeInput(ns("dates"), "Date range:",
-                         min = date,
-                         start = today() - months(1),
-                         format = "yyyy-mm-dd"), width=3)
+      utilChartOutput(ns('util'), title = "Total utilization"),
+      dateSliderInput(ns('dates'), date = date)
     ),
     
     ## Info cards -----------
@@ -78,30 +67,20 @@ utilizationServer <- function(id, date,...) {
     
     function(input, output, session) {
       
+      ## Date slider values
+      inputdates <- dateSliderServer('dates')
+      
       ## Total utilization ---------------
       utilization <- getUtilization(date=date, groups='tier')
       ### plot overall utilization
-      output$util <- renderPlotly({
-        dates <- data.frame(
-          date=c("2018-10", "2020-03", "2020-04", "2020-07", "2021-05", "2022-05"),
-          event=c("CIDR", "COVID", "Showback", "Chargeback", "T2 Rate increase", "2022 DT")
-        )
-        
-        
-        p<- ggplot(utilization) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=tier), stat='identity') +
-          geom_vline(data=dates, aes(xintercept=as.numeric(ym(date))), linetype="dotted") +
-          geom_text(data=dates, aes(x=ym(date), y= c(2.75e7, 2.75e7, 2.25e7, 2.5e7,2.75e7,2.75e7), label=event))
-
-        ggplotly(p)
-        
-      })
       
+      utilChartServer('util', data = utilization, group = 'tier', showMilestones = TRUE)
       
       ## Top Users ---------------
       ### Query to pull top users
       userUtil <- reactive({
-        getUserUtilization(start = input$dates[1], end=input$dates[2])
+        getUserUtilization(start = inputdates$start(), end=inputdates$end())
+        
       })
       
       ### Total users value box
@@ -117,7 +96,7 @@ utilizationServer <- function(id, date,...) {
       ## Top Projects -----------------
       ### Query to pull top projects
       projUtil <- reactive({
-        getProjectUtilization(start=input$dates[1], end=input$dates[2])
+        getProjectUtilization(start=inputdates$start(), end=inputdates$end())
       })
       
       ### Total projects value box
@@ -135,7 +114,7 @@ utilizationServer <- function(id, date,...) {
       ## Top Departments -----------
       ### Query to pull top departments
       deptUtil <- reactive({
-        getDeptUtilization(start=input$dates[1], end=input$dates[2]) 
+        getDeptUtilization(start=inputdates$start(), end=inputdates$end()) 
       })
       
       ### Total departments value box

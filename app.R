@@ -8,15 +8,7 @@ library(plotly)
 options(bitmapType='cairo') ## solves "unable to open connection to X11 display" issue
 
 
-## Initialize variables
-service_date <- parse_date_time('2017-09', "ym")
-core_date <- parse_date_time('2020-08', "ym")
-
-
-
 # UI --------------------------------
-
-
 
 ## Sidebar layout 
 sidebar <- dashboardSidebar(

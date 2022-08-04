@@ -7,18 +7,6 @@ library(plotly)
 library(RPostgreSQL)
 library(DT)
 
-
-# source("R/dbconnection.R")
-# source("R/util.R")
-
-## Initial variables/queries ------------------
-
-RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-# date <- core_date
-
-projectlist <- getProjectList()
-
-
 ## UI logic ------------------
 projectUI <- function(id, label = "Utilization", date){
   # Namespace function
@@ -34,7 +22,7 @@ projectUI <- function(id, label = "Utilization", date){
                    solidHEader = TRUE, collapsible = TRUE,
                    background = "light-blue",
                    selectInput(ns("project"), "Project",
-                               choices = projectlist,
+                               choices = getProjectList(),
                                selected = RSC),
                    selectInput(ns("group"), "Group",
                                choices = c("queue", "user_name", "tier"),
@@ -54,9 +42,7 @@ projectUI <- function(id, label = "Utilization", date){
              )
       ),
       
-      box(title = "Total utilization", status = "primary",
-          solidHeader = TRUE, collapsible = TRUE,
-          plotlyOutput(ns("util")), width=9)
+      utilChartOutput(ns('util'), title = "Total utilization")
     ),
     
     fluidRow(
@@ -113,21 +99,7 @@ projectServer <- function(id, date,...){
         getUtilization(date = date, projectcode = input$project, groups = input$group)
       })
       
-      ### plot overall utilization
-      output$util <- renderPlotly({
-        if(is.null(utilization())){
-          validate("No usage during specified period")
-        }
-        
-        
-        p<- ggplot(utilization()) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[input$group]]), stat='identity') +
-          scale_x_date(date_labels = "%b %Y")
-          
-        
-        ggplotly(p)
-        
-      })
+      utilChartServer('util',data = utilization(), group = input$group)
       
       
       
