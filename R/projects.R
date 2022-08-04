@@ -16,11 +16,7 @@ library(DT)
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 # date <- core_date
 
-projectlist <- project %>%
-  select(project_name, project_code) %>%
-  arrange(project_name) %>%
-  collect() %>%
-  deframe()
+projectlist <- getProjectList()
 
 
 ## UI logic ------------------
@@ -119,6 +115,10 @@ projectServer <- function(id, date,...){
       
       ### plot overall utilization
       output$util <- renderPlotly({
+        if(is.null(utilization())){
+          validate("No usage during specified period")
+        }
+        
         
         p<- ggplot(utilization()) +
           geom_bar(aes(x=rundate, y=Utilization, fill=.data[[input$group]]), stat='identity') +
@@ -133,9 +133,7 @@ projectServer <- function(id, date,...){
       
       ## Project information ------------
       projectInfo <- reactive({
-        project %>%
-          filter(project_code==!!input$project) %>%
-          collect()
+        getProjectInfo(projectcode=input$project)
       })
         
       output$info <- renderUI ({
@@ -149,46 +147,13 @@ projectServer <- function(id, date,...){
       ## Project Lan ----------------
 
       output$lan <- renderDataTable({
-        dt <- project_lan %>%
-          filter(project_code==!!input$project) %>%
-          # filter(project_code==!!RSC) %>%
-          inner_join(lan, by = "lan_code") %>%
-          select(lan, accounting_unit, pi_email_or_group_id, owner_email,
-                 expiration_date, effective_start_date, effective_end_date) %>%
-          # show_query()
-          collect()
-
+        getLanInfo(projectcode=input$project)
       })
       
       ## Project Users -----------------
       
       projectUser <- reactive({
-        # projectUser <- project_user %>%
-        #   # filter(project_code==!!input$project) %>%
-        #   filter(project_code==!!RSC) %>%
-        #   inner_join(users, by = "user_code") %>%
-        #   select(username, user_email, department, job_title) %>%
-        #   # show_query()
-        #   collect()
-        
-        query <- ""
-        query <- paste(query, "SELECT")
-        query <- paste(query, " u.username, u.user_email, u.department, u.job_title")
-        query <- paste(query, "FROM")
-        query <- paste(query, " users AS u")
-        query <- paste(query, "INNER JOIN")
-        query <- paste(query, "(")
-        query <- paste(query, " SELECT *")
-        query <- paste(query, " FROM")
-        query <- paste(query, "  project_user")
-        query <- paste0(query, " WHERE project_code = '", input$project,"'")
-        # query <- paste(query, "  project_code = ", RSC)
-        query <- paste(query, ") AS pu")
-        query <- paste(query, "ON u.user_code = pu.user_code")
-        query
-        
-        projectUser <- dbGetQuery(db, query)
-        return(projectUser)
+        getProjectUsers(projectcode = input$project)
       })
       
       output$user <- renderDataTable({
@@ -199,7 +164,6 @@ projectServer <- function(id, date,...){
       userUtil <- reactive({
         getUserUtilization(start = input$dates[1], end=input$dates[2], 
                            projectcode=input$project
-                           # usernames = projectUser()$username
                            )
       })
       
@@ -212,39 +176,13 @@ projectServer <- function(id, date,...){
       
       ## Top Queues and Charges ---------------
       
-      queue_slice <- reactive({
-        data <- hpclog %>%
-          filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & 
-                   end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD') &
-                   project_code == !!input$project) %>%
-          select(queue, units, user_name) %>%
-          inner_join(
-            (users %>%
-               select(username, user_email) %>%
-               filter(username %in% !!projectUser()$username)
-            ), by=c("user_name"="username")) %>%
-          group_by(queue) %>%
-          summarize(utilization = sum(units),
-                    cost = sum(units) * 0.0002) %>%
-          select(queue, utilization, cost )%>%
-          ungroup() %>%
-          collect() %>%
-          arrange(desc(utilization)) %>%
-          mutate(Queue = fct_reorder(queue, utilization),
-                 Utilization = utilization,
-                 Cost = mycurrency(cost))
-        
-        return(data)
-        
+      queueUtil <- reactive({
+        getQueueUtilization(start=input$dates[1], end=input$dates[2], projectcode = input$project)
       })
       
-      
-      topChartServer('queues', df=queue_slice, cols=reactive(c("Queue", "Utilization", "Cost")),
+      topChartServer('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
                      tooltip = c("label", "Utilization"))
-      
-      
-      
     }
   )
   

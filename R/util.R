@@ -12,6 +12,7 @@ countRecords <- function(querydf){
   count <- querydf %>%
     summarise(n()) %>%
     pull()
+  return(count)
 }
 
 mycurrency <- function(x){
@@ -42,11 +43,18 @@ getTotalDepts <- function() {
     n_distinct()
 }
 
+getProjectList <- function(){
+  data <- project %>%
+    select(project_name, project_code) %>%
+    arrange(project_name) %>%
+    collect() %>%
+    deframe()
+}
 
 
 ## Parameterized queries ----------------
 getUtilization <- function(date, projectcode=NULL, groups){
-  utilization <- hpclog %>%
+  data <- hpclog %>%
     filter(start_datetm >= to_date(date, 'yyyy-MM')) %>%
     mutate(
       rundate = date_trunc('month', start_datetm),
@@ -58,57 +66,76 @@ getUtilization <- function(date, projectcode=NULL, groups){
         TRUE ~ 'Tier 3'
       )
     ) %>%
-    select(event_jobid, queue, ncpus, duration_min, units, rundate, tier, project_code, user_name) 
+    select(event_jobid, queue, ncpus, duration_min, units, rundate, tier, project_code, user_name)
   
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+
   if(!is.null(projectcode)){
-    utilization %<>%
+    data %<>%
       inner_join(project, by="project_code") %>%
       filter(project_code == projectcode)
   }
   
-  utilization %<>%
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  
+  data %<>%
     group_by(rundate, .data[[groups]]) %>%
     summarize(cpu_hours = (sum(ncpus * duration_min / 60)), 
-              Utilization = sum(units),
-              .groups = 'keep') %>%
+              Utilization = sum(units, na.rm = TRUE)) %>%
     collect() %>%
     mutate(rundate = as.Date(rundate))
 }
 
+filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
+  data <- hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    select(queue, units, user_name, project_code)
+  
+  
+  if(!is.null(projectcode)){
+    data %<>%
+      filter(project_code == projectcode)
+  }
+  
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  if(is.null(usernames)){
+    data %<>%
+      inner_join(
+        (users %>%
+           select(username, user_email)
+        ), 
+        by=c("user_name"="username"))
+  } else {
+    data %<>%
+      inner_join(
+        (users %>%
+           select(username, user_email) %>%
+           filter(username %in% usernames)
+        ), 
+        by=c("user_name"="username"))
+  }
+  
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  return(data)
+  
+}
+
 getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
-    data <- hpclog %>%
-      filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-               end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-      select(user_name, units, project_code)
+    data <- filterUtilization(start, end, usernames, projectcode)
     
-    
-    if(!is.null(projectcode)){
-      data %<>%
-        filter(project_code == projectcode)
-    }
-    
-    if(countRecords(data)==0){
-      return(NULL)
-    }
-    
-    if(is.null(usernames)){
-      data %<>%
-        inner_join(
-          (users %>%
-             select(username, user_email)
-          ), 
-          by=c("user_name"="username"))
-    } else {
-      data %<>%
-        inner_join(
-          (users %>%
-             select(username, user_email) %>%
-             filter(username %in% usernames)
-          ), 
-          by=c("user_name"="username"))
-    }
-    
-    if(countRecords(data)==0){
+    if(is.null(data)){
       return(NULL)
     }
     
@@ -124,6 +151,26 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
       mutate(User = fct_reorder(user_name, utilization),
              Utilization = utilization,
              Cost = mycurrency(cost))
+}
+
+getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
+  data <- filterUtilization(start, end, usernames, projectcode)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
+  
+  data %<>%
+    group_by(queue) %>%
+    summarize(utilization = sum(units, na.rm=TRUE),
+              cost = sum(units, na.rm=TRUE) * 0.0002) %>%
+    select(queue, utilization, cost )%>%
+    collect() %>%
+    ungroup() %>%
+    arrange(desc(utilization)) %>%
+    mutate(Queue = fct_reorder(queue, utilization),
+           Utilization = utilization,
+           Cost = mycurrency(cost))
 }
 
 getProjectUtilization <- function(start, end){
@@ -165,3 +212,30 @@ getDeptUtilization <- function(start, end){
   
 }
 
+getLanInfo <- function(projectcode){
+  data <- project_lan %>%
+    filter(project_code==projectcode) %>%
+    inner_join(lan, by = "lan_code") %>%
+    select(lan, accounting_unit, pi_email_or_group_id, owner_email,
+           expiration_date, effective_start_date, effective_end_date) %>%
+    collect()
+  
+  return(data)
+}
+
+getProjectInfo <- function(projectcode){
+  data <- project %>%
+    filter(project_code==projectcode) %>%
+    collect()
+  return(data)
+}
+
+getProjectUsers <- function(projectcode){
+  data <- project_user %>%
+    filter(project_code==projectcode) %>%
+    inner_join(users, by = "user_code") %>%
+    select(username, user_email, department, job_title) %>%
+    collect()
+
+    return(data)
+}
