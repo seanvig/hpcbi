@@ -116,36 +116,17 @@ utilizationServer <- function(id, date,...) {
       
       ## Top Projects -----------------
       ### Query to pull top projects
-      proj_slice <- reactive({
-        proj_slice <- hpclog %>%
-          filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
-          left_join(project, by="project_code") %>%
-          left_join(project_lan, by="project_code") %>%
-          left_join(lan, by="lan_code") %>%
-          mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-          select(project_name, PI, units, end_datetm) %>%
-          group_by(project_name, PI) %>%
-          summarize(Utilization = sum(units)) %>%
-          collect() %>%
-          mutate(Project = project_name) %>%
-          replace_na(list(Project="Unknown")) %>%
-          ungroup() %>%
-          arrange(desc(Utilization)) %>%
-          mutate(Project = fct_reorder(Project, Utilization)) 
+      projUtil <- reactive({
+        getProjectUtilization(start=input$dates[1], end=input$dates[2])
       })
       
       ### Total projects value box
       output$activeProjects <- renderValueBox({
-
-        proj <- proj_slice() %>%
-          summarise(n()) %>%
-          pull()
-
-        valueBox(subtitle = "Active Projects", proj, icon=icon("file"), color="light-blue", width = NULL)
+        valueBox(subtitle = "Active Projects", countRecords(projUtil()), icon=icon("file"), color="light-blue", width = NULL)
       })
       
       ### plot top projects
-      topChartServer('projects', df=proj_slice, cols=reactive(c("Project", "Utilization", "Project", "PI")),
+      topChartServer('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project", "PI")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
                      tooltip = c("label", "label2", "Utilization"))
 
@@ -153,41 +134,19 @@ utilizationServer <- function(id, date,...) {
       
       ## Top Departments -----------
       ### Query to pull top departments
-      dept_slice <- reactive({
-        dept_slice <- hpclog %>%
-          filter(end_datetm >= to_date((!!input$dates[1]), 'yyyy-MM-DD') & end_datetm < to_date((!!input$dates[2]), 'yyyy-MM-DD')) %>%
-          left_join(users, by=c("user_name"="username")) %>%
-          select(department, units, end_datetm, user_name) %>%
-          group_by(department) %>%
-          summarize(Utilization = sum(units)) %>%
-          collect() %>%
-          mutate(Department = replace(department, department =="", "Unknown")) %>%
-          ungroup() %>%
-          arrange(desc(Utilization)) %>%
-          mutate(Department = fct_reorder(Department, Utilization)) 
-        
+      deptUtil <- reactive({
+        getDeptUtilization(start=input$dates[1], end=input$dates[2]) 
       })
       
       ### Total departments value box
       output$activeDepts <- renderValueBox({
-
-        dept <- dept_slice() %>%
-          summarise(n()) %>%
-          pull()
-
-        valueBox(subtitle = "Active Depts", dept, icon=icon("building"), color="purple", width = NULL)
+        valueBox(subtitle = "Active Depts", countRecords(deptUtil()), icon=icon("building"), color="purple", width = NULL)
       })
       
       ### plot top departments
-      topChartServer('depts', df=dept_slice, cols=reactive(c("Department", "Utilization", "Department")),
+      topChartServer('depts', df=deptUtil, cols=reactive(c("Department", "Utilization", "Department")),
                      line.color = "#FF61CC", point.color = "#C77CFF", 
                      tooltip = c("label", "Utilization"))
-      
-      
-      
-      
-      
-
       
     }
   )

@@ -16,6 +16,8 @@ core_date <- parse_date_time('2020-08', "ym")
 
 # UI --------------------------------
 
+
+
 ## Sidebar layout 
 sidebar <- dashboardSidebar(
   sidebarMenu(
@@ -26,6 +28,15 @@ sidebar <- dashboardSidebar(
 
 ## Body layout
 body <- dashboardBody(
+  # Font options for validation messages
+  tags$head(
+    tags$style(HTML("
+      .shiny-output-error-validation {
+        color: black;
+      }
+    "))
+  ),
+  
   tabItems(
     # Utilization tab content
     tabItem(tabName='util',
@@ -41,6 +52,7 @@ body <- dashboardBody(
 
 ## UI object
 ui <- dashboardPage(
+  
   dashboardHeader(title = "HPC Utilization"),
   sidebar,
   body

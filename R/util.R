@@ -1,5 +1,6 @@
 library(ggplot2)
 library(tidyverse)
+library(magrittr)
 library(lubridate)
 library(plotly)
 library(RPostgreSQL)
@@ -82,7 +83,7 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
     
     
     if(!is.null(projectcode)){
-      data <- data %>%
+      data %<>%
         filter(project_code == projectcode)
     }
     
@@ -91,14 +92,14 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
     }
     
     if(is.null(usernames)){
-      data <- data %>%
+      data %<>%
         inner_join(
           (users %>%
              select(username, user_email)
           ), 
           by=c("user_name"="username"))
     } else {
-      data <- data %>%
+      data %<>%
         inner_join(
           (users %>%
              select(username, user_email) %>%
@@ -114,8 +115,8 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
     
     data %<>%
       group_by(user_name, user_email) %>%
-      summarize(utilization = sum(units),
-                cost = sum(units) * 0.0002 ) %>%
+      summarize(utilization = sum(units, na.rm=TRUE),
+                cost = sum(units, na.rm=TRUE) * 0.0002 ) %>%
       select(user_name, user_email, utilization,cost )%>%
       collect() %>%
       ungroup() %>%
@@ -125,5 +126,42 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
              Cost = mycurrency(cost))
 }
 
+getProjectUtilization <- function(start, end){
+  data <- hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    left_join(project, by="project_code") %>%
+    left_join(project_lan, by="project_code") %>%
+    left_join(lan, by="lan_code") %>%
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(project_name, PI, units, end_datetm) %>%
+    group_by(project_name, PI) %>%
+    summarize(utilization = sum(units, na.rm=TRUE)) %>%
+    collect() 
+  
+  data %<>%
+    replace_na(list(projec_name="Unknown")) %>%
+    ungroup() %>%
+    arrange(desc(utilization)) %>%
+    mutate(Project = fct_reorder(project_name, utilization),
+           Utilization = utilization) 
+  
+}
 
+getDeptUtilization <- function(start, end){
+  data <- hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    left_join(users, by=c("user_name"="username")) %>%
+    select(department, units, end_datetm, user_name) %>%
+    group_by(department) %>%
+    summarize(utilization = sum(units, na.rm=TRUE)) %>%
+    collect() %>%
+    mutate(department = replace(department, department =="", "Unknown")) %>%
+    ungroup() %>%
+    arrange(desc(utilization)) %>%
+    mutate(Department = fct_reorder(department, utilization),
+           Utilization = utilization) 
+  
+}
 
