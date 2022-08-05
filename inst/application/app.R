@@ -7,6 +7,12 @@ library(lubridate)
 library(plotly)
 options(bitmapType='cairo') ## solves "unable to open connection to X11 display" issue
 
+source("utilization.R")
+source("projects.R")
+source("util.R")
+source("moduleUtil.R")
+source("dbconnection.R")
+
 
 # UI --------------------------------
 

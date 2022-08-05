@@ -6,6 +6,11 @@ library(lubridate)
 library(plotly)
 library(RPostgreSQL)
 
+#' These files are auto-sourced by the package
+#' source("R/util.R")
+#' source("R/moduleUtil.R")
+
+
 ## UI logic ------------------
 
 utilizationUI <- function(id, label = "Utilization", date){

@@ -7,6 +7,11 @@ library(plotly)
 library(RPostgreSQL)
 library(DT)
 
+#' These files are auto-sourced by the package
+#' source("R/util.R")
+#' source("R/moduleUtil.R")
+
+
 ## UI logic ------------------
 projectUI <- function(id, label = "Utilization", date){
   # Namespace function
