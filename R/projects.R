@@ -16,7 +16,7 @@ projectUI <- function(id, label = "Utilization", date){
     
     ## Total utilization --------
     fluidRow(
-      column(3,
+      column(width = 3,
              fluidRow(   
                box(title = "Project selection", 
                    solidHEader = TRUE, collapsible = TRUE,
@@ -25,7 +25,7 @@ projectUI <- function(id, label = "Utilization", date){
                                choices = getProjectList(),
                                selected = RSC),
                    selectInput(ns("group"), "Group",
-                               choices = c("queue", "user_name", "tier"),
+                               choices = c("queue", "tier", "user_name"),
                                selected = "queue"),
                    width = 12
                )
@@ -42,7 +42,15 @@ projectUI <- function(id, label = "Utilization", date){
              )
       ),
       
-      utilChartOutput(ns('util'), title = "Total utilization")
+      column(width = 9,
+             # utilChartOutput(ns('util'), title = "Total utilization")
+             box(title = 'Total utilization', 
+                 status = 'primary',
+                 solidHeader = TRUE, collapsible = TRUE,
+                 width = NULL,
+                 utilChartOutput(ns("util"))
+             )
+      )
     ),
     
     fluidRow(

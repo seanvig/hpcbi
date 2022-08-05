@@ -47,15 +47,9 @@ topChartServer <- function(id, df, cols, line.color, point.color, tooltip, ...) 
 
 ## utilization chart ----------------
 
-utilChartOutput <- function(id, label="utilChart", title, status = "primary", 
-                            solidHeader = TRUE, collapsible = TRUE, width = 9, ...) {
+utilChartOutput <- function(id, label="utilChart") {
   ns <- NS(id)
-  
-  box(title = title, status = status,
-      solidHeader = solidHeader, collapsible = collapsible,
-      plotlyOutput(ns("utilization")),
-      width=width, ...)
-
+  plotlyOutput(ns("utilization"))
 }
 
 utilChartServer <- function(id, data, group, showMilestones=reactive(FALSE)) {
@@ -89,28 +83,3 @@ utilChartServer <- function(id, data, group, showMilestones=reactive(FALSE)) {
   )
 }
 
-## Date slider box
-dateSliderInput <- function(id, date, ...){
-  ns <- NS(id)
-  
-  box(solidHEader = TRUE, collapsible = TRUE,
-      dateRangeInput(ns("dates"), "Date range:",
-                     min = date,
-                     start = today() - months(1),
-                     format = "yyyy-mm-dd"), ...)
-  
-}
-
-dateSliderServer <- function(id){
-  moduleServer(
-    id,
-    function(input, output, session){
-      return(
-        list(
-          start = reactive({input$dates[1]}),
-          end = reactive({input$dates[2]})
-        )
-      )
-    }
-  )
-}

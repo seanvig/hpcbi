@@ -31,14 +31,28 @@ utilizationUI <- function(id, label = "Utilization", date){
              ),
 
              fluidRow(
-               dateSliderInput(ns('dates'), date = date, width = NULL, 
-                               background= 'green', title = 'Top Chart Controls'),
+
+               box(title = 'Top Chart Controls',
+                   solidHEader = TRUE, collapsible = TRUE,
+                   width = NULL,
+                   background = 'green',
+                   dateRangeInput(ns("dates"), "Date range:",
+                                  min = date,
+                                  start = today() - months(1),
+                                  format = "yyyy-mm-dd")
+                   )
              )
              
              
       ),
       column(width=9,
-             utilChartOutput(ns('util'), title = "Total utilization", width = NULL)
+             box(title = 'Total utilization', 
+                 status = 'primary',
+                 solidHeader = TRUE, collapsible = TRUE,
+                 width = NULL,
+                 utilChartOutput(ns("util"))
+                 )
+             
       )
     ),
     
@@ -90,9 +104,6 @@ utilizationServer <- function(id, date,...) {
     
     function(input, output, session) {
       
-      ## Date slider values
-      inputdates <- dateSliderServer('dates')
-      
       ## Total utilization ---------------
       utilization <- reactive({
         getUtilization(date = date, groups = input$group)
@@ -104,7 +115,7 @@ utilizationServer <- function(id, date,...) {
       ## Top Users ---------------
       ### Query to pull top users
       userUtil <- reactive({
-        getUserUtilization(start = inputdates$start(), end=inputdates$end())
+        getUserUtilization(start = input$dates[1], end=input$dates[2])
         
       })
       
@@ -121,7 +132,7 @@ utilizationServer <- function(id, date,...) {
       ## Top Projects -----------------
       ### Query to pull top projects
       projUtil <- reactive({
-        getProjectUtilization(start=inputdates$start(), end=inputdates$end())
+        getProjectUtilization(start=input$dates[1], end=input$dates[2])
       })
       
       ### Total projects value box
@@ -139,7 +150,7 @@ utilizationServer <- function(id, date,...) {
       ## Top Departments -----------
       ### Query to pull top departments
       deptUtil <- reactive({
-        getDeptUtilization(start=inputdates$start(), end=inputdates$end()) 
+        getDeptUtilization(start=input$dates[1], end=input$dates[2]) 
       })
       
       ### Total departments value box

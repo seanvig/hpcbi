@@ -40,7 +40,6 @@ getTotalUsers <- function() {
     pull()
 }
 
-
 getTotalProjects <- function() {
   totalprojects <- project %>%
     select(project_code) %>%
@@ -97,7 +96,7 @@ getUtilization <- function(date, projectcode=NULL, groups){
   
   data %<>%
     group_by(rundate, .data[[groups]]) %>%
-    summarize(cpu_hours = (sum(ncpus * duration_min / 60)), 
+    summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
               Utilization = sum(units, na.rm = TRUE)) %>%
     collect() %>%
     mutate(rundate = as.Date(rundate))
