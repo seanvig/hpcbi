@@ -21,10 +21,10 @@ utilizationUI <- function(id, label = "Utilization", date){
                box(title = "Utilization Chart Options",
                    background = 'blue', width = NULL,
                    selectInput(ns("group"), "Group",
-                               choices = c("queue", "tier"),
+                               choices = c("tier", "queue"),
                                selected = "tier"),
                    
-                   checkboxInput(ns("MilestonesCheckbox"), 
+                   checkboxInput(ns("milestones"), 
                                  label = "Show Milestones", 
                                  value = TRUE)
                )
@@ -99,7 +99,7 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot overall utilization
-      utilChartServer('util', data = utilization, group = reactive(input$group), showMilestones = reactive(input$MilestonesCheckbox))
+      utilChartServer('util', data = utilization, group = reactive(input$group), showMilestones = reactive(input$milestones))
       
       ## Top Users ---------------
       ### Query to pull top users
