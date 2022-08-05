@@ -16,10 +16,33 @@ utilizationUI <- function(id, label = "Utilization", date){
     
     ## Total utilization --------
     fluidRow(
-      utilChartOutput(ns('util'), title = "Total utilization"),
-      dateSliderInput(ns('dates'), date = date)
+      column(width=3,
+             fluidRow(
+               box(title = "Utilization Chart Options",
+                   background = 'blue', width = NULL,
+                   selectInput(ns("group"), "Group",
+                               choices = c("queue", "tier"),
+                               selected = "tier"),
+                   
+                   checkboxInput(ns("MilestonesCheckbox"), 
+                                 label = "Show Milestones", 
+                                 value = TRUE)
+               )
+             ),
+
+             fluidRow(
+               dateSliderInput(ns('dates'), date = date, width = NULL, 
+                               background= 'green', title = 'Top Chart Controls'),
+             )
+             
+             
+      ),
+      column(width=9,
+             utilChartOutput(ns('util'), title = "Total utilization", width = NULL)
+      )
     ),
     
+
     ## Info cards -----------
     fluidRow(
       valueBoxOutput(ns("activeUsers"), width = 2),
@@ -71,10 +94,12 @@ utilizationServer <- function(id, date,...) {
       inputdates <- dateSliderServer('dates')
       
       ## Total utilization ---------------
-      utilization <- getUtilization(date=date, groups='tier')
-      ### plot overall utilization
+      utilization <- reactive({
+        getUtilization(date = date, groups = input$group)
+      })
       
-      utilChartServer('util', data = utilization, group = 'tier', showMilestones = TRUE)
+      ### plot overall utilization
+      utilChartServer('util', data = utilization, group = reactive(input$group), showMilestones = reactive(input$MilestonesCheckbox))
       
       ## Top Users ---------------
       ### Query to pull top users

@@ -58,22 +58,22 @@ utilChartOutput <- function(id, label="utilChart", title, status = "primary",
 
 }
 
-utilChartServer <- function(id, data, group, showMilestones = FALSE, ...) {
+utilChartServer <- function(id, data, group, showMilestones=reactive(FALSE)) {
   moduleServer(
     id,
     function(input, output, session) {
       output$utilization <- renderPlotly({
         
-        if(is.null(data)){
+        if(is.null(data())){
           validate("No usage during specified period")
         }
         
         
-        p<- ggplot(data) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group]], ...), stat='identity', ...) +
-          scale_x_date(date_labels = "%b %Y", ...)
+        p<- ggplot(data()) +
+          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]]), stat='identity') +
+          scale_x_date(date_labels = "%b %Y")
         
-        if(showMilestones){
+        if(showMilestones()){
           p <- p + 
             geom_vline(data=milestones, aes(xintercept=as.numeric(ym(date))), linetype="dotted") +
             geom_text(data=milestones, aes(x=ym(date), y= c(2.75e7, 2.75e7, 2.25e7, 2.5e7,2.75e7,2.75e7), label=event))
@@ -90,16 +90,14 @@ utilChartServer <- function(id, data, group, showMilestones = FALSE, ...) {
 }
 
 ## Date slider box
-dateSliderInput <- function(id, date){
+dateSliderInput <- function(id, date, ...){
   ns <- NS(id)
   
-  box(title = "Date selection", 
-      solidHEader = TRUE, collapsible = TRUE,
-      background = "light-blue",
+  box(solidHEader = TRUE, collapsible = TRUE,
       dateRangeInput(ns("dates"), "Date range:",
                      min = date,
                      start = today() - months(1),
-                     format = "yyyy-mm-dd"), width=3)
+                     format = "yyyy-mm-dd"), ...)
   
 }
 
