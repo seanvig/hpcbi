@@ -6,6 +6,7 @@ library(lubridate)
 library(plotly)
 library(RPostgreSQL)
 library(DT)
+library(shinycssloaders)
 
 #' These files are auto-sourced by the package
 #' source("R/util.R")
@@ -48,12 +49,11 @@ projectUI <- function(id, label = "Utilization", date){
       ),
       
       column(width = 9,
-             # utilChartOutput(ns('util'), title = "Total utilization")
              box(title = 'Total utilization', 
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
-                 utilChartOutput(ns("util"))
+                 withSpinner(utilChartOutput(ns("util")))
              )
       )
     ),

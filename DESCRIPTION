@@ -1,7 +1,7 @@
 Package: hpcbi
 Type: Package
 Title: HPC Utilization Dashboard
-Version: 0.1.0
+Version: 0.2.0
 Author: Sean Taylor
 Maintainer: Sean Taylor <sean.taylor@seattlechildrens.org>
 Description: Shiny Dashboard for displaying business intelligence relating to HPC utilization at SCRI.

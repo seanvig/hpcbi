@@ -5,6 +5,8 @@ library(tidyverse)
 library(lubridate)
 library(plotly)
 library(RPostgreSQL)
+library(shinycssloaders)
+
 
 #' These files are auto-sourced by the package
 #' source("R/util.R")
@@ -55,7 +57,7 @@ utilizationUI <- function(id, label = "Utilization", date){
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
-                 utilChartOutput(ns("util"))
+                 withSpinner(utilChartOutput(ns("util")))
                  )
              
       )
