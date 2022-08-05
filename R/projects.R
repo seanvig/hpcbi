@@ -99,9 +99,7 @@ projectServer <- function(id, date,...){
         getUtilization(date = date, projectcode = input$project, groups = input$group)
       })
       
-      utilChartServer('util',data = utilization(), group = input$group)
-      
-      
+      utilChartServer('util',data = utilization, group = reactive(input$group))
       
       ## Project information ------------
       projectInfo <- reactive({
