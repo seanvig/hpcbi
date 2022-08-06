@@ -7,11 +7,11 @@ library(lubridate)
 library(plotly)
 options(bitmapType='cairo') ## solves "unable to open connection to X11 display" issue
 
-
-## Initialize variables
-service_date <- parse_date_time('2017-09', "ym")
-core_date <- parse_date_time('2020-08', "ym")
-
+source("utilization.R")
+source("projects.R")
+source("util.R")
+source("moduleUtil.R")
+source("dbconnection.R")
 
 
 # UI --------------------------------
@@ -26,6 +26,15 @@ sidebar <- dashboardSidebar(
 
 ## Body layout
 body <- dashboardBody(
+  # Font options for validation messages
+  tags$head(
+    tags$style(HTML("
+      .shiny-output-error-validation {
+        color: black;
+      }
+    "))
+  ),
+  
   tabItems(
     # Utilization tab content
     tabItem(tabName='util',
@@ -41,6 +50,7 @@ body <- dashboardBody(
 
 ## UI object
 ui <- dashboardPage(
+  
   dashboardHeader(title = "HPC Utilization"),
   sidebar,
   body
