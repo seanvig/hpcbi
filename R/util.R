@@ -1,10 +1,4 @@
-library(ggplot2)
-library(tidyverse)
-library(magrittr)
-library(lubridate)
-library(plotly)
-library(RPostgreSQL)
-
+# These files are auto-sourced by the package
 # source("R/dbconnection.R")
 
 ## Initial variables

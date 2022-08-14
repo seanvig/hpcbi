@@ -1,19 +1,14 @@
-library(shiny)
-library(shinydashboard)
-library(RPostgreSQL)
-library(ggplot2)
-library(tidyverse)
-library(lubridate)
-library(plotly)
-options(bitmapType='cairo') ## solves "unable to open connection to X11 display" issue
+#' @import shiny
+#' @import shinydashboard
 
-#' These files are auto-sourced by the package
+# These files are auto-sourced by the package
 # source("utilization.R")
 # source("projects.R")
 # source("util.R")
 # source("moduleUtil.R")
 # source("dbconnection.R")
 
+#' @export
 hpcbi <- function(...) {
   # UI --------------------------------
   

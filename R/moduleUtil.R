@@ -1,10 +1,4 @@
-library(shiny)
-library(shinydashboard)
-library(ggplot2)
-library(tidyverse)
-library(plotly)
-
-
+# Shiny modules used as utilities
 ## top chart ------------------------
 
 topChartOutput <- function(id, label="topChart") {

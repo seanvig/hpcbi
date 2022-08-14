@@ -1,16 +1,6 @@
-library(shiny)
-library(shinydashboard)
-library(ggplot2)
-library(tidyverse)
-library(lubridate)
-library(plotly)
-library(RPostgreSQL)
-library(shinycssloaders)
-
-
-#' These files are auto-sourced by the package
-#' source("R/util.R")
-#' source("R/moduleUtil.R")
+# These files are auto-sourced by the package
+# source("R/util.R")
+# source("R/moduleUtil.R")
 
 
 ## UI logic ------------------

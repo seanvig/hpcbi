@@ -1,6 +1,3 @@
-library(tidyverse)
-library(RPostgreSQL)
-
 
 # DB connection ---------------------
 
