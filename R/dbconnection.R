@@ -1,8 +1,8 @@
 
 # DB connection ---------------------
 
-## Set up connection
-pgdrv <- dbDriver(drvName = "PostgreSQL")
+# Set up connection
+pgdrv <- DBI::dbDriver(drvName = "PostgreSQL")
 
 db <- DBI::dbConnect(
   pgdrv,
@@ -13,9 +13,12 @@ db <- DBI::dbConnect(
 )
 
 ## connect to tables
-hpclog <- tbl(db, "hpc_log")
-project <- tbl(db, "project")
-users <- tbl(db, "users")
-project_lan <- tbl(db, "project_lan")
-project_user <- tbl(db, "project_user")
-lan <- tbl(db, "lan")
+hpclog <- dplyr::tbl(db, "hpc_log")
+project <- dplyr::tbl(db, "project")
+users <- dplyr::tbl(db, "users")
+project_lan <- dplyr::tbl(db, "project_lan")
+project_user <- dplyr::tbl(db, "project_user")
+lan <- dplyr::tbl(db, "lan")
+
+# pool connection
+
