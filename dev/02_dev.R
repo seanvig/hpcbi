@@ -33,8 +33,7 @@ usethis::use_package("shinycssloaders")
 usethis::use_package("pool")
 usethis::use_package("forcats")
 usethis::use_package("tidyr")
-
-
+usethis::use_package("tibble")
 
 
 ## Add modules ----

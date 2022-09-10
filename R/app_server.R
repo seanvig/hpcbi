@@ -7,6 +7,6 @@
 app_server <- function(input, output, session) {
   mod_utilization_server('util', date=service_date)
   
-  # projectServer('proj', date=core_date)
+  mod_projects_server('proj', date=core_date)
 }
 

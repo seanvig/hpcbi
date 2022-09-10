@@ -23,6 +23,7 @@ Imports:
     shiny (>= 1.7.2),
     shinycssloaders,
     shinydashboard,
+    tibble,
     tidyr
 Encoding: UTF-8
 LazyData: true

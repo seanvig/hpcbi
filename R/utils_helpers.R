@@ -120,7 +120,7 @@ getProjectList <- function(){
     select(project_name, project_code) %>%
     arrange(project_name) %>%
     collect() %>%
-    deframe()
+    tibble::deframe()
 }
 
 

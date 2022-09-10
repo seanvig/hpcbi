@@ -30,12 +30,11 @@ app_ui <- function(request) {
       # Utilization tab content
       tabItem(tabName='util',
               mod_utilization_ui('util', date=service_date)
+      ),
+      # Project tab content
+      tabItem(tabName='proj',
+              mod_projects_ui('proj', date=core_date)
       )
-      # ,
-      # # Project tab content
-      # tabItem(tabName='proj',
-      #         projectUI('proj', date=core_date)
-      # )
     )
   )
   
