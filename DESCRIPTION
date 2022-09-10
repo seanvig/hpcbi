@@ -7,8 +7,23 @@ Description: Shiny Dashboard for displaying business intelligence relating to HP
 License: MIT + file LICENSE
 Imports: 
     config (>= 0.3.1),
+    DBI,
+    dbplyr,
+    dplyr,
+    DT,
+    forcats,
+    ggplot2,
     golem (>= 0.3.3),
-    shiny (>= 1.7.2)
+    lubridate,
+    magrittr,
+    pkgload,
+    plotly,
+    pool,
+    RPostgreSQL,
+    shiny (>= 1.7.2),
+    shinycssloaders,
+    shinydashboard,
+    tidyr
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 7.1.1
+RoxygenNote: 7.2.1

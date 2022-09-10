@@ -5,5 +5,8 @@
 #' @import shiny
 #' @noRd
 app_server <- function(input, output, session) {
-  # Your application server logic
+  mod_utilization_server('util', date=service_date)
+  
+  # projectServer('proj', date=core_date)
 }
+

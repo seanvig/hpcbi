@@ -3,16 +3,54 @@
 #' @param request Internal parameter for `{shiny}`.
 #'     DO NOT REMOVE.
 #' @import shiny
+#' @import shinydashboard
 #' @noRd
 app_ui <- function(request) {
+  
+  ## Sidebar layout 
+  sidebar <- dashboardSidebar(
+    sidebarMenu(
+      menuItem("Utilization", tabName='util', icon = icon("dashboard")),
+      menuItem("Project", tabName='proj', icon=icon("file"))
+    )
+  )
+  
+  ## Body layout
+  body <- dashboardBody(
+    # Font options for validation messages
+    tags$head(
+      tags$style(HTML("
+      .shiny-output-error-validation {
+        color: black;
+      }
+    "))
+    ),
+    
+    tabItems(
+      # Utilization tab content
+      tabItem(tabName='util',
+              mod_utilization_ui('util', date=service_date)
+      )
+      # ,
+      # # Project tab content
+      # tabItem(tabName='proj',
+      #         projectUI('proj', date=core_date)
+      # )
+    )
+  )
+  
+  
   tagList(
     # Leave this function for adding external resources
     golem_add_external_resources(),
     # Your application UI logic
-    fluidPage(
-      h1("hpcbi")
+    dashboardPage(
+      dashboardHeader(title = "HPC Utilization"),
+      sidebar,
+      body
     )
   )
+
 }
 
 #' Add external Resources to the Application

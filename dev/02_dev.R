@@ -16,24 +16,46 @@
 ## Dependencies ----
 ## Amend DESCRIPTION with dependencies read from package code parsing
 ## install.package('attachment') # if needed.
-attachment::att_amend_desc()
+# attachment::att_amend_desc()
+usethis::use_package("dplyr")
+usethis::use_package("DBI")
+usethis::use_package("dbplyr")
+usethis::use_package("DT")
+usethis::use_package("ggplot2")
+usethis::use_package("lubridate")
+usethis::use_package("magrittr")
+usethis::use_package("pkgload")
+usethis::use_package("plotly")
+usethis::use_package("RPostgreSQL")
+usethis::use_package("shiny")
+usethis::use_package("shinydashboard")
+usethis::use_package("shinycssloaders")
+usethis::use_package("pool")
+usethis::use_package("forcats")
+usethis::use_package("tidyr")
+
+
+
 
 ## Add modules ----
 ## Create a module infrastructure in R/
-golem::add_module(name = "name_of_module1", with_test = TRUE) # Name of the module
-golem::add_module(name = "name_of_module2", with_test = TRUE) # Name of the module
+golem::add_module(name = "utilization", with_test = TRUE) # Name of the module
+golem::add_module(name = "projects", with_test = TRUE) # Name of the module
+golem::add_module(name = "topChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
-golem::add_fct("helpers", with_test = TRUE)
+golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
+golem::add_utils("submodules", with_test = TRUE)
 
 ## External resources
 ## Creates .js and .css files at inst/app/www
-golem::add_js_file("script")
-golem::add_js_handler("handlers")
-golem::add_css_file("custom")
-golem::add_sass_file("custom")
+# golem::add_js_file("script")
+# golem::add_js_handler("handlers")
+# golem::add_css_file("custom")
+# golem::add_sass_file("custom")
 
 ## Add internal datasets ----
 ## If you have data in your package
