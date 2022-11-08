@@ -32,7 +32,7 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
                    
                    checkboxInput(ns("milestones"), 
                                  label = "Show Milestones", 
-                                 value = TRUE)
+                                 value = FALSE)
                )
              ),
              
@@ -113,7 +113,7 @@ mod_utilization_server <- function(id, date,...) {
       
       ## Total utilization ---------------
       utilization <- reactive({
-        getUtilization(date = date, groups = input$group)
+        getUtilization(date = core_date, groups = input$group)
       })
       
       ### plot overall utilization
