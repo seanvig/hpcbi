@@ -152,7 +152,7 @@ getProjectList <- function(){
 #' 
 #' getUtilization(date=service_date, projectcode=RSC, groups='queue')
 #' @noRd
-getUtilization <- function(date, projectcode=NULL, groups){
+getUtilization <- function(date, projectcode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
     filter(start_datetm >= to_date(date, 'yyyy-MM')) %>%
     mutate(
@@ -300,6 +300,39 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
            Utilization = utilization,
            Cost = mycurrency(cost))
 }
+
+getActiveUsers <- function(start, end, threshold = 100000){
+  hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    mutate(
+      rundate = date_trunc('month', end_datetm),
+    ) %>%
+    group_by(user_name, rundate) %>%
+    summarise(utilization = sum(units, na.rm=TRUE)) %>%
+    
+    group_by(rundate) %>%
+    mutate(
+      usertype = case_when(
+        utilization >= threshold ~ "power_users",
+        utilization > 0 ~ "regular_users"
+        )
+      ) %>%
+    
+    group_by(rundate, usertype) %>%
+    summarize(count=count(usertype)) %>%
+    
+    
+    # summarize(
+    #   users=count(user_name),
+    #   heavyusers=count(case_when(
+    #     utilization > threshold ~ 1
+    #   ))
+    # ) %>%
+    arrange(desc(rundate)) %>%
+    collect() %>%
+    mutate(rundate = as.Date(rundate))
+  }
 
 #' Summarize utilization by queue
 #'
