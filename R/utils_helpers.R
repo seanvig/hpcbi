@@ -142,7 +142,7 @@ getProjectList <- function(){
 #' @param projectcode A character vector of length 1 specifying the project code
 #'   to filter on
 #' @param groups A character vector specifying one field to group by for
-#'   summarizing
+#'   summarizing, usually queue or tier
 #'   
 #' @return A tibble or NULL
 #'
@@ -301,6 +301,24 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
            Cost = mycurrency(cost))
 }
 
+
+#' Count the active users
+#'
+#' @description Produces a table of the number of active users for a given date 
+#'   interval, as well as the number of power users whose monthly usage exceeds the 
+#'   specified threshold.
+#'
+#' @param start Start date
+#' @param end End date
+#' @param threshold An integer value specifiying the monthly utilization threshold 
+#'   over which a user is considered a power user.
+#'   
+#' @return A tibble or NULL
+#'
+#' @examples
+#' getActiveUsers(start=2022-06-20, end=2022-07-19)
+#' @noRd  
+#' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
@@ -321,14 +339,6 @@ getActiveUsers <- function(start, end, threshold = 100000){
     
     group_by(rundate, usertype) %>%
     summarize(count=count(usertype)) %>%
-    
-    
-    # summarize(
-    #   users=count(user_name),
-    #   heavyusers=count(case_when(
-    #     utilization > threshold ~ 1
-    #   ))
-    # ) %>%
     arrange(desc(rundate)) %>%
     collect() %>%
     mutate(rundate = as.Date(rundate))

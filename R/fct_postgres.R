@@ -17,6 +17,9 @@ db <- pool::dbPool(
   user="svc_rsc_hpc_log",
   password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
 )
+onStop(function() {
+  poolClose(db)
+})
 
 ## connect to tables
 hpclog <- dplyr::tbl(db, "hpc_log")
