@@ -23,17 +23,20 @@ mod_utilChart_output <- function(id, label="utilChart") {
 #' utilChart Server Functions
 #'
 #' @noRd 
-mod_utilChart_server <- function(id, data, group, showMilestones=reactive(FALSE)) {
+mod_utilChart_server <- function(id, df, group, showMilestones=reactive(FALSE)) {
   moduleServer(
     id,
     function(input, output, session) {
-      output$utilization <- renderPlotly({
-        
-        if(is.null(data())){
+      
+      data <- reactive({
+        if(is.null(df())){
           validate("No usage during specified period")
         }
         
-        
+        data <- df()
+      })
+      
+      output$utilization <- renderPlotly({
         p<- ggplot(data()) +
           geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]]), stat='identity') +
           scale_x_date(date_labels = "%b %Y")

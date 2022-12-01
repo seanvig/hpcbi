@@ -1,9 +1,14 @@
 testServer(
   mod_topChart_server,
   # Add here your module params
-  args = list()
-  , {
+  args = list(df = reactive({readRDS(test_path("fixtures", "userUtilization.rds"))}),
+              cols=reactive({c("User", "Utilization", "user_email", "user_name", "Cost")}),
+              line.color = "#7CAE00", point.color = "#00BE67",
+              tooltip = c("label", "label2", "label3", "Utilization")
+              ),
+  {
     ns <- session$ns
+    
     expect_true(
       inherits(ns, "function")
     )
@@ -13,24 +18,31 @@ testServer(
     expect_true(
       grepl("test", ns("test"))
     )
-    # Here are some examples of tests you can
-    # run on your module
-    # - Testing the setting of inputs
-    # session$setInputs(x = 1)
-    # expect_true(input$x == 1)
-    # - If ever your input updates a reactiveValues
-    # - Note that this reactiveValues must be passed
-    # - to the testServer function via args = list()
-    # expect_true(r$x == 1)
-    # - Testing output
-    # expect_true(inherits(output$tbl$html, "html"))
+    expect_is(data(), "tbl")
+    
 })
+
+## Test that null df returns an error
+testServer(
+  mod_topChart_server,
+  # Add here your module params
+  args = list(df = reactive({NULL}),
+              cols=reactive({NULL}),
+              line.color = "#7CAE00", point.color = "#00BE67",
+              tooltip = c("label")
+  ),
+  {
+    expect_error(data())
+    
+  })
+
  
+
 test_that("module ui works", {
-  ui <- mod_topChart_ui(id = "test")
+  ui <- mod_topChart_output(id = "test")
   golem::expect_shinytaglist(ui)
   # Check that formals have not been removed
-  fmls <- formals(mod_topChart_ui)
+  fmls <- formals(mod_topChart_output)
   for (i in c("id")){
     expect_true(i %in% names(fmls))
   }

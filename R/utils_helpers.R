@@ -274,10 +274,10 @@ filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #'
-#' getUserUtilization(start=2022-06-20, end=2022-07-19,
-#'     usernames=c('staylo', 'mcarl7') projectcode=RSC)
+#' getUserUtilization(start='2022-06-20', end='2022-07-19',
+#'    usernames=c('staylo', 'mcarl7'), projectcode=RSC)
 #' @noRd  
 #' 
 getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
@@ -316,7 +316,7 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getActiveUsers(start=2022-06-20, end=2022-07-19)
+#' getActiveUsers(start="2022-06-20", end="2022-07-19")
 #' @noRd  
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
@@ -362,8 +362,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' @examples
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #'
-#' getQueueUtilization(start=2022-06-20, end=2022-07-19,
-#'     usernames=c('staylo', 'mcarl7') projectcode=RSC)
+#' getQueueUtilization(start="2022-06-20", end="2022-07-19", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
 #'  
 #'  @noRd   
 getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){

@@ -117,7 +117,7 @@ mod_utilization_server <- function(id, date,...) {
       })
       
       ### plot overall utilization
-      mod_utilChart_server('util', data = utilization, group = reactive(input$group), showMilestones = reactive(input$milestones))
+      mod_utilChart_server('util', df = utilization, group = reactive(input$group), showMilestones = reactive(input$milestones))
       
       ## Top Users ---------------
       ### Query to pull top users

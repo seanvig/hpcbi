@@ -1,7 +1,8 @@
 testServer(
   mod_utilChart_server,
   # Add here your module params
-  args = list()
+  args = list(df=reactive({readRDS(test_path("fixtures", "utilization.rds"))}),
+              group = reactive({"queue"}))
   , {
     ns <- session$ns
     expect_true(
@@ -13,24 +14,27 @@ testServer(
     expect_true(
       grepl("test", ns("test"))
     )
-    # Here are some examples of tests you can
-    # run on your module
-    # - Testing the setting of inputs
-    # session$setInputs(x = 1)
-    # expect_true(input$x == 1)
-    # - If ever your input updates a reactiveValues
-    # - Note that this reactiveValues must be passed
-    # - to the testServer function via args = list()
-    # expect_true(r$x == 1)
-    # - Testing output
-    # expect_true(inherits(output$tbl$html, "html"))
+    expect_is(data(), "tbl")
 })
+
+## Test that null df returns an error
+testServer(
+  mod_utilChart_server,
+  # Add here your module params
+  args = list(df = reactive({NULL}),
+              group=reactive({"queue"})
+  ),
+  {
+    expect_error(data())
+    
+})
+
  
 test_that("module ui works", {
-  ui <- mod_utilChart_ui(id = "test")
+  ui <- mod_utilChart_output(id = "test")
   golem::expect_shinytaglist(ui)
   # Check that formals have not been removed
-  fmls <- formals(mod_utilChart_ui)
+  fmls <- formals(mod_utilChart_output)
   for (i in c("id")){
     expect_true(i %in% names(fmls))
   }

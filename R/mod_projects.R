@@ -113,7 +113,7 @@ mod_projects_server <- function(id, date,...){
         getUtilization(date = date, projectcode = input$project, groups = input$group)
       })
       
-      mod_utilChart_server('util',data = utilization, group = reactive(input$group))
+      mod_utilChart_server('util',df = utilization, group = reactive(input$group))
       
       ## Project information ------------
       projectInfo <- reactive({

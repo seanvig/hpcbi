@@ -47,7 +47,6 @@ golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
 ## Creates fct_* and utils_*
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
-golem::add_utils("submodules", with_test = TRUE)
 
 ## External resources
 ## Creates .js and .css files at inst/app/www
