@@ -27,7 +27,7 @@ testServer(
 })
  
 test_that("module ui works", {
-  ui <- mod_utilization_ui(id = "test")
+  ui <- mod_utilization_ui(id = "test", date= (today()%m+% months(-1)))
   golem::expect_shinytaglist(ui)
   # Check that formals have not been removed
   fmls <- formals(mod_utilization_ui)

@@ -137,8 +137,9 @@ getProjectList <- function(){
 #' This function is mostly used in conjunction with `utilChartServer` to
 #' generate the total utilzation plots.
 #'
-#' @param date The start date, usually the date Cybertron went in service, or
+#' @param start The start date, usually the date Cybertron went in service, or
 #'   the date when the core was formed
+#' @param end End date
 #' @param projectcode A character vector of length 1 specifying the project code
 #'   to filter on
 #' @param groups A character vector specifying one field to group by for
@@ -150,11 +151,12 @@ getProjectList <- function(){
 #' service_date <- lubridate::parse_date_time('2017-09', "ym")
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' 
-#' getUtilization(date=service_date, projectcode=RSC, groups='queue')
+#' getUtilization(start=service_date, projectcode=RSC, groups='queue')
 #' @noRd
-getUtilization <- function(date, projectcode=NULL, groups, threshold = 1000000){
+getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
-    filter(start_datetm >= to_date(date, 'yyyy-MM')) %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     mutate(
       rundate = date_trunc('month', start_datetm),
       tier = case_when(
@@ -396,7 +398,7 @@ getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getProjectUtilization(start=2022-06-20, end=2022-07-19)
+#' getProjectUtilization(start='2022-06-20', end='2022-07-19')
 #' 
 #' @noRd    
 getProjectUtilization <- function(start, end){
@@ -432,7 +434,7 @@ getProjectUtilization <- function(start, end){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getDeptUtilization(start=2022-06-20, end=2022-07-19)
+#' getDeptUtilization(start='2022-06-20', end='2022-07-19')
 #' 
 #' @noRd    
 getDeptUtilization <- function(start, end){
