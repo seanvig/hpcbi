@@ -113,7 +113,7 @@ mod_utilization_server <- function(id, date,...) {
       
       ## Total utilization ---------------
       utilization <- reactive({
-        getUtilization(date = core_date, groups = input$group)
+        getUtilization(start = core_date, groups = input$group)
       })
       
       ### plot overall utilization
