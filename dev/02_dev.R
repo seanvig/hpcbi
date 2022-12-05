@@ -61,7 +61,8 @@ golem::add_utils("helpers", with_test = TRUE)
 
 ## Tests ----
 ## Add one line by test you want to create
-usethis::use_test("app")
+# usethis::use_test("app")
+# code_coverage <- covr::package_coverage()
 
 # Documentation
 
@@ -71,10 +72,10 @@ devtools::build_vignettes()
 
 ## Code Coverage----
 ## Set the code coverage service ("codecov" or "coveralls")
-usethis::use_coverage()
+# usethis::use_coverage()
 
 # Create a summary readme for the testthat subdirectory
-covrpage::covrpage()
+# covrpage::covrpage()
 
 ## CI ----
 ## Use this part of the script if you need to set up a CI
