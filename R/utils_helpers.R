@@ -155,8 +155,8 @@ getProjectList <- function(){
 #' @noRd
 getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     mutate(
       rundate = date_trunc('month', start_datetm),
       tier = case_when(
