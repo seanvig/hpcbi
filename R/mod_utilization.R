@@ -1,21 +1,20 @@
-library(shiny)
-library(shinydashboard)
-library(ggplot2)
-library(tidyverse)
-library(lubridate)
-library(plotly)
-library(RPostgreSQL)
-library(shinycssloaders)
+#' utilization UI Function
+#'
+#' @description Module function that contains logic and layout for the 
+#' utilization tab
+#'
+#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param date The start date for processing HPC utilization logs
+#'
+#' @noRd 
+#'
+#' @import dplyr
+#' @importFrom shiny NS tagList 
+#' @importFrom lubridate today
+#' @importFrom magrittr "%<>%" "%>%"
+#' @importFrom shinycssloaders withSpinner
 
-
-#' These files are auto-sourced by the package
-#' source("R/util.R")
-#' source("R/moduleUtil.R")
-
-
-## UI logic ------------------
-
-utilizationUI <- function(id, label = "Utilization", date){
+mod_utilization_ui <- function(id, label = "Utilization", date){
   # Namespace function
   ns <- NS(id)
   
@@ -33,12 +32,12 @@ utilizationUI <- function(id, label = "Utilization", date){
                    
                    checkboxInput(ns("milestones"), 
                                  label = "Show Milestones", 
-                                 value = TRUE)
+                                 value = FALSE)
                )
              ),
-
+             
              fluidRow(
-
+               
                box(title = 'Top Chart Controls',
                    solidHEader = TRUE, collapsible = TRUE,
                    width = NULL,
@@ -47,7 +46,7 @@ utilizationUI <- function(id, label = "Utilization", date){
                                   min = date,
                                   start = today() - months(1),
                                   format = "yyyy-mm-dd")
-                   )
+               )
              )
              
              
@@ -57,13 +56,13 @@ utilizationUI <- function(id, label = "Utilization", date){
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
-                 withSpinner(utilChartOutput(ns("util")))
-                 )
+                 withSpinner(mod_utilChart_output(ns("util")))
+             )
              
       )
     ),
     
-
+    
     ## Info cards -----------
     fluidRow(
       valueBoxOutput(ns("activeUsers"), width = 2),
@@ -89,23 +88,24 @@ utilizationUI <- function(id, label = "Utilization", date){
     fluidRow(
       box(title = "Top Users",
           background = "green",
-          topChartOutput(ns('users')),
+          mod_topChart_output(ns('users')),
           width = 4),
       box(title = "Top Projects",
           background = "light-blue",
-          topChartOutput(ns('projects')),
+          mod_topChart_output(ns('projects')),
           width = 4),
       box(title = "Top Departments",
           background = "purple",
-          topChartOutput(ns('depts')),
+          mod_topChart_output(ns('depts')),
           width = 4)
     )
   )
 }
-
-
-## Server logic -------------
-utilizationServer <- function(id, date,...) {
+    
+#' utilization Server Functions
+#'
+#' @noRd 
+mod_utilization_server <- function(id, date,...) {
   moduleServer(
     id,
     
@@ -113,11 +113,11 @@ utilizationServer <- function(id, date,...) {
       
       ## Total utilization ---------------
       utilization <- reactive({
-        getUtilization(date = date, groups = input$group)
+        getUtilization(start = core_date, groups = input$group)
       })
       
       ### plot overall utilization
-      utilChartServer('util', data = utilization, group = reactive(input$group), showMilestones = reactive(input$milestones))
+      mod_utilChart_server('util', df = utilization, group = reactive(input$group), showMilestones = reactive(input$milestones))
       
       ## Top Users ---------------
       ### Query to pull top users
@@ -132,7 +132,7 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top users
-      topChartServer('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+      mod_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "Utilization"))
       
@@ -148,10 +148,10 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top projects
-      topChartServer('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project", "PI")),
+      mod_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project", "PI")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
                      tooltip = c("label", "label2", "Utilization"))
-
+      
       
       
       ## Top Departments -----------
@@ -166,7 +166,7 @@ utilizationServer <- function(id, date,...) {
       })
       
       ### plot top departments
-      topChartServer('depts', df=deptUtil, cols=reactive(c("Department", "Utilization", "Department")),
+      mod_topChart_server('depts', df=deptUtil, cols=reactive(c("Department", "Utilization", "Department")),
                      line.color = "#FF61CC", point.color = "#C77CFF", 
                      tooltip = c("label", "Utilization"))
       
@@ -174,3 +174,9 @@ utilizationServer <- function(id, date,...) {
   )
   
 }
+    
+## To be copied in the UI
+# mod_utilization_ui("utilization_1")
+    
+## To be copied in the server
+# mod_utilization_server("utilization_1")

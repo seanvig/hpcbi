@@ -1,0 +1,78 @@
+#' The application User-Interface
+#'
+#' @param request Internal parameter for `{shiny}`.
+#'     DO NOT REMOVE.
+#' @import shiny
+#' @import shinydashboard
+#' @noRd
+app_ui <- function(request) {
+  
+  ## Sidebar layout 
+  sidebar <- dashboardSidebar(
+    sidebarMenu(
+      menuItem("Utilization", tabName='util', icon = icon("dashboard")),
+      menuItem("Project", tabName='proj', icon=icon("file"))
+    )
+  )
+  
+  ## Body layout
+  body <- dashboardBody(
+    # Font options for validation messages
+    tags$head(
+      tags$style(HTML("
+      .shiny-output-error-validation {
+        color: black;
+      }
+    "))
+    ),
+    
+    tabItems(
+      # Utilization tab content
+      tabItem(tabName='util',
+              mod_utilization_ui('util', date=service_date)
+      ),
+      # Project tab content
+      tabItem(tabName='proj',
+              mod_projects_ui('proj', date=core_date)
+      )
+    )
+  )
+  
+  
+  tagList(
+    # Leave this function for adding external resources
+    golem_add_external_resources(),
+    # Your application UI logic
+    dashboardPage(
+      dashboardHeader(title = "HPC Utilization"),
+      sidebar,
+      body
+    )
+  )
+
+}
+
+#' Add external Resources to the Application
+#'
+#' This function is internally used to add external
+#' resources inside the Shiny application.
+#'
+#' @import shiny
+#' @importFrom golem add_resource_path activate_js favicon bundle_resources
+#' @noRd
+golem_add_external_resources <- function() {
+  add_resource_path(
+    "www",
+    app_sys("app/www")
+  )
+
+  tags$head(
+    favicon(),
+    bundle_resources(
+      path = app_sys("app/www"),
+      app_title = "hpcbi"
+    )
+    # Add here other external resources
+    # for example, you can add shinyalert::useShinyalert()
+  )
+}

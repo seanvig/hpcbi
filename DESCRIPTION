@@ -1,11 +1,34 @@
 Package: hpcbi
-Type: Package
 Title: HPC Utilization Dashboard
-Version: 0.3.0
-Author: Sean Taylor
-Maintainer: Sean Taylor <sean.taylor@seattlechildrens.org>
-Description: Shiny Dashboard for displaying business intelligence relating to HPC utilization at SCRI.
+Version: 0.0.0.9000
+Authors@R: person('Sean', 'Taylor', email = 'sean.taylor@seattlechildrens.org', role = c('cre', 'aut'))
+Description: Shiny Dashboard for displaying business intelligence relating to HPC utilization at SCRI. 
     Use this dashboard to look up utilization statistics for HPC as a whole, or for specific users, projects, LANs, etc.
-License: Artistic License 2.0
+License: MIT + file LICENSE
+Imports: 
+    config (>= 0.3.1),
+    DBI,
+    dbplyr,
+    dplyr,
+    DT,
+    forcats,
+    ggplot2,
+    golem (>= 0.3.3),
+    lubridate,
+    magrittr,
+    pkgload,
+    plotly,
+    pool,
+    RPostgreSQL,
+    shiny (>= 1.7.2),
+    shinycssloaders,
+    shinydashboard,
+    tibble,
+    tidyr
 Encoding: UTF-8
 LazyData: true
+RoxygenNote: 7.2.1
+Suggests: 
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr

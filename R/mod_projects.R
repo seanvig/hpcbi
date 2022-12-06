@@ -1,20 +1,19 @@
-library(shiny)
-library(shinydashboard)
-library(ggplot2)
-library(tidyverse)
-library(lubridate)
-library(plotly)
-library(RPostgreSQL)
-library(DT)
-library(shinycssloaders)
-
-#' These files are auto-sourced by the package
-#' source("R/util.R")
-#' source("R/moduleUtil.R")
-
-
-## UI logic ------------------
-projectUI <- function(id, label = "Utilization", date){
+#' projects UI Function
+#'
+#' @description Module function that contains logic and layout for the 
+#'     utilization tab
+#'
+#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param date The start date for processing HPC utilization logs
+#'
+#' @noRd 
+#'
+#' @import dplyr
+#' @importFrom shiny NS tagList 
+#' @importFrom lubridate today
+#' @importFrom magrittr "%<>%" "%>%"
+#' @importFrom shinycssloaders withSpinner
+mod_projects_ui <- function(id, label = "Utilization", date){
   # Namespace function
   ns <- NS(id)
   
@@ -53,7 +52,7 @@ projectUI <- function(id, label = "Utilization", date){
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
-                 withSpinner(utilChartOutput(ns("util")))
+                 withSpinner(mod_utilChart_output(ns("util")))
              )
       )
     ),
@@ -75,7 +74,7 @@ projectUI <- function(id, label = "Utilization", date){
           dataTableOutput(ns("user")),
           width = 12)
     ),
-
+    
     fluidRow(
       box(title = "Date selection", 
           solidHEader = TRUE, collapsible = TRUE,
@@ -87,20 +86,22 @@ projectUI <- function(id, label = "Utilization", date){
       
       box(title = "Top Users",
           background = "green",
-          topChartOutput(ns('users')),
+          mod_topChart_output(ns('users')),
           width = 4),
       
       box(title = "Top Queues and Charges",
           background = "blue",
-          topChartOutput(ns('queues')),
+          mod_topChart_output(ns('queues')),
           width = 4)
     )
     
   )
 }
-
-## Server logic -------------
-projectServer <- function(id, date,...){
+    
+#' projects Server Functions
+#'
+#' @noRd 
+mod_projects_server <- function(id, date,...){
   moduleServer(
     id,
     
@@ -109,16 +110,16 @@ projectServer <- function(id, date,...){
       ## Total utilization ---------------
       ### Total utilization query
       utilization <- reactive({
-        getUtilization(date = date, projectcode = input$project, groups = input$group)
+        getUtilization(start = date, projectcode = input$project, groups = input$group)
       })
       
-      utilChartServer('util',data = utilization, group = reactive(input$group))
+      mod_utilChart_server('util',df = utilization, group = reactive(input$group))
       
       ## Project information ------------
       projectInfo <- reactive({
         getProjectInfo(projectcode=input$project)
       })
-        
+      
       output$info <- renderUI ({
         str1 <- paste0("<h4>Project Name:</h4> ",projectInfo()$project_name)
         str2 <- paste0("<h4>Project Code:</h4> ",projectInfo()$project_code)
@@ -128,7 +129,7 @@ projectServer <- function(id, date,...){
       })
       
       ## Project Lan ----------------
-
+      
       output$lan <- renderDataTable({
         getLanInfo(projectcode=input$project)
       })
@@ -147,14 +148,14 @@ projectServer <- function(id, date,...){
       userUtil <- reactive({
         getUserUtilization(start = input$dates[1], end=input$dates[2], 
                            projectcode=input$project
-                           )
+        )
       })
       
-
-      topChartServer('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
+      
+      mod_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "label3", "Utilization"))
-
+      
       
       
       ## Top Queues and Charges ---------------
@@ -163,10 +164,16 @@ projectServer <- function(id, date,...){
         getQueueUtilization(start=input$dates[1], end=input$dates[2], projectcode = input$project)
       })
       
-      topChartServer('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
+      mod_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
                      tooltip = c("label", "Utilization"))
     }
   )
   
 }
+    
+## To be copied in the UI
+# mod_projects_ui("projects_1")
+    
+## To be copied in the server
+# mod_projects_server("projects_1")
