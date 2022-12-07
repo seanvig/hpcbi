@@ -26,7 +26,7 @@ golem::fill_desc(
   author_first_name = "Sean", # Your First Name
   author_last_name = "Taylor", # Your Last Name
   author_email = "sean.taylor@seattlechildrens.org", # Your Email
-  repo_url = NULL # The URL of the GitHub Repo (optional)
+  repo_url = "https://childrens-atlassian/bitbucket/projects/RPDEV/repos/hpcbi" # The URL of the GitHub Repo (optional)
 )
 
 ## Set {golem} options ----
@@ -55,8 +55,8 @@ golem::use_favicon(path="inst/app/www/rsc_icon.ico") # path = "path/to/ico". Can
 # golem::remove_favicon() # Uncomment to remove the default favicon
 
 ## Add helper functions ----
-golem::use_utils_ui(with_test = TRUE)
-golem::use_utils_server(with_test = TRUE)
+# golem::use_utils_ui(with_test = TRUE)
+# golem::use_utils_server(with_test = TRUE)
 
 # You're now set! ----
 

@@ -32,3 +32,5 @@ Suggests:
     knitr,
     rmarkdown
 VignetteBuilder: knitr
+URL: https://childrens-atlassian/bitbucket/projects/RPDEV/repos/hpcbi
+BugReports: https://childrens-atlassian/bitbucket/projects/RPDEV/repos/hpcbi/issues
