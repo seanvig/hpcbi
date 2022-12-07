@@ -18,7 +18,7 @@ db <- pool::dbPool(
   password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
 )
 onStop(function() {
-  poolClose(db)
+  pool::poolClose(db)
 })
 
 ## connect to tables
