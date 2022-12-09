@@ -55,8 +55,9 @@ golem::use_favicon(path="inst/app/www/rsc_icon.ico") # path = "path/to/ico". Can
 # golem::remove_favicon() # Uncomment to remove the default favicon
 
 ## Add helper functions ----
-# golem::use_utils_ui(with_test = TRUE)
-# golem::use_utils_server(with_test = TRUE)
+golem::use_utils_ui(with_test = TRUE)
+golem::use_utils_server(with_test = TRUE)
+
 
 # You're now set! ----
 
