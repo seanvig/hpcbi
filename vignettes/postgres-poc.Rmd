@@ -3,6 +3,8 @@ title: "postgres-poc"
 author: "Sean Taylor"
 date: "3/18/2022"
 output: html_document
+editor_options: 
+  chunk_output_type: console
 ---
 
 ```{r setup, include=FALSE}
@@ -107,11 +109,17 @@ pis <- lan %>%
 
 ```{r}
 hpclog <- tbl(db, "hpc_log")
+project <- dplyr::tbl(db, "project")
+users <- dplyr::tbl(db, "users")
+project_lan <- dplyr::tbl(db, "project_lan")
+project_user <- dplyr::tbl(db, "project_user")
+lan <- dplyr::tbl(db, "lan")
+
 ```
 ### dplyr HPC Units
 
 ```{r}
-start_date <- '2017-09'
+start_date <- '2020-08'
 
 dplyrq <- function(start_date){
   
@@ -186,10 +194,12 @@ dashboardq <- function(start_date){
 
 
 ```{r}
+start_date <- '2021-10'
+
 utilization2 <- hpclog %>%
-  filter(start_datetm >= to_date(start_date, 'yyyy-MM')) %>%
+  filter(end_datetm >= to_date(start_date, 'yyyy-MM')) %>%
   select(project_code, queue, ncpus, duration_min, units)%>%
-  mutate(rundate=to_char(start_datetm, 'yyyy-MM'),
+  mutate(rundate=to_char(end_datetm, 'yyyy-MM'),
          tier=case_when(
            queue == 'freeq' ~ 'Tier 1',
            queue == 'paidq' ~ 'Tier 2',
@@ -204,16 +214,36 @@ utilization2 <- hpclog %>%
              .groups='keep')
 ```
 
-```{r fig.height=5, fig.width=15}
+```{r}
 dates <- data.frame(
   date=c("2018-10", "2020-03", "2020-04", "2020-07", "2021-05", "2022-05"),
   event=c("CIDR", "COVID", "Showback", "Chargeback", "T2 Rate increase", "2022 DT")
 )
 
 ggplot(utilization2) +
-  geom_bar(aes(x=rundate, y=cpu_hours, fill=tier), stat='identity') +
-  geom_vline(data=dates, aes(xintercept=date), linetype="dotted") +
-  geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
+  geom_bar(aes(x=rundate, y=cpu_hours, fill=queue), stat='identity') +
+  # scale_x_date(date_breaks = "2 months") +
+  # geom_vline(data=dates, aes(xintercept=date), linetype="dotted") +
+  # geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
+  theme(axis.text.x=element_text(angle = 90))
+```
+
+```{r}
+
+cdbrm<-utilization2 %>%
+  filter(queue=="cdbrmq")%>%
+  inner_join(project_lan, by = "project_code") %>%
+  inner_join(lan, by = "lan_code") %>%
+  select(project_code, rundate, tier, queue, job_units, cpu_hours, util, lan, accounting_unit, pi_email_or_group_id, owner_email,
+           expiration_date, effective_start_date, effective_end_date) %>%
+  collect()
+
+
+ggplot(cdbrm) +
+  geom_bar(aes(x=rundate, y=cpu_hours, fill=pi_email_or_group_id), stat='identity') +
+  # scale_x_date(date_breaks = "2 months") +
+  # geom_vline(data=dates, aes(xintercept=date), linetype="dotted") +
+  # geom_text(data=dates, aes(x=date, y= c(5e5, 4.5e5, 5e5, 4.75e5,5e5,5e5), label=event))+
   theme(axis.text.x=element_text(angle = 90))
 ```
 
@@ -397,6 +427,29 @@ ggplot(userstier) +
 
 ### Power users
 
+
+
+```{r}
+activeusers <- getActiveUsers(start=service_date, end="2022-09-30", threshold=1000000)
+```
+
+
+```{r}
+ggplot(activeusers)+
+  geom_line(aes(x=rundate, y=count, color=usertype)) +
+  # geom_line(aes(x=rundate, y=heavyusers), color = "red")+
+  scale_x_date(date_labels = "%Y %b",
+               date_breaks = "3 months") +
+  theme(axis.text.x = element_text(angle = 45, hjust=1),
+        legend.position = 'right') +
+  ggtitle("# Active users per month") +
+  xlab("") +
+  ylab("Active users")
+
+```
+
+
+
 ```{r}
 start_date <- '2017-09'
 units_threshold <- 1000000
@@ -475,7 +528,6 @@ ggplot(joblength) +
 
 ```
 
-### Heavy users
 
 ```{r}
 start_date <- '2017-09'
@@ -507,4 +559,3 @@ powerusers <- dbGetQuery(db, query)
 powerusers
 
 ```
-

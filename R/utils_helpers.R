@@ -1,0 +1,534 @@
+# These files are auto-sourced by the package
+# source("R/dbconnection.R")
+
+## Initial variables
+service_date <- lubridate::parse_date_time('2017-09', "ym")
+core_date <- lubridate::parse_date_time('2020-08', "ym")
+RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+
+milestones <- data.frame(
+  date=c("2018-10", "2020-03", "2020-04", "2020-07", 
+         "2021-05", "2022-05"),
+  event=c("CIDR", "COVID", "Showback", "Chargeback", 
+          "T2 Rate increase", "2022 Downtime")
+)
+
+
+
+## Helper functions ----------------
+
+
+#' Count rows in a data frame
+#' 
+#' Counts the number of records returned from a data query. Used in several
+#' places in the package to either display a result or to catch null results.
+#' 
+#' @param df A data frame.
+#' @return The number of rows in `df`
+#' @examples 
+#' countRecords(mtcars)
+#' @noRd
+countRecords <- function(df){
+  count <- df %>%
+    summarise(n()) %>%
+    pull()
+  return(count)
+}
+
+#' Format currency
+#' 
+#' Custom function for formatting currency for pretty display
+#' 
+#' @param x A vector, usually of length one, of type numeric, float, or double.
+#' @return A character string of the value formatted as US dollars.
+#' @examples
+#' mycurrency(2.00)
+#' @noRd
+mycurrency <- function(x){
+  return(paste("$", formatC(as.numeric(x), format="f", digits=2, big.mark=",")))
+}
+
+
+## Unparameterized queries -------------
+
+#' Count total users in the database
+#'
+#' Convenience function for counting the total number of records in the users
+#' table.
+#'
+#' @return A numeric vector of length 1
+#' @examples
+#' \dontrun{
+#' getTotalUsers()
+#' }
+#' @noRd
+getTotalUsers <- function() {
+  totalusers <- users %>%
+    select(user_code) %>%
+    summarize(n()) %>%
+    pull()
+}
+
+#' Count total projects in the database
+#'
+#' Convenience function for counting the total number of records in the projects
+#' table.
+#'
+#' @return A numeric vector of length 1
+#' @examples
+#' \dontrun{
+#' getTotalProjects()
+#' }
+#' @noRd
+getTotalProjects <- function() {
+  totalprojects <- project %>%
+    select(project_code) %>%
+    summarize(n()) %>%
+    pull()
+}
+
+#' Count total user departments in the database
+#'
+#' Convenience function for counting the total number of Departments found in
+#' the users table.
+#'
+#' @return A numeric vector of length 1
+#' @examples
+#' \dontrun{
+#' getTotalDepts()
+#' }
+#' @noRd
+getTotalDepts <- function() {
+  totaldept <- users %>%
+    select(department) %>%
+    pull() %>%
+    n_distinct()
+}
+
+#' List all the projects in the project registry
+#'
+#' Used to populate `selectInput` dropdown
+#'
+#' @return A named character vector of project codes
+#' @examples
+#' \dontrun{
+#' getProjectList()
+#' }
+#' @noRd
+getProjectList <- function(){
+  data <- project %>%
+    select(project_name, project_code) %>%
+    arrange(project_name) %>%
+    collect() %>%
+    tibble::deframe()
+}
+
+
+## Parameterized queries ----------------
+
+#' Return utilization summary
+#' 
+#' @description 
+#' Returns summary of utilization between a specified start date and the
+#' present. Utilization is binned by month and tier. Additional filters can be
+#' added using the projectcode and groups parameters. If a given query yields no
+#' records, a NULL result is returned. 
+#' 
+#' This function is mostly used in conjunction with `utilChartServer` to
+#' generate the total utilzation plots.
+#'
+#' @param start The start date, usually the date Cybertron went in service, or
+#'   the date when the core was formed
+#' @param end End date
+#' @param projectcode A character vector of length 1 specifying the project code
+#'   to filter on
+#' @param groups A character vector specifying one field to group by for
+#'   summarizing, usually queue or tier
+#'   
+#' @return A tibble or NULL
+#'
+#' @examples
+#' service_date <- lubridate::parse_date_time('2017-09', "ym")
+#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#' 
+#' getUtilization(start=service_date, projectcode=RSC, groups='queue')
+#' @noRd
+getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, threshold = 1000000){
+  data <- hpclog %>%
+    filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    mutate(
+      rundate = date_trunc('month', start_datetm),
+      tier = case_when(
+        queue == 'freeq' ~ 'Tier 1',
+        queue == 'paidq' ~ 'Tier 2',
+        queue == 'longq' ~ 'LongQ',
+        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+        TRUE ~ 'Tier 3'
+      )
+    ) %>%
+    
+    select(event_jobid, queue, ncpus, duration_min, 
+           units, rundate, tier, project_code, user_name)
+  
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  if(!is.null(projectcode)){
+    data %<>%
+      inner_join(project, by="project_code") %>%
+      filter(project_code == projectcode)
+  }
+  
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  
+  data %<>%
+    group_by(rundate, .data[[groups]]) %>%
+    summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
+              Utilization = sum(units, na.rm = TRUE)) %>%
+    collect() %>%
+    mutate(rundate = as.Date(rundate))
+}
+
+
+#' Return utilization
+#'
+#' @description A finer grained version of `getUtilization`. This calculates
+#'   utilization per user, usually filtered by projectcode.If a given query
+#'   yields no records, a NULL result is returned.
+#'
+#'   The output is usually further summarized and refined using
+#'   `getUserUtilization` or `getQueueUtilization`.
+#'
+#' @param start Start date
+#' @param end End date
+#' @param usernames A character vector specifying one or more usernames to
+#'   filter on.
+#' @param projectcode A character vector of length 1 specifying the project code
+#'   to filter on
+#'
+#' @return A tibble or NULL
+#'
+#' @examples
+#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#'
+#' filterUtilization(start=2022-06-20, end=2022-07-19,
+#' usernames=c('staylo', 'mcarl7') projectcode=RSC)
+#' @noRd
+filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
+  data <- hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    select(queue, units, user_name, project_code)
+  
+  
+  if(!is.null(projectcode)){
+    data %<>%
+      filter(project_code == projectcode)
+  }
+  
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  if(is.null(usernames)){
+    data %<>%
+      inner_join(
+        (users %>%
+           select(username, user_email)
+        ), 
+        by=c("user_name"="username"))
+  } else {
+    data %<>%
+      inner_join(
+        (users %>%
+           select(username, user_email) %>%
+           filter(username %in% usernames)
+        ), 
+        by=c("user_name"="username"))
+  }
+  
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  return(data)
+  
+}
+
+#' Summarize utilization by user
+#'
+#' @description Further refinement of `filterUtilization`. Summarizes
+#'   utilization and cost per user, usually for a given project. Used to produce
+#'   a top chart by user.
+#'
+#' @param start Start date
+#' @param end End date
+#' @param usernames A character vector specifying one or more usernames to
+#'   filter on.
+#' @param projectcode A character vector of length 1 specifying the project code
+#'   to filter on
+#'
+#' @return A tibble or NULL
+#'
+#' @examples
+#'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#'
+#' getUserUtilization(start='2022-06-20', end='2022-07-19',
+#'    usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#' @noRd  
+#' 
+getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
+  data <- filterUtilization(start, end, usernames, projectcode)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
+  
+  
+  data %<>%
+    group_by(user_name, user_email) %>%
+    summarize(utilization = sum(units, na.rm=TRUE),
+              cost = sum(units, na.rm=TRUE) * 0.0002 ) %>%
+    select(user_name, user_email, utilization,cost )%>%
+    collect() %>%
+    ungroup() %>%
+    arrange(desc(utilization)) %>%
+    mutate(User = forcats::fct_reorder(user_name, utilization),
+           Utilization = utilization,
+           Cost = mycurrency(cost))
+}
+
+
+#' Count the active users
+#'
+#' @description Produces a table of the number of active users for a given date 
+#'   interval, as well as the number of power users whose monthly usage exceeds the 
+#'   specified threshold.
+#'
+#' @param start Start date
+#' @param end End date
+#' @param threshold An integer value specifiying the monthly utilization threshold 
+#'   over which a user is considered a power user.
+#'   
+#' @return A tibble or NULL
+#'
+#' @examples
+#' getActiveUsers(start="2022-06-20", end="2022-07-19")
+#' @noRd  
+#' 
+getActiveUsers <- function(start, end, threshold = 100000){
+  hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    mutate(
+      rundate = date_trunc('month', end_datetm),
+    ) %>%
+    group_by(user_name, rundate) %>%
+    summarise(utilization = sum(units, na.rm=TRUE)) %>%
+    
+    group_by(rundate) %>%
+    mutate(
+      usertype = case_when(
+        utilization >= threshold ~ "power_users",
+        utilization > 0 ~ "regular_users"
+        )
+      ) %>%
+    
+    group_by(rundate, usertype) %>%
+    summarize(count=count(usertype)) %>%
+    arrange(desc(rundate)) %>%
+    collect() %>%
+    mutate(rundate = as.Date(rundate))
+  }
+
+#' Summarize utilization by queue
+#'
+#' @description Further refinement of `filterUtilization`. Summarizes
+#'   utilization and cost per queue, usually for a given project.Used to produce
+#'   a top chart by queue.
+#'
+#' @param start Start date
+#' @param end End date
+#' @param usernames A character vector specifying one or more usernames to
+#'   filter on.
+#' @param projectcode A character vector of length 1 specifying the project code
+#'   to filter on
+#'
+#' @return A tibble or NULL
+#'
+#' @examples
+#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#'
+#' getQueueUtilization(start="2022-06-20", end="2022-07-19", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#'  
+#'  @noRd   
+getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
+  data <- filterUtilization(start, end, usernames, projectcode)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
+  
+  data %<>%
+    group_by(queue) %>%
+    summarize(utilization = sum(units, na.rm=TRUE),
+              cost = sum(units, na.rm=TRUE) * 0.0002) %>%
+    select(queue, utilization, cost )%>%
+    collect() %>%
+    ungroup() %>%
+    arrange(desc(utilization)) %>%
+    mutate(Queue = forcats::fct_reorder(queue, utilization),
+           Utilization = utilization,
+           Cost = mycurrency(cost))
+}
+
+#' Summarize utilization by project
+#'
+#' @description Summarizes utilization and cost per project, for a given date
+#'   range. Used to produce a top chart by project.
+#'
+#' @param start Start date
+#' @param end End date
+#'
+#' @return A tibble or NULL
+#'
+#' @examples
+#' getProjectUtilization(start='2022-06-20', end='2022-07-19')
+#' 
+#' @noRd    
+getProjectUtilization <- function(start, end){
+  data <- hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    left_join(project, by="project_code") %>%
+    left_join(project_lan, by="project_code") %>%
+    left_join(lan, by="lan_code") %>%
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(project_name, PI, units, end_datetm) %>%
+    group_by(project_name, PI) %>%
+    summarize(utilization = sum(units, na.rm=TRUE)) %>%
+    collect() 
+  
+  data %<>%
+    tidyr::replace_na(list(projec_name="Unknown")) %>%
+    ungroup() %>%
+    arrange(desc(utilization)) %>%
+    mutate(Project = forcats::fct_reorder(project_name, utilization),
+           Utilization = utilization) 
+  
+}
+
+#' Summarize utilization by department
+#'
+#' @description Summarizes utilization and cost per department, for a given date
+#'   range. Used to produce a top chart by department
+#'
+#' @param start Start date
+#' @param end End date
+#'
+#' @return A tibble or NULL
+#'
+#' @examples
+#' getDeptUtilization(start='2022-06-20', end='2022-07-19')
+#' 
+#' @noRd    
+getDeptUtilization <- function(start, end){
+  data <- hpclog %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    left_join(users, by=c("user_name"="username")) %>%
+    select(department, units, end_datetm, user_name) %>%
+    group_by(department) %>%
+    summarize(utilization = sum(units, na.rm=TRUE)) %>%
+    collect() %>%
+    mutate(department = replace(department, department =="", "Unknown")) %>%
+    ungroup() %>%
+    arrange(desc(utilization)) %>%
+    mutate(Department = forcats::fct_reorder(department, utilization),
+           Utilization = utilization) 
+  
+}
+
+
+#' Get summary information describing a given LAN
+#'
+#' @description Returns a data table detailing information relating to a given
+#'   LAN, including the LAN, accounting unit, iLab PI, iLab owner (if
+#'   different), expirate dates and effective dates.
+#'
+#' @param projectcode A character vector of length 1 specifying the project code
+#'   to filter on.
+#'   
+#' @return A tibble
+#' 
+#' @examples 
+#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#' 
+#' getLanInfo(projectcode = RSC)
+#' 
+#' @noRd
+getLanInfo <- function(projectcode){
+  data <- project_lan %>%
+    filter(project_code==projectcode) %>%
+    inner_join(lan, by = "lan_code") %>%
+    select(lan, accounting_unit, pi_email_or_group_id, owner_email,
+           expiration_date, effective_start_date, effective_end_date) %>%
+    collect()
+  
+  return(data)
+}
+
+#' Get project metadata
+#'
+#' @description Returns a data table containing the record of the specified
+#'   project from project table in registry.
+#'
+#' @param projectcode A character vector of length 1 specifying the project code
+#'   to filter on.
+#'
+#' @return A tibble
+#'
+#' @examples
+#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#'
+#' getProjectInfo(projectcode = RSC)
+#' 
+#' @noRd
+getProjectInfo <- function(projectcode){
+  data <- project %>%
+    filter(project_code==projectcode) %>%
+    collect()
+  return(data)
+}
+
+#' Get list of authorized users
+#'
+#' @description Returns a data table detailing information on the authorized
+#'   users for a given project.
+#'
+#' @param projectcode A character vector of length 1 specifying the project code
+#'   to filter on.
+#'
+#' @return A tibble
+#'
+#' @examples
+#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#'
+#' getProjectUsers(projectcode = RSC)
+#' 
+#' @noRd
+getProjectUsers <- function(projectcode){
+  data <- project_user %>%
+    filter(project_code==projectcode) %>%
+    inner_join(users, by = "user_code") %>%
+    select(username, user_email, department, job_title) %>%
+    collect()
+  
+  return(data)
+}
+

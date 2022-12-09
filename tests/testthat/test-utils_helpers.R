@@ -1,0 +1,115 @@
+test_that("required fields in 'users' table exist", {
+  fields <- c("user_code", "department", "user_email", "username")
+  for (f in fields) {
+    expect_true( !!f %in% DBI::dbListFields(db, "users"))
+  }
+})
+
+
+test_that("required fields in 'project' table exist", {
+  fields <- c("project_code", "project_name")
+  for (f in fields) {
+    expect_true( !!f %in% DBI::dbListFields(db, "project"))
+  }
+})
+
+test_that("required fields in 'hpc_log' table exist", {
+  fields <- c("start_datetm", "end_datetm", "queue", "event_jobid", "ncpus", 
+              "duration_min", "units", "project_code", "user_name")
+  for (f in fields) {
+    expect_true( !!f %in% DBI::dbListFields(db, "hpc_log"))
+  }
+})
+
+test_that("required fields in 'project_lan' table exist", {
+  fields <- c("project_code", "effective_start_date", "effective_end_date")
+  for (f in fields) {
+    expect_true( !!f %in% DBI::dbListFields(db, "project_lan"))
+  }
+})
+
+
+test_that("required fields in 'lan' table exist", {
+  fields <- c("lan_code", "owner_email", "pi_email_or_group_id", "accounting_unit",
+              "expiration_date")
+  for (f in fields) {
+    expect_true( !!f %in% DBI::dbListFields(db, "lan"))
+  }
+})
+
+test_that("getTotalUsers() returns a number", {
+  expect_vector(getTotalUsers(), ptype=double(), size=1)
+})
+
+test_that("getTotalProjects() returns a number", {
+  expect_vector(getTotalProjects(), ptype = double(), size=1)
+})
+
+test_that("getTotalDepts() returns a number", {
+  expect_vector(getTotalDepts(), ptype = integer(), size=1)
+})
+
+test_that("getProjectList() returns a character vector", {
+  expect_vector(getProjectList(), ptype = character())
+})
+
+test_that("getUtilization() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "utilization.rds"))
+  expect_equal(getUtilization(start='2022-06-20', end='2022-07-19', 
+                              projectcode=RSC, 
+                              groups='queue'), 
+               testset)
+})
+
+test_that("getUserUtilization() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "userUtilization.rds"))
+  expect_equal(getUserUtilization(start='2022-06-20', end='2022-07-19', 
+                                  usernames=c('staylo', 'mcarl7'), 
+                                  projectcode=RSC), 
+               testset)
+  
+})
+
+test_that("getActiveUsers() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "activeUsers.rds"))
+  expect_equal(getActiveUsers(start="2022-06-20", end="2022-07-19"), 
+               testset)
+})
+
+test_that("getQueueUtilization() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "queueUtilization.rds"))
+  expect_equal(getQueueUtilization(start="2022-06-20", end="2022-07-19", 
+                                   usernames=c('staylo', 'mcarl7'), 
+                                   projectcode=RSC), 
+               testset)
+})
+
+test_that("getProjectUtilization() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "projectUtilization.rds"))
+  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-19'), 
+               testset)
+})
+
+test_that("getDeptUtilization() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "deptUtilization.rds"))
+  expect_equal(getDeptUtilization(start='2022-06-20', end='2022-07-19'), 
+               testset)
+})
+
+test_that("getLanInfo() returns a table with the correct fields", {
+  testset <- readRDS(test_path("fixtures", "lanInfo.rds"))
+  expect_equal(colnames(getLanInfo(projectcode = RSC)),
+               colnames(testset))
+})
+
+test_that("getProjectInfo() returns a table with the correct fields", {
+  testset <- readRDS(test_path("fixtures", "projInfo.rds"))
+  expect_equal(colnames(getProjectInfo(projectcode = RSC)),
+               colnames(testset))
+})
+
+test_that("getProjectUsers() returns a table with the correct fields", {
+  testset <- readRDS(test_path("fixtures", "projUsers.rds"))
+  expect_equal(colnames(getProjectUsers(projectcode = RSC)),
+               colnames(testset))
+})
