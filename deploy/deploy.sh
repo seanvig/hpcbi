@@ -8,7 +8,7 @@ ART_DIR=./artifacts
 echo $ART_DIR
 DEPLOY_DIR_LOG=/active/taylor_s/build/RPDEV/hpcbi/deploy
 echo $DEPLOY_DIR_LOG
-DEPLOY_DIR=svc_rsc_hpc_log@cybertron:~/ShinyApps/hpcbi-devel
+DEPLOY_DIR=svc_rsc_hpc_log@cybertron:/home/svc_rsc_hpc_log/ShinyApps/hpcbi-devel
 echo $DEPLOY_DIR
 
 echo "clean out deploy_log_dir"
