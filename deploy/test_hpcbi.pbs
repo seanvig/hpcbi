@@ -1,0 +1,23 @@
+#!/bin/bash
+#PBS -N test_hpcbi.pbs
+#PBS -q sceaq
+#PBS -P 207f23bf-acb6-4835-8bfe-142436acb58c
+#PBS -M sean.taylor@seattlechildrens.org
+#PBS -l select=1:mem=16gb:ncpus=1
+#PBS -j oe
+#PBS -m a
+#PBS -o /active/taylor_s/build/RPDEV/hpcbi/logs/
+
+## load R
+module use /depot/rhel/easybuild/modules/all/
+module load R/4.1.0-foss-2020b
+
+# bamboo automation assumes workingdir is ~/tmp
+cd ~/tmp
+mkdir -p test-reports
+
+# execute test suite
+Rscript --vanilla -e 'options(testthat.output_file = "test-out.xml"); devtools::test(reporter="junit", load_helpers=TRUE)'
+
+# Move test output
+mv tests/testthat/test-out.xml test-reports/test-out.xml
