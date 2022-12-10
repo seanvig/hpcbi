@@ -19,5 +19,5 @@ mkdir -p test-reports
 # execute test suite
 Rscript --vanilla -e 'options(testthat.output_file = "test-out.xml"); devtools::test(reporter="junit", load_helpers=TRUE)'
 
-# Copy test output
+# Move test output
 mv tests/testthat/test-out.xml test-reports/test-out.xml
