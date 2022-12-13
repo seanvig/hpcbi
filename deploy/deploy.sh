@@ -4,16 +4,17 @@
 echo "run deploy script"
 ls -R
 
-echo "define artifact and deployment dirs"
+echo "define artifact dir"
 ART_DIR=./artifacts
 echo $ART_DIR
 DEPLOY_DIR_LOG=/active/taylor_s/build/RPDEV/hpcbi/deploy
 echo $DEPLOY_DIR_LOG
 
-
-$DEPLOY_DIR=hpcbi-devel
+echo "define deployment dirs"
+DEPLOY_DIR='hpcbi-devel'
 if [[ $1 != '']]; then
-  $DEPLOY_DIR=$1
+  echo "Passed argument: $1"
+  DEPLOY_DIR=$1
 fi
 
 DEPLOY_SERVER=svc_rsc_hpc_log@cybertron
