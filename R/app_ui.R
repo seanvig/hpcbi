@@ -10,8 +10,21 @@ app_ui <- function(request) {
   ## Sidebar layout 
   sidebar <- dashboardSidebar(
     sidebarMenu(
+      
       menuItem("Utilization", tabName='util', icon = icon("dashboard")),
-      menuItem("Project", tabName='proj', icon=icon("file"))
+      menuItem("Project", tabName='proj', icon=icon("file")),
+      
+      tags$footer(title="Your footer here", align = "right", style = "
+                  position:absolute;
+                  bottom:0;
+                  width:100%;
+                  height:50px; /* Height of the footer */
+                  color: white;
+                  padding: 10px;
+                  text-align: left;
+                  z-index: 1000;",
+                  tags$p(paste0("hpcbi version: v", packageVersion("hpcbi")))
+      )
     )
   )
   

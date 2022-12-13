@@ -20,7 +20,7 @@ echo "copy repo to build machine tmp"
 sshpass -f ~/.ssh/rsc-auto-passwd scp -r * svc_rsc_hpc_auto@cybertron:~/tmp/
 
 echo "schedule the build remotely"
-sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "~/tmp/pbs_remote.sh ~/tmp/introToNGSData/introToNGSData.pbs" &
+sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "~/tmp/deploy/pbs_remote.sh ~/tmp/introToNGSData/introToNGSData.pbs" &
 echo "remote job scheduled"
 wait # wait for pbs jobs to finish running
 
