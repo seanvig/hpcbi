@@ -28,7 +28,7 @@ echo "clean out deploy_log_dir"
 rm -rf $DEPLOY_DIR_LOG/*
 
 echo "clean out deploy_dir"
-sshpass -f ~/.ssh/rsc-log-passwd ssh $DEPLOY_SERVER "rm -r '$DEPLOY_PATH'/*"
+sshpass -f ~/.ssh/rsc-log-passwd ssh $DEPLOY_SERVER "rm -r $DEPLOY_PATH/*"
 
 # HTML_FILES=introToNGSData/*.html
 # TEMPLATE_FILES=introToNGSData/*.template
