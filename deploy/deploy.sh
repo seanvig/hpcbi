@@ -11,7 +11,7 @@ DEPLOY_DIR_LOG=/active/taylor_s/build/RPDEV/hpcbi/deploy
 echo $DEPLOY_DIR_LOG
 
 echo "define deployment dirs"
-
+DEPLOY_DIR='hpcbi-devel'
 if [ $1 != '' ]; then
   echo "Passed argument: $1"
   DEPLOY_DIR=$1
