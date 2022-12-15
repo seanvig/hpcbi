@@ -13,23 +13,24 @@
 echo "build on HPC with user:"
 echo $USER
 
-# echo "clean up build machine"
-# sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "cd ~/tmp/; rm -r *"
+echo "create working dir on build machine"
+TEMP_DIR=$(sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "mktemp -d -p ~/bamboo_tmp")
+echo "created $TEMP_DIR"
 
 echo "copy repo to build machine tmp"
-sshpass -f ~/.ssh/rsc-auto-passwd scp -r * svc_rsc_hpc_auto@cybertron:~/tmp/
+sshpass -f ~/.ssh/rsc-auto-passwd scp -r * svc_rsc_hpc_auto@cybertron:$TEMP_DIR
 
 echo "schedule the build remotely"
-sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "~/tmp/deploy/pbs_remote.sh ~/tmp/introToNGSData/introToNGSData.pbs" &
+sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "$TEMP_DIR/deploy/pbs_remote.sh $TEMP_DIR/introToNGSData/introToNGSData.pbs TEMP_DIR" &
 echo "remote job scheduled"
 wait # wait for pbs jobs to finish running
 
 echo "copy build output to bamboo machine"
 rm -rf results
-sshpass -f ~/.ssh/rsc-auto-passwd scp -r svc_rsc_hpc_auto@cybertron:~/tmp/results .
+sshpass -f ~/.ssh/rsc-auto-passwd scp -r svc_rsc_hpc_auto@cybertron:$TEMP_DIR/results .
 
 echo "clean up build machine"
-sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "rm -r ~/tmp/*"
+sshpass -f ~/.ssh/rsc-auto-passwd ssh svc_rsc_hpc_auto@cybertron "rm -rf $TEMP_DIR"
 
 echo "FINISHED BUILD"
 exit
