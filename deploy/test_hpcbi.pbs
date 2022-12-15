@@ -12,8 +12,10 @@
 module use /depot/rhel/easybuild/modules/all/
 module load R/4.1.0-foss-2020b
 
-# bamboo automation assumes workingdir is ~/tmp
-cd ~/tmp
+# bamboo automation assumes workingdir is environment variable TEMP_DIR passed in from qsub -v
+cd $TEMP_DIR
+
+# prepare deployment dir
 mkdir -p test-reports
 
 # execute test suite
