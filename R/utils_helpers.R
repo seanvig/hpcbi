@@ -533,6 +533,25 @@ getProjectUsers <- function(projectcode){
 }
 
 
+#' Load etm data
+#'
+#' @description Pull a global copy of the current etm data from the Netezza
+#'   database. This uses a JDBC connection and java has been squirrely. The
+#'   workaround is to just pull in all the data once and filter it in R.
+#'   
+#' @param lans A integer vector of LANs to filter on
+#' 
+#' @return A dataframe containing the etm data resulting from the query
+#' @noRd
+
+loadETMData <- function(lans=c(41000L, 39435L)){
+  data <- etm %>%
+    select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
+    filter(DST_ACCT_UNIT %in% lans) %>%
+    collect()
+  
+  return(data)
+}
 
 
 #' Get list of grants charged
@@ -541,7 +560,7 @@ getProjectUsers <- function(projectcode){
 #'   specified lans for each pay period
 #'
 #' @param start Start date
-#' @param lans A integer vector of LANs to filter for
+#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
 #'
 #' @return A tibble
 #' @noRd
@@ -568,7 +587,7 @@ getGrants <- function(start, df){
 #'   specified lans for each month
 #'
 #' @param start Start date
-#' @param lans A integer vector of LANs to filter for
+#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
 #'
 #' @return A tibble
 #' @noRd

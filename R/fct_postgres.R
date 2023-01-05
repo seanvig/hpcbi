@@ -1,6 +1,7 @@
-#' postgres 
+#' postgres
 #'
-#' @description Values and functions setting up the postgress connection
+#' @description Values and functions setting up the postgress connection to the
+#'   hpc logs
 #'
 #' @noRd
 

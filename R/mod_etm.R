@@ -35,10 +35,7 @@ mod_etm_ui <- function(id, label="etm"){
                    status = 'primary',
                    solidHeader = TRUE, collapsible = FALSE,
                    width = 12,
-                   # verbatimTextOutput(ns("text")),
-                   # verbatimTextOutput(ns("date")),
-                   # dataTableOutput(head(ns("table"))),
-                   plotlyOutput(ns("grantsmonth"))
+                   withSpinner(plotlyOutput(ns("grantsmonth")))
                )
                
              )
@@ -64,15 +61,6 @@ mod_etm_server <- function(id){
         getGrantsMonth(start = input$startdate, df=etmdata)
       })
       
-
-      # data <- reactive({
-      #   if(is.null(grantsMonthly())) {
-      #     validate("That didn't work")
-      #   }
-      # })
-      
-      
-      
       data <- reactive({
         grantsMonthly() %>%
           group_by(YM) %>%
@@ -80,14 +68,9 @@ mod_etm_server <- function(id){
           summarize(grants = n())
         })
       
-
-      
       output$table <- renderDataTable({
         grantsMonthly()
       })
-      
-      # output$text <- renderText({class(input$startdate)})
-      # output$date <- renderText({as.character(input$startdate)})
       
       output$grantsmonth <- renderPlotly({
 
@@ -101,7 +84,6 @@ mod_etm_server <- function(id){
           ylab("Grants charged")
 
         ggplotly(p)
-        # return(p)
       })
       
     })
