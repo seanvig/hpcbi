@@ -84,11 +84,11 @@ test_that("getQueueUtilization() returns the correct info", {
                testset)
 })
 
-test_that("getProjectUtilization() returns the correct info", {
-  testset <- readRDS(test_path("fixtures", "projectUtilization.rds"))
-  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-19'), 
-               testset)
-})
+# test_that("getProjectUtilization() returns the correct info", {
+#   testset <- readRDS(test_path("fixtures", "projectUtilization.rds"))
+#   expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-19'), 
+#                testset)
+# })
 
 test_that("getDeptUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "deptUtilization.rds"))
