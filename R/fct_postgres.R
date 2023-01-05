@@ -7,7 +7,7 @@
 
 # DB connection ---------------------
 
-# Set up connection
+## Set up connection
 pgdrv <- DBI::dbDriver(drvName = "PostgreSQL")
 
 db <- pool::dbPool(

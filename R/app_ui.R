@@ -13,6 +13,7 @@ app_ui <- function(request) {
       
       menuItem("Utilization", tabName='util', icon = icon("dashboard")),
       menuItem("Project", tabName='proj', icon=icon("file")),
+      menuItem("Cost Recovery", tabName='etm', icon=icon("file")),
       
       tags$footer(title="Your footer here", align = "right", style = "
                   position:absolute;
@@ -47,6 +48,11 @@ app_ui <- function(request) {
       # Project tab content
       tabItem(tabName='proj',
               mod_projects_ui('proj', date=core_date)
+      ),
+      
+      # Cost recovery tab content
+      tabItem(tabName='etm',
+              mod_etm_ui('etm')
       )
     )
   )

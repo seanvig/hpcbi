@@ -42,11 +42,14 @@ golem::add_module(name = "utilization", with_test = TRUE) # Name of the module
 golem::add_module(name = "projects", with_test = TRUE) # Name of the module
 golem::add_module(name = "topChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "etm", with_test = TRUE)
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
+golem::add_fct("netezza", with_test = TRUE)
+
 
 ## External resources
 ## Creates .js and .css files at inst/app/www

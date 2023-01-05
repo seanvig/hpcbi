@@ -24,7 +24,7 @@ mod_projects_ui <- function(id, label = "Utilization", date){
       column(width = 3,
              fluidRow(   
                box(title = "Project selection", 
-                   solidHEader = TRUE, collapsible = TRUE,
+                   solidHeader = TRUE, collapsible = TRUE,
                    background = "light-blue",
                    selectInput(ns("project"), "Project",
                                choices = getProjectList(),
