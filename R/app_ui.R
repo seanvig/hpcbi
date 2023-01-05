@@ -16,8 +16,6 @@ app_ui <- function(request) {
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("Cost Recovery", tabName='etm', icon=icon("file-invoice-dollar", lib = "font-awesome")),
       
-      # menuItem("Cost Recovery", tabName='etm', icon=tags$i(fontawesome::fa("file-invoice-dollar"))),
-      
       tags$footer(title="Your footer here", align = "right", style = "
                   position:absolute;
                   bottom:0;

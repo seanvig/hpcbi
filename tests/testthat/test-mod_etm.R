@@ -17,10 +17,6 @@ testServer(
     session$setInputs(startdate='2019-06-01')
     print(class(input$startdate))
     
-    grantsMonthly <- reactive({getGrantsMonth(start = input$startdate)})
-    print(grantsMonthly())
-    
-    # print(output$table)
     # Here are some examples of tests you can
     # run on your module
     # - Testing the setting of inputs

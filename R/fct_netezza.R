@@ -7,7 +7,7 @@
 #'
 #' 
 
-options(java.parameters = "--Xmx2g") # Increase Java Memory
+options(java.parameters = "-Xmx2g") # Increase Java Memory
 
 # DB connection ---------------------
 
