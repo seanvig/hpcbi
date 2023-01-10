@@ -62,7 +62,7 @@ mod_projects_ui <- function(id, label = "Utilization", date){
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
           background = 'blue',
-          dataTableOutput(ns("lan")),
+          DT::DTOutput(ns("lan")),
           width = 12)
     ),
     
@@ -71,7 +71,7 @@ mod_projects_ui <- function(id, label = "Utilization", date){
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
           background = 'green',
-          dataTableOutput(ns("user")),
+          DT::DTOutput(ns("user")),
           width = 12)
     ),
     
@@ -130,7 +130,7 @@ mod_projects_server <- function(id, date,...){
       
       ## Project Lan ----------------
       
-      output$lan <- renderDataTable({
+      output$lan <- DT::renderDT({
         getLanInfo(projectcode=input$project)
       })
       
@@ -140,7 +140,7 @@ mod_projects_server <- function(id, date,...){
         getProjectUsers(projectcode = input$project)
       })
       
-      output$user <- renderDataTable({
+      output$user <- DT::renderDT({
         projectUser()
       })
       
