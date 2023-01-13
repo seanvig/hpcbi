@@ -151,7 +151,7 @@ getProjectList <- function(){
 #' service_date <- lubridate::parse_date_time('2017-09', "ym")
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' 
-#' getUtilization(start=service_date, projectcode=RSC, groups='queue')
+#' getUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
 #' @noRd
 getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
@@ -219,6 +219,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, thres
 #' filterUtilization(start=2022-06-20, end=2022-07-19,
 #' usernames=c('staylo', 'mcarl7') projectcode=RSC)
 #' @noRd
+
 filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
@@ -278,8 +279,7 @@ filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @examples
 #'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #'
-#' getUserUtilization(start='2022-06-20', end='2022-07-19',
-#'    usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#' getUserUtilization(start='2022-06-20', end='2022-07-20', usernames=c('staylo', 'mcarl7'), projectcode=RSC)
 #' @noRd  
 #' 
 getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
@@ -318,7 +318,7 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getActiveUsers(start="2022-06-20", end="2022-07-19")
+#' getActiveUsers(start="2022-06-20", end="2022-07-20")
 #' @noRd  
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
@@ -364,9 +364,9 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' @examples
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #'
-#' getQueueUtilization(start="2022-06-20", end="2022-07-19", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
-#'  
-#'  @noRd   
+#' getQueueUtilization(start="2022-06-20", end="2022-07-20", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#'
+#' @noRd
 getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
   data <- filterUtilization(start, end, usernames, projectcode)
   
@@ -398,19 +398,18 @@ getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getProjectUtilization(start='2022-06-20', end='2022-07-19')
+#' getProjectUtilization(start='2022-06-20', end='2022-07-20')
 #' 
 #' @noRd    
 getProjectUtilization <- function(start, end){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    left_join(project, by="project_code") %>%
-    left_join(project_lan, by="project_code") %>%
-    left_join(lan, by="lan_code") %>%
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(project_name, PI, units, end_datetm) %>%
-    group_by(project_name, PI) %>%
+    left_join(project, by="project_code")
+  
+  data %<>%
+    select(project_name, units, end_datetm) %>%
+    group_by(project_name) %>%
     summarize(utilization = sum(units, na.rm=TRUE)) %>%
     collect() 
   
@@ -434,7 +433,7 @@ getProjectUtilization <- function(start, end){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getDeptUtilization(start='2022-06-20', end='2022-07-19')
+#' getDeptUtilization(start='2022-06-20', end='2022-07-20')
 #' 
 #' @noRd    
 getDeptUtilization <- function(start, end){

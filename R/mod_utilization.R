@@ -148,9 +148,9 @@ mod_utilization_server <- function(id, date,...) {
       })
       
       ### plot top projects
-      mod_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project", "PI")),
+      mod_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
-                     tooltip = c("label", "label2", "Utilization"))
+                     tooltip = c("label", "Utilization"))
       
       
       

@@ -55,7 +55,7 @@ test_that("getProjectList() returns a character vector", {
 
 test_that("getUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "utilization.rds"))
-  expect_equal(getUtilization(start='2022-06-20', end='2022-07-19', 
+  expect_equal(getUtilization(start='2022-06-20', end='2022-07-20', 
                               projectcode=RSC, 
                               groups='queue'), 
                testset)
@@ -63,7 +63,7 @@ test_that("getUtilization() returns the correct info", {
 
 test_that("getUserUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "userUtilization.rds"))
-  expect_equal(getUserUtilization(start='2022-06-20', end='2022-07-19', 
+  expect_equal(getUserUtilization(start='2022-06-20', end='2022-07-20', 
                                   usernames=c('staylo', 'mcarl7'), 
                                   projectcode=RSC), 
                testset)
@@ -72,27 +72,27 @@ test_that("getUserUtilization() returns the correct info", {
 
 test_that("getActiveUsers() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "activeUsers.rds"))
-  expect_equal(getActiveUsers(start="2022-06-20", end="2022-07-19"), 
+  expect_equal(getActiveUsers(start="2022-06-20", end="2022-07-20"), 
                testset)
 })
 
 test_that("getQueueUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "queueUtilization.rds"))
-  expect_equal(getQueueUtilization(start="2022-06-20", end="2022-07-19", 
+  expect_equal(getQueueUtilization(start="2022-06-20", end="2022-07-20", 
                                    usernames=c('staylo', 'mcarl7'), 
                                    projectcode=RSC), 
                testset)
 })
 
-# test_that("getProjectUtilization() returns the correct info", {
-#   testset <- readRDS(test_path("fixtures", "projectUtilization.rds"))
-#   expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-19'), 
-#                testset)
-# })
+test_that("getProjectUtilization() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "projectUtilization.rds"))
+  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-20'), 
+               testset)
+})
 
 test_that("getDeptUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "deptUtilization.rds"))
-  expect_equal(getDeptUtilization(start='2022-06-20', end='2022-07-19'), 
+  expect_equal(getDeptUtilization(start='2022-06-20', end='2022-07-20'), 
                testset)
 })
 
