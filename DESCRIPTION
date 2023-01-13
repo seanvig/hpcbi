@@ -11,6 +11,7 @@ Imports:
     dbplyr,
     dplyr,
     DT,
+    fontawesome,
     forcats,
     ggplot2,
     golem (>= 0.3.3),
