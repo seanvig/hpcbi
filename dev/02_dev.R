@@ -34,6 +34,8 @@ usethis::use_package("pool")
 usethis::use_package("forcats")
 usethis::use_package("tidyr")
 usethis::use_package("tibble")
+usethis::use_package("fontawesome")
+
 
 
 ## Add modules ----
@@ -42,13 +44,19 @@ golem::add_module(name = "utilization", with_test = TRUE) # Name of the module
 golem::add_module(name = "projects", with_test = TRUE) # Name of the module
 golem::add_module(name = "topChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
+<<<<<<< HEAD
 golem::add_module(name = "activeChart", with_test = TRUE) # Name of the module
 
+=======
+golem::add_module(name = "etm", with_test = TRUE)
+>>>>>>> f1aba52526ddf24eb8c6f8dfb28826b132c0ed2c
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
+golem::add_fct("netezza", with_test = TRUE)
+
 
 ## External resources
 ## Creates .js and .css files at inst/app/www
