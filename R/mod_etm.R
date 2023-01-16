@@ -32,12 +32,9 @@ mod_etm_ui <- function(id, label="etm"){
       column(width=9,
              fluidRow(
                tabBox(
-                 tabPanel(title = 'Grants charged per month', withSpinner(plotlyOutput(ns("grantsmonth"))),
-                          color = 'blue', solidHeader=TRUE),
-                 tabPanel(title = 'FTE per grant', withSpinner(plotlyOutput(ns('ftegrant'))),
-                          status = 'success', solidHeader=TRUE),
-                 tabPanel(title = "FTE per employee", withSpinner(plotlyOutput(ns("fteemployee"))),
-                          color = 'green', solidHeader=TRUE),
+                 tabPanel(title = 'Grants charged per month', withSpinner(plotlyOutput(ns("grantsmonth")))),
+                 tabPanel(title = 'FTE per grant', withSpinner(plotlyOutput(ns('ftegrant')))),
+                 tabPanel(title = "FTE per employee", withSpinner(plotlyOutput(ns("fteemployee")))),
                  width=NULL
                )
              )
