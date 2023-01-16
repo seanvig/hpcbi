@@ -33,8 +33,11 @@ mod_etm_ui <- function(id, label="etm"){
              fluidRow(
                tabBox(
                  tabPanel(title = 'Grants charged per month', withSpinner(plotlyOutput(ns("grantsmonth"))),
-                          status = 'primary', solidHeader=TRUE),
-                 tabPanel(title = "FTE per employee", withSpinner(plotlyOutput(ns("fteemployee")))),
+                          color = 'blue', solidHeader=TRUE),
+                 tabPanel(title = 'FTE per grant', withSpinner(plotlyOutput(ns('ftegrant'))),
+                          status = 'success', solidHeader=TRUE),
+                 tabPanel(title = "FTE per employee", withSpinner(plotlyOutput(ns("fteemployee"))),
+                          color = 'green', solidHeader=TRUE),
                  width=NULL
                )
              )
@@ -59,9 +62,7 @@ mod_etm_server <- function(id){
         getGrantsMonth(start = input$startdate, df=etmdata)
       })
       
-      ####################
-      ## Get data for # grants charged per month
-      ####################
+      ## Get data for # grants charged per month -----
       grantsmonthdata <- reactive({
         grantsMonthly() %>%
           group_by(YM) %>%
@@ -84,12 +85,10 @@ mod_etm_server <- function(id){
         ggplotly(p)
       })
       
-      ####################
-      ## Get data for FTE recovered per month per employee
-      ####################
+      ## Get data for FTE recovered per month per employee------
       fteemployeedata <- reactive({
         grantsMonthly() %>%
-          group_by(YM, .data[["EMPLOYEENAME"]]) %>%
+          group_by(YM, EMPLOYEENAME) %>%
           summarize(meanFTE=sum(meanFTE))
       })
       
@@ -106,6 +105,28 @@ mod_etm_server <- function(id){
         
         ggplotly(p)
       })
+      
+      ## Get data for average FTE charged per grant-----
+      ftegrantdata <- reactive({
+        grantsMonthly() %>%
+          filter(!EMPLOYEENAME %in% c("Carlson, Marc Richard John", "Taylor, Sean David", "Morton, Glenn Ronald")) %>%
+          group_by(YM) %>%
+          summarize(FTEpergrant = sum(meanFTE)/sum(grants))
+        })
+      
+      output$ftegrant <- renderPlotly({
+        
+        p <- ggplot(ftegrantdata()) +
+          geom_line(aes(x=YM, y=FTEpergrant), color = "#C77CFF")+
+          scale_x_date(date_labels = "%Y %b",
+                       date_breaks = "3 months") +
+          scale_y_continuous(breaks=scales::pretty_breaks())+
+          theme(axis.text.x = element_text(angle = 45, hjust=1)) +
+          xlab("") +
+          ylab("mean FTE charged")
+      })
+  
+  
       
     })
 }
