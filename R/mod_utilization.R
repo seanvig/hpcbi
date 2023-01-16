@@ -49,7 +49,7 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
                    background = 'green', width = NULL,
                    dateRangeInput(ns('activeuserdates'), "Active user date range:",
                                   min = date,
-                                  start = core_date,
+                                  start = service_date,
                                   end=today(),
                                   format = "yyyy-mm-dd"),
                    numericInput(ns("threshold"), "Units Threshold",

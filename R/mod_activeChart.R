@@ -40,6 +40,7 @@ mod_activeChart_server <- function(id, df, group, ...){
                      date_breaks = "3 months") +
         theme(axis.text.x = element_text(angle = 45, hjust=1),
               legend.position = 'right') +
+        scale_color_manual(values = c("#C77CFF", "#00A9FF")) +
         xlab("") +
         ylab("# Active")
       
