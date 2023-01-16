@@ -17,3 +17,27 @@ knitr::opts_chunk$set(
 ```{r setup}
 library(hpcbi)
 ```
+
+
+## Active and power users
+
+
+```{r}
+activeusers <- getActiveUsers(start=service_date, end="2022-12-31", threshold=1000000)
+```
+
+
+```{r}
+ggplot(activeusers)+
+  geom_line(aes(x=rundate, y=count, color=usertype)) +
+  # geom_line(aes(x=rundate, y=heavyusers), color = "red")+
+  scale_x_date(date_labels = "%Y %b",
+               date_breaks = "3 months") +
+  theme(axis.text.x = element_text(angle = 45, hjust=1),
+        legend.position = 'right') +
+  ggtitle("# Active users per month") +
+  xlab("") +
+  ylab("Active users")
+
+```
+
