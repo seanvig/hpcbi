@@ -19,12 +19,11 @@ library(hpcbi)
 ```
 
 
-# Active users
-
+# Active and power users
 
 
 ```{r}
-activeusers <- getActiveUsers(start=service_date, end="2022-11-30", threshold=1000000)
+activeusers <- getActiveUsers(start=service_date, end="2022-12-31", threshold=1000000)
 ```
 
 
@@ -41,7 +40,6 @@ ggplot(activeusers)+
   ylab("Active users")
 
 ```
-
 
 
 

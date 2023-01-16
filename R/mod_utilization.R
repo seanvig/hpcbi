@@ -25,7 +25,13 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
       column(width=3,
              fluidRow(
                box(title = "Utilization Chart Options",
+                   solidHeader = TRUE, collapsible = TRUE,
                    background = 'blue', width = NULL,
+                   dateRangeInput(ns("utildates"), "Utilization date range:",
+                                  min = date,
+                                  start = core_date,
+                                  end = today(),
+                                  format = "yyyy-mm-dd"),
                    selectInput(ns("group"), "Group",
                                choices = c("tier", "queue"),
                                selected = "tier"),
@@ -37,12 +43,30 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
              ),
              
              fluidRow(
+               box(title = "Active User Chart Options",
+                   solidHeader = TRUE, collapsible=TRUE,
+                   collapsed = TRUE,
+                   background = 'green', width = NULL,
+                   dateRangeInput(ns('activeuserdates'), "Active user date range:",
+                                  min = date,
+                                  start = service_date,
+                                  end=today(),
+                                  format = "yyyy-mm-dd"),
+                   numericInput(ns("threshold"), "Units Threshold",
+                                value=1000000,
+                                step=500000
+                               )
+               )
+             ),
+             
+             fluidRow(
                
                box(title = 'Top Chart Controls',
-                   solidHEader = TRUE, collapsible = TRUE,
+                   solidHeader = TRUE, collapsible = TRUE,
+                   collapsed = TRUE,
                    width = NULL,
-                   background = 'green',
-                   dateRangeInput(ns("dates"), "Date range:",
+                   background = 'purple',
+                   dateRangeInput(ns("dates"), "Top chart date range:",
                                   min = date,
                                   start = today() - months(1),
                                   format = "yyyy-mm-dd")
@@ -52,11 +76,15 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
              
       ),
       column(width=9,
-             box(title = 'Total utilization', 
-                 status = 'primary',
-                 solidHeader = TRUE, collapsible = TRUE,
-                 width = NULL,
-                 withSpinner(mod_utilChart_output(ns("util")))
+             tabBox(
+               tabPanel(title = 'Total utilization', withSpinner(mod_utilChart_output(ns("util"))),
+                        status = 'primary',
+                        solidHeader = TRUE),
+               tabPanel(title = 'Active Users', withSpinner(mod_activeChart_ui(ns('activeuser'))),
+                        solidHeader = TRUE,
+                        background = 'green'),
+               width = NULL
+               
              )
              
       )
@@ -113,11 +141,20 @@ mod_utilization_server <- function(id, date,...) {
       
       ## Total utilization ---------------
       utilization <- reactive({
-        getUtilization(start = core_date, groups = input$group)
+        getUtilization(start = input$utildates[1], end=input$utildates[2], groups = input$group)
       })
       
       ### plot overall utilization
       mod_utilChart_server('util', df = utilization, group = reactive(input$group), showMilestones = reactive(input$milestones))
+      
+      
+      ## Active users -------------------
+      activeusers <- reactive({
+        getActiveUsers(start=input$activeuserdates[1], end=input$activeuserdates[2], threshold=input$threshold)
+      })
+      
+      ### plot active and power users
+      mod_activeChart_server('activeuser', df=activeusers, group=reactive('usertype'))
       
       ## Top Users ---------------
       ### Query to pull top users

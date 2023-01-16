@@ -334,8 +334,8 @@ getActiveUsers <- function(start, end, threshold = 100000){
     group_by(rundate) %>%
     mutate(
       usertype = case_when(
-        utilization >= threshold ~ "power_users",
-        utilization > 0 ~ "regular_users"
+        utilization >= threshold ~ "Power users",
+        utilization > 0 ~ "Regular users"
         )
       ) %>%
     
