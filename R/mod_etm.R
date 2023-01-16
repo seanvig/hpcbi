@@ -31,15 +31,13 @@ mod_etm_ui <- function(id, label="etm"){
       
       column(width=9,
              fluidRow(
-               box(title = 'Grants charged per month', 
-                   status = 'primary',
-                   solidHeader = TRUE, collapsible = FALSE,
-                   width = 12,
-                   withSpinner(plotlyOutput(ns("grantsmonth")))
+               tabBox(
+                 tabPanel(title = 'Grants charged per month', withSpinner(plotlyOutput(ns("grantsmonth"))),
+                          status = 'primary', solidHeader=TRUE),
+                 tabPanel(title = "FTE per employee", withSpinner(plotlyOutput(ns("fteemployee")))),
+                 width=NULL
                )
-               
              )
-        
       )
     )
  
@@ -61,21 +59,21 @@ mod_etm_server <- function(id){
         getGrantsMonth(start = input$startdate, df=etmdata)
       })
       
-      data <- reactive({
+      ####################
+      ## Get data for # grants charged per month
+      ####################
+      grantsmonthdata <- reactive({
         grantsMonthly() %>%
           group_by(YM) %>%
           distinct(ACTIVITY) %>%
           summarize(grants = n())
         })
       
-      output$table <- renderDataTable({
-        grantsMonthly()
-      })
-      
+
       output$grantsmonth <- renderPlotly({
 
-        p <- ggplot(data()) +
-          geom_line(aes(x=YM, y=grants), color = "blue") +
+        p <- ggplot(grantsmonthdata()) +
+          geom_line(aes(x=YM, y=grants), color = "#00A9FF") +
           scale_x_date(date_labels = "%Y %b",
                        date_breaks = "3 months") +
           scale_y_continuous(breaks=scales::pretty_breaks())+
@@ -83,6 +81,29 @@ mod_etm_server <- function(id){
           xlab("") +
           ylab("Grants charged")
 
+        ggplotly(p)
+      })
+      
+      ####################
+      ## Get data for FTE recovered per month per employee
+      ####################
+      fteemployeedata <- reactive({
+        grantsMonthly() %>%
+          group_by(YM, .data[["EMPLOYEENAME"]]) %>%
+          summarize(meanFTE=sum(meanFTE))
+      })
+      
+      output$fteemployee <- renderPlotly({
+        
+        p <- ggplot(fteemployeedata(), aes(x=YM, y=meanFTE, fill = EMPLOYEENAME)) +
+          geom_bar(stat="identity") +
+          scale_x_date(date_labels = "%Y %b",
+                       date_breaks = "3 months") +
+          scale_fill_brewer(palette = "Paired") +
+          theme(axis.text.x = element_text(angle = 45, hjust=1)) +
+          xlab("") +
+          ylab("FTE recovered")
+        
         ggplotly(p)
       })
       
