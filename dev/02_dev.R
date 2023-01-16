@@ -42,6 +42,8 @@ golem::add_module(name = "utilization", with_test = TRUE) # Name of the module
 golem::add_module(name = "projects", with_test = TRUE) # Name of the module
 golem::add_module(name = "topChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "activeChart", with_test = TRUE) # Name of the module
+
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
