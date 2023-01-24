@@ -20,7 +20,7 @@ devtools::test()
 # rhub::check_for_cran()
 
 # Deploy
-golem::set_golem_version("1.1.1")
+golem::set_golem_version("1.1.3")
 
 ## Local, CRAN or Package Manager ----
 ## This will build a tar.gz that can be installed locally,
