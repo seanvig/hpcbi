@@ -5,6 +5,7 @@
 #' @param id,input,output,session Internal parameters for {shiny}.
 #' @param data a data frame containing the data to be plotted
 #' @param group The grouping variable for the plot
+#' @param markers A dataframe containing milestones to be plotted on the chart
 #' @param showMilestones A reactive input that toggles markers for important date
 #'     milestones
 #'
@@ -39,11 +40,9 @@ mod_utilChart_server <- function(id, df, group, markers=milestones, showMileston
       
       output$utilization <- renderPlot({
         
-        xlim <- range(data()$rundate)
-        
         p<- ggplot(data()) +
           geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]]), stat='identity') +
-          scale_x_date(date_labels = "%b %Y", limits=xlim)
+          scale_x_date(date_labels = "%b %Y")
         
         if(showMilestones()){
           
@@ -53,7 +52,7 @@ mod_utilChart_server <- function(id, df, group, markers=milestones, showMileston
           
         } 
         
-        return(p)
+        p
       })
       
     }

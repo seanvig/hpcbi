@@ -32,7 +32,7 @@ testServer(
  
 test_that("module ui works", {
   ui <- mod_utilChart_output(id = "test")
-  golem::expect_shinytaglist(ui)
+  golem::expect_shinytag(ui)
   # Check that formals have not been removed
   fmls <- formals(mod_utilChart_output)
   for (i in c("id")){
