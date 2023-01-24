@@ -144,8 +144,13 @@ mod_utilization_server <- function(id, date,...) {
         getUtilization(start = input$utildates[1], end=input$utildates[2], groups = input$group)
       })
       
+      markers <- reactive({
+        milestones %>%
+        filter(date>=input$utildates[1] & date<=input$utildates[2])
+      })
+      
       ### plot overall utilization
-      mod_utilChart_server('util', df = utilization, group = reactive(input$group), showMilestones = reactive(input$milestones))
+      mod_utilChart_server('util', df = utilization, group = reactive(input$group), markers=markers, showMilestones = reactive(input$milestones))
       
       
       ## Active users -------------------
