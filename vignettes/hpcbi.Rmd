@@ -19,6 +19,32 @@ devtools::load_all("~/RPDEV/hpcbi")
 ```
 
 
+# Utilization
+
+```{r}
+start <- service_date
+end<- '2022-12-31'
+
+data <- getUtilization(start = start, end=end, groups = 'tier')
+anno <- milestones %>%
+  filter(date>=start & date<=end)
+```
+
+```{r}
+p<- ggplot(data) +
+  geom_bar(aes(x=rundate, y=Utilization, fill=tier), stat='identity') +
+  scale_x_date(date_labels = "%b %Y")
+
+p <- p + 
+  geom_vline(data=anno, aes(xintercept=as.numeric(date)), linetype="dotted") +
+  ggrepel::geom_label_repel(data=anno, aes(x=date, y= Inf, label=event), force=10)
+
+p
+ggplotly(p)
+
+```
+
+
 # Active and power users
 
 

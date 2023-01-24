@@ -7,10 +7,10 @@ core_date <- lubridate::parse_date_time('2020-08', "ym")
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 
 milestones <- data.frame(
-  date=c("2018-10", "2020-03", "2020-04", "2020-07", 
-         "2021-05", "2022-05"),
+  date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
+         "2021-05-01", "2022-05-01")),
   event=c("CIDR", "COVID", "Showback", "Chargeback", 
-          "T2 Rate increase", "2022 Downtime")
+          "T2 Rate increase", "T2 Rate decrease")
 )
 
 

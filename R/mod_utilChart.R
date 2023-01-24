@@ -12,18 +12,19 @@
 #'
 #' @importFrom shiny NS tagList 
 #' @importFrom plotly plotlyOutput renderPlotly ggplotly
+#' @importFrom ggrepel geom_label_repel
 #' @import ggplot2
 #' @import lubridate
 
 mod_utilChart_output <- function(id, label="utilChart") {
   ns <- NS(id)
-  plotlyOutput(ns("utilization"))
+  plotOutput(ns("utilization"))
 }
 
 #' utilChart Server Functions
 #'
 #' @noRd 
-mod_utilChart_server <- function(id, df, group, showMilestones=reactive(FALSE)) {
+mod_utilChart_server <- function(id, df, group, markers=milestones, showMilestones=reactive(FALSE)) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -36,21 +37,23 @@ mod_utilChart_server <- function(id, df, group, showMilestones=reactive(FALSE)) 
         data <- df()
       })
       
-      output$utilization <- renderPlotly({
+      output$utilization <- renderPlot({
+        
+        xlim <- range(data()$rundate)
+        
         p<- ggplot(data()) +
           geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]]), stat='identity') +
-          scale_x_date(date_labels = "%b %Y")
+          scale_x_date(date_labels = "%b %Y", limits=xlim)
         
         if(showMilestones()){
-          p <- p + 
-            geom_vline(data=milestones, aes(xintercept=as.numeric(ym(date))), linetype="dotted") +
-            geom_text(data=milestones, aes(x=ym(date), y= c(2.75e7, 2.75e7, 2.25e7, 2.5e7,2.75e7,2.75e7), label=event))
           
-        }
+          p <- p + 
+            geom_vline(data=markers(), aes(xintercept=as.numeric(date)), linetype="dotted") +
+            ggrepel::geom_label_repel(data=markers(), aes(x=date, y= Inf, label=event), force=10)
+          
+        } 
         
-        
-        ggplotly(p)
-        
+        return(p)
       })
       
     }
