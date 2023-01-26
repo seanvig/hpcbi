@@ -1,8 +1,8 @@
 #!/bin/bash
 #PBS -N test_hpcbi.pbs
-#PBS -q sceaq
-#PBS -P 207f23bf-acb6-4835-8bfe-142436acb58c
-#PBS -M sean.taylor@seattlechildrens.org
+#PBS -q paidq
+#PBS -P 95b3beda-8f4a-41a6-ac94-0aaad86bfd9d
+#PBS -M RSCCoreApp@seattlechildrens.org
 #PBS -l select=1:mem=16gb:ncpus=1
 #PBS -j oe
 #PBS -m a
