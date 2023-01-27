@@ -1,13 +1,14 @@
-#' postgres 
+#' postgres
 #'
-#' @description Values and functions setting up the postgress connection
+#' @description Values and functions setting up the postgress connection to the
+#'   hpc logs
 #'
 #' @noRd
 
 
 # DB connection ---------------------
 
-# Set up connection
+## Set up connection
 pgdrv <- DBI::dbDriver(drvName = "PostgreSQL")
 
 db <- pool::dbPool(

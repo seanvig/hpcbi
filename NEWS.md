@@ -1,3 +1,14 @@
+# hpcbi 1.1.0
+* Added plots showing active users over time 
+* Added tab tracking RSC grant support via etm
+* Started building a proper vignette
+* Fixed bug in getProjectUtilization function caused by multiple LANs being associated with a project
+* Apply patch to avoid collision of bamboo working files and temp directory
+
+
+# hpcbi 1.0.0
+* Fully integrated with Bamboo for automated deployment
+
 # hpcbi 0.4.0
 *  Add start and end params to getUtilization
 *  Create rshinyserver deployment

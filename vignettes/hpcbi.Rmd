@@ -15,5 +15,93 @@ knitr::opts_chunk$set(
 ```
 
 ```{r setup}
-library(hpcbi)
+devtools::load_all("~/RPDEV/hpcbi")
+```
+
+
+# Active and power users
+
+
+```{r}
+activeusers <- getActiveUsers(start=service_date, end="2022-12-31", threshold=1000000)
+```
+
+
+```{r}
+ggplot(activeusers)+
+  geom_line(aes(x=rundate, y=count, color=usertype)) +
+  # geom_line(aes(x=rundate, y=heavyusers), color = "red")+
+  scale_x_date(date_labels = "%Y %b",
+               date_breaks = "3 months") +
+  theme(axis.text.x = element_text(angle = 45, hjust=1),
+        legend.position = 'right') +
+  ggtitle("# Active users per month") +
+  xlab("") +
+  ylab("Active users")
+
+```
+
+
+
+# ETM data
+
+## Build queries
+
+
+```{r}
+etmdata <- loadETMData()
+```
+
+I want to show the number of grants charged over time. Grants tend to come from accounting unit 41000.
+```{r}
+
+grantscharged <- getGrants(start = '2019-06-01', df=etmdata)
+grantscharged
+
+grantscharged_month <- getGrantsMonth(start = '2019-06-01', df=etmdata)
+grantscharged_month
+
+
+```
+
+## Plot data
+```{r}
+ggplot(grantscharged_month %>%
+         group_by(YM) %>%
+         distinct(ACTIVITY) %>%
+         summarize(grants = n())) +
+  geom_line(aes(x=YM, y=grants), color = "#1f78b4") +
+  scale_x_date(date_labels = "%Y %b",
+               date_breaks = "3 months") +
+  scale_y_continuous(breaks=scales::pretty_breaks())+
+  theme(axis.text.x = element_text(angle = 45, hjust=1)) +
+  ggtitle("# Grants charged per month") +
+  xlab("") +
+  ylab("Grants charged")
+  
+
+ggplot(grantscharged_month %>%
+         group_by(YM) %>%
+         summarize(FTEpergrant = sum(meanFTE)/sum(grants))) +
+  geom_line(aes(x=YM, y=FTEpergrant)) +
+  ggtitle("Avg FTE per grant charged per month")
+
+
+group <- "EMPLOYEENAME"
+p <- grantscharged_month %>%
+  group_by(YM, .data[[group]]) %>%
+  summarize(meanFTE=sum(meanFTE)) %>%
+  ggplot(aes(x=YM, y=meanFTE, fill = .data[[group]])) +
+  geom_bar(stat="identity") +
+  scale_x_date(date_labels = "%Y %b",
+               date_breaks = "3 months") +
+  scale_fill_brewer(palette = "Paired") +
+  theme(axis.text.x = element_text(angle = 45, hjust=1)) +
+  ggtitle("FTE recovered per month") +
+  xlab("") +
+  ylab("FTE recovered")
+
+p  
+ggplotly(p)
+
 ```

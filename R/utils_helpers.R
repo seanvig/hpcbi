@@ -151,7 +151,7 @@ getProjectList <- function(){
 #' service_date <- lubridate::parse_date_time('2017-09', "ym")
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' 
-#' getUtilization(start=service_date, projectcode=RSC, groups='queue')
+#' getUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
 #' @noRd
 getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
@@ -219,6 +219,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, thres
 #' filterUtilization(start=2022-06-20, end=2022-07-19,
 #' usernames=c('staylo', 'mcarl7') projectcode=RSC)
 #' @noRd
+
 filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
@@ -278,8 +279,7 @@ filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @examples
 #'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #'
-#' getUserUtilization(start='2022-06-20', end='2022-07-19',
-#'    usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#' getUserUtilization(start='2022-06-20', end='2022-07-20', usernames=c('staylo', 'mcarl7'), projectcode=RSC)
 #' @noRd  
 #' 
 getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
@@ -318,7 +318,7 @@ getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getActiveUsers(start="2022-06-20", end="2022-07-19")
+#' getActiveUsers(start="2022-06-20", end="2022-07-20")
 #' @noRd  
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
@@ -334,8 +334,8 @@ getActiveUsers <- function(start, end, threshold = 100000){
     group_by(rundate) %>%
     mutate(
       usertype = case_when(
-        utilization >= threshold ~ "power_users",
-        utilization > 0 ~ "regular_users"
+        utilization >= threshold ~ "Power users",
+        utilization > 0 ~ "Regular users"
         )
       ) %>%
     
@@ -364,9 +364,9 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' @examples
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #'
-#' getQueueUtilization(start="2022-06-20", end="2022-07-19", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
-#'  
-#'  @noRd   
+#' getQueueUtilization(start="2022-06-20", end="2022-07-20", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#'
+#' @noRd
 getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
   data <- filterUtilization(start, end, usernames, projectcode)
   
@@ -398,19 +398,18 @@ getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getProjectUtilization(start='2022-06-20', end='2022-07-19')
+#' getProjectUtilization(start='2022-06-20', end='2022-07-20')
 #' 
 #' @noRd    
 getProjectUtilization <- function(start, end){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    left_join(project, by="project_code") %>%
-    left_join(project_lan, by="project_code") %>%
-    left_join(lan, by="lan_code") %>%
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(project_name, PI, units, end_datetm) %>%
-    group_by(project_name, PI) %>%
+    left_join(project, by="project_code")
+  
+  data %<>%
+    select(project_name, units, end_datetm) %>%
+    group_by(project_name) %>%
     summarize(utilization = sum(units, na.rm=TRUE)) %>%
     collect() 
   
@@ -434,7 +433,7 @@ getProjectUtilization <- function(start, end){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getDeptUtilization(start='2022-06-20', end='2022-07-19')
+#' getDeptUtilization(start='2022-06-20', end='2022-07-20')
 #' 
 #' @noRd    
 getDeptUtilization <- function(start, end){
@@ -531,4 +530,75 @@ getProjectUsers <- function(projectcode){
   
   return(data)
 }
+
+
+#' Load etm data
+#'
+#' @description Pull a global copy of the current etm data from the Netezza
+#'   database. This uses a JDBC connection and java has been squirrely. The
+#'   workaround is to just pull in all the data once and filter it in R.
+#'   
+#' @param lans A integer vector of LANs to filter on
+#' 
+#' @return A dataframe containing the etm data resulting from the query
+#' @noRd
+
+loadETMData <- function(lans=c(41000L, 39435L)){
+  data <- etm %>%
+    select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
+    filter(DST_ACCT_UNIT %in% lans) %>%
+    collect()
+  
+  return(data)
+}
+
+
+#' Get list of grants charged
+#'
+#' @description Returns a data table summarizing hours and %FTE charged to the
+#'   specified lans for each pay period
+#'
+#' @param start Start date
+#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
+#'
+#' @return A tibble
+#' @noRd
+getGrants <- function(start, df){
+  
+
+  data <- df %<>%
+    mutate(TR_DATE=date(TR_DATE)) %>% # convert string to date/time and extract the date
+    mutate(Pay_period=TR_DATE-(as.numeric(TR_DATE)-4)%%14 + 13,
+           YM = floor_date(Pay_period, "month")) %>%
+    filter(YM >= start) %>%
+    arrange(TR_DATE, EMPLOYEENAME) %>%
+    group_by(EMPLOYEENAME, Pay_period, YM, ACTIVITY, DESCRIPTION, DST_ACCT_UNIT, DST_ACCT_UNIT_NM) %>%
+    summarize(grants = n_distinct(ACTIVITY),
+              FTE = sum(HOURS)/80,
+              Hours = sum(HOURS))
+  return(data)
+}
+
+
+#' Summarize grants charged by month
+#'
+#' @description Returns a data table summarizing hours and %FTE charged to the
+#'   specified lans for each month
+#'
+#' @param start Start date
+#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
+#'
+#' @return A tibble
+#' @noRd
+getGrantsMonth <- function(start, df){
+  data <- getGrants(start, df)
+  
+  data %<>% group_by(EMPLOYEENAME, YM, ACTIVITY, DESCRIPTION, DST_ACCT_UNIT_NM, DST_ACCT_UNIT) %>%
+    summarize(grants = n_distinct(ACTIVITY),
+              meanFTE = mean(FTE),
+              Hours = sum(Hours))
+  
+  return(data)
+}
+
 
