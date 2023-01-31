@@ -124,6 +124,18 @@ getProjectList <- function(){
     tibble::deframe()
 }
 
+
+#' List all the users in the users registry
+#'
+#' Used to populate `selectInput` dropdown
+#'
+#' @return A named character vector of user codes
+#' @examples
+#' \dontrun{
+#' getUserList()
+#' }
+#' @noRd
+
 getUserList <- function(){
   data <- users %>%
     select(user_code, username, user_email) %>%
@@ -159,6 +171,8 @@ getUserList <- function(){
 #' @param end End date
 #' @param projectcode A character vector of length 1 specifying the project code
 #'   to filter on
+#' @param usercode A character vector of length 1 specifying the user code
+#'   to filter on
 #' @param groups A character vector specifying one field to group by for
 #'   summarizing, usually queue or tier
 #'   
@@ -167,8 +181,13 @@ getUserList <- function(){
 #' @examples
 #' service_date <- lubridate::parse_date_time('2017-09', "ym")
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #' 
-#' getUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
+#' data <- getUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
+#' data
+#' data <- getUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
+#' data
+
 #' @noRd
 getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
@@ -239,7 +258,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
 #'
 #' @param start Start date
 #' @param end End date
-#' @param usernames A character vector specifying one or more usernames to
+#' @param usercode A character vector of length 1 specifying the user code to
 #'   filter on.
 #' @param projectcode A character vector of length 1 specifying the project code
 #'   to filter on
@@ -248,9 +267,9 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
 #'
 #' @examples
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' filterUtilization(start=2022-06-20, end=2022-07-19,
-#' usernames=c('staylo', 'mcarl7') projectcode=RSC)
+#' filterUtilization(start=2022-06-20, end=2022-07-19, usercode=staylo, projectcode=RSC)
 #' @noRd
 
 filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
@@ -312,12 +331,14 @@ filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #'
 #' @examples
 #'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#'
-#' getUserUtilization(start='2022-06-20', end='2022-07-20', usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#' 
+#' data <- getUserUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, projectcode=RSC)
+#' data
 #' @noRd  
 #' 
-getUserUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
-  data <- filterUtilization(start, end, usernames, projectcode)
+getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
+  data <- filterUtilization(start, end, usercode, projectcode)
   
   if(is.null(data)){
     return(NULL)
@@ -388,7 +409,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #'
 #' @param start Start date
 #' @param end End date
-#' @param usernames A character vector specifying one or more usernames to
+#' @param usercode A character vector of length 1 the user code to
 #'   filter on.
 #' @param projectcode A character vector of length 1 specifying the project code
 #'   to filter on
@@ -397,8 +418,10 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #'
 #' @examples
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' getQueueUtilization(start="2022-06-20", end="2022-07-20", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
+#' data <- getQueueUtilization(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
+#' data
 #'
 #' @noRd
 getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
@@ -428,11 +451,15 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #'
 #' @param start Start date
 #' @param end End date
+#' @param usercode A character vector of length 1 specifying the user code
+#'   to filter on
 #'
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getProjectUtilization(start='2022-06-20', end='2022-07-20')
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data
 #' 
 #' @noRd    
 getProjectUtilization <- function(start, end, usercode=NULL){
@@ -561,6 +588,28 @@ getProjectInfo <- function(projectcode){
   return(data)
 }
 
+
+
+#' Get data on projects and their corresponding LANs
+#'
+#' @description Returns a data table containing the record of the specified
+#'   project from project table in registry joined to relevant LAN information
+#'   associated with that project. Designed for use in the users tab to show
+#'   project-LAN associations that are available to the user.
+#'
+#' @param projectcode A character vector of length 1 specifying the user code
+#'   to filter on.
+#'
+#' @return A tibble
+#'
+#' @examples
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#'
+#' data <- getProjectLanInfo(usercode = staylo)
+#' data
+#'
+#' @noRd
+
 getProjectLanInfo <- function(usercode){
   data <- project_user %>%
     filter(user_code==usercode) %>%
@@ -604,6 +653,32 @@ getProjectUsers <- function(projectcode){
 }
 
 
+#' Get summary information describing a given user
+#'
+#' @description Returns a data table detailing information relating to a given
+#'   user, including the user id, user email, department, and job title.
+#'
+#' @param usercode A character vector of length 1 specifying the user code
+#'   to filter on.
+#'   
+#' @return A tibble
+#' 
+#' @examples 
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#' 
+#' data <- getUserInfo(usercode = staylo)
+#' data
+#' 
+#' @noRd
+
+getUserInfo <- function(usercode){
+  data <- users %>%
+    filter(user_code==usercode) %>%
+    collect()
+  return(data)
+}
+
+
 #' Load etm data
 #'
 #' @description Pull a global copy of the current etm data from the Netezza
@@ -614,15 +689,6 @@ getProjectUsers <- function(projectcode){
 #' 
 #' @return A dataframe containing the etm data resulting from the query
 #' @noRd
-
-
-getUserInfo <- function(usercode){
-  data <- users %>%
-    filter(user_code==usercode) %>%
-    collect()
-  return(data)
-}
-
 loadETMData <- function(lans=c(41000L, 39435L)){
   data <- etm %>%
     select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%

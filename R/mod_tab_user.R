@@ -1,12 +1,19 @@
 #' tab_user UI Function
 #'
-#' @description A shiny Module.
+#' @description A shiny Module  that contains logic and layout for the 
+#'     users tab.
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#'
+#' @param date The start date for processing HPC utilization logs
+#' 
 #' @noRd 
 #'
+#' @import dplyr
 #' @importFrom shiny NS tagList 
+#' @importFrom lubridate today
+#' @importFrom magrittr "%<>%" "%>%"
+#' @importFrom shinycssloaders withSpinner
+
 mod_tab_user_ui <- function(id, label="User", date){
   # Namespace function
   ns <- NS(id)

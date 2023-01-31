@@ -1,7 +1,7 @@
 #' projects UI Function
 #'
-#' @description Module function that contains logic and layout for the 
-#'     utilization tab
+#' @description A shiny Module that contains logic and layout for the 
+#'     projects tab
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
 #' @param date The start date for processing HPC utilization logs

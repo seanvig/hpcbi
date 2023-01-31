@@ -22,12 +22,18 @@ test_that("required fields in 'hpc_log' table exist", {
 })
 
 test_that("required fields in 'project_lan' table exist", {
-  fields <- c("project_code", "effective_start_date", "effective_end_date")
+  fields <- c("project_code", "lan_code", "effective_start_date", "effective_end_date")
   for (f in fields) {
     expect_true( !!f %in% DBI::dbListFields(db, "project_lan"))
   }
 })
 
+test_that("required fields in 'project_user' table exist", {
+  fields <- c("project_code", "user_code")
+  for (f in fields) {
+    expect_true( !!f %in% DBI::dbListFields(db, "project_user"))
+  }
+})
 
 test_that("required fields in 'lan' table exist", {
   fields <- c("lan_code", "owner_email", "pi_email_or_group_id", "accounting_unit",
@@ -62,7 +68,12 @@ test_that("getProjectList() returns a character vector", {
   expect_vector(getProjectList(), ptype = character())
 })
 
-test_that("getUtilization() returns the correct info", {
+test_that("getUserList() returns a character vector", {
+  expect_vector(getUserList(), ptype = character())
+})
+
+
+test_that("getUtilization() returns the correct info when filtering by project", {
   testset <- readRDS(test_path("fixtures", "utilization.rds"))
   expect_equal(getUtilization(start='2022-06-20', end='2022-07-20', 
                               projectcode=RSC, 
@@ -70,10 +81,19 @@ test_that("getUtilization() returns the correct info", {
                testset)
 })
 
+test_that("getUtilization() returns the correct info when filtering by user", {
+  testset <- readRDS(test_path("fixtures", "utilization_user.rds"))
+  expect_equal(getUtilization(start='2022-06-20', end='2022-07-20', 
+                              usercode=staylo, 
+                              groups='project_name'), 
+               testset)
+})
+
+
 test_that("getUserUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "userUtilization.rds"))
   expect_equal(getUserUtilization(start='2022-06-20', end='2022-07-20', 
-                                  usernames=c('staylo', 'mcarl7'), 
+                                  usercode=staylo, 
                                   projectcode=RSC), 
                testset)
   
@@ -88,14 +108,15 @@ test_that("getActiveUsers() returns the correct info", {
 test_that("getQueueUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "queueUtilization.rds"))
   expect_equal(getQueueUtilization(start="2022-06-20", end="2022-07-20", 
-                                   usernames=c('staylo', 'mcarl7'), 
+                                   usercode=staylo, 
                                    projectcode=RSC), 
                testset)
 })
 
 test_that("getProjectUtilization() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "projectUtilization.rds"))
-  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-20'), 
+  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-20',
+                                     usercode=staylo), 
                testset)
 })
 
@@ -122,3 +143,16 @@ test_that("getProjectUsers() returns a table with the correct fields", {
   expect_equal(colnames(getProjectUsers(projectcode = RSC)),
                colnames(testset))
 })
+
+test_that("getProjectLanInfo() returns a table with the correct fields", {
+  testset <- readRDS(test_path("fixtures", "projLanInfo.rds"))
+  expect_equal(colnames(getProjectLanInfo(usercode = staylo)),
+               colnames(testset))
+})
+
+test_that("getUserInfo() returns a table with the correct fields", {
+  testset <- readRDS(test_path("fixtures", "userInfo.rds"))
+  expect_equal(colnames(getUserInfo(usercode = staylo)),
+               colnames(testset))
+})
+
