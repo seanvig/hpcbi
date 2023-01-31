@@ -15,7 +15,7 @@ knitr::opts_chunk$set(
 ```
 
 ```{r setup}
-devtools::load_all("~/RPDEV/hpcbi")
+devtools::load_all("~/RP/hpcbi")
 ```
 
 
@@ -42,6 +42,53 @@ p <- p +
 p
 ggplotly(p)
 
+```
+
+
+# Users
+
+## List all users
+
+```{r}
+getUserList()
+```
+
+
+## Get Projects for a User
+
+```{r}
+projectLanInfo <- getProjectLanInfo(staylo)
+projectLanInfo
+```
+
+
+## Get utilization for a user
+
+```{r}
+util <- getUtilization(start=core_date, end=today(), usercode = staylo, groups=c('project_name'))
+util
+```
+
+```{r}
+p<- ggplot(util) +
+  geom_bar(aes(x=rundate, y=Utilization, fill=project_name), stat='identity') +
+  scale_x_date(date_labels = "%b %Y")
+
+ggplotly(p)
+
+```
+
+
+## Top charts for user
+
+```{r}
+topProjects <- getProjectUtilization(start=core_date, end=today(), usercode=usercode)
+topProjects
+```
+
+```{r}
+topQueues <- getQueueUtilization(start=core_date, end=today(), usercode = usercode)
+topQueues
 ```
 
 

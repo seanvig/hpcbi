@@ -1,10 +1,11 @@
 # These files are auto-sourced by the package
 # source("R/dbconnection.R")
 
-## Initial variables
+## Initial variables ----------------
 service_date <- lubridate::parse_date_time('2017-09', "ym")
 core_date <- lubridate::parse_date_time('2020-08', "ym")
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 
 milestones <- data.frame(
   date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
@@ -123,6 +124,22 @@ getProjectList <- function(){
     tibble::deframe()
 }
 
+getUserList <- function(){
+  data <- users %>%
+    select(user_code, username, user_email) %>%
+    arrange(username) %>%
+    collect() 
+  
+  
+  user.name <- gsub("(.+)@.+", "\\1", data$user_email)
+  name <- paste0(data$username, " (", user.name, ")")
+  usercode <- data$user_code
+  names(usercode) <- name
+  
+  return(usercode)
+}
+
+
 
 ## Parameterized queries ----------------
 
@@ -153,7 +170,7 @@ getProjectList <- function(){
 #' 
 #' getUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
 #' @noRd
-getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, threshold = 1000000){
+getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
     filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
              start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
@@ -175,11 +192,27 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, thres
     return(NULL)
   }
   
+  data %<>%
+    inner_join((project %>%
+                  select(project_code, project_name)), 
+               by="project_code")
+    
   if(!is.null(projectcode)){
     data %<>%
-      inner_join(project, by="project_code") %>%
       filter(project_code == projectcode)
   }
+  
+  if(!is.null(usercode)){
+    
+    user <- users %>%
+      filter(user_code == usercode) %>%
+      select(username) %>%
+      pull()
+    
+    data %<>%
+      filter(user_name == user)
+  }
+  
   
   if(countRecords(data)==0){
     return(NULL)
@@ -220,7 +253,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, groups, thres
 #' usernames=c('staylo', 'mcarl7') projectcode=RSC)
 #' @noRd
 
-filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
+filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
@@ -236,7 +269,7 @@ filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
     return(NULL)
   }
   
-  if(is.null(usernames)){
+  if(is.null(usercode)){
     data %<>%
       inner_join(
         (users %>%
@@ -244,11 +277,12 @@ filterUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
         ), 
         by=c("user_name"="username"))
   } else {
+    
     data %<>%
       inner_join(
         (users %>%
-           select(username, user_email) %>%
-           filter(username %in% usernames)
+           select(username, user_email, user_code) %>%
+           filter(user_code %in% usercode)
         ), 
         by=c("user_name"="username"))
   }
@@ -367,8 +401,8 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' getQueueUtilization(start="2022-06-20", end="2022-07-20", usernames=c('staylo', 'mcarl7'), projectcode=RSC)
 #'
 #' @noRd
-getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
-  data <- filterUtilization(start, end, usernames, projectcode)
+getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
+  data <- filterUtilization(start, end, usercode, projectcode)
   
   if(is.null(data)){
     return(NULL)
@@ -401,16 +435,32 @@ getQueueUtilization <- function(start, end, usernames=NULL, projectcode=NULL){
 #' getProjectUtilization(start='2022-06-20', end='2022-07-20')
 #' 
 #' @noRd    
-getProjectUtilization <- function(start, end){
+getProjectUtilization <- function(start, end, usercode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     left_join(project, by="project_code")
   
+  if(!is.null(usercode)){
+    user <- users %>%
+      filter(user_code == usercode) %>%
+      select(username) %>%
+      pull()
+    
+    data %<>%
+      filter(user_name == user)
+  }
+  
+  if(is.null(data)){
+    return(NULL)
+  }
+  
+  
   data %<>%
     select(project_name, units, end_datetm) %>%
     group_by(project_name) %>%
-    summarize(utilization = sum(units, na.rm=TRUE)) %>%
+    summarize(utilization = sum(units, na.rm=TRUE),
+              cost = sum(units, na.rm=TRUE) * 0.0002) %>%
     collect() 
   
   data %<>%
@@ -418,7 +468,8 @@ getProjectUtilization <- function(start, end){
     ungroup() %>%
     arrange(desc(utilization)) %>%
     mutate(Project = forcats::fct_reorder(project_name, utilization),
-           Utilization = utilization) 
+           Utilization = utilization,
+           Cost = mycurrency(cost)) 
   
 }
 
@@ -505,6 +556,19 @@ getProjectInfo <- function(projectcode){
   return(data)
 }
 
+getProjectLanInfo <- function(usercode){
+  data <- project_user %>%
+    filter(user_code==usercode) %>%
+    inner_join(project, by = "project_code") %>%
+    inner_join(project_lan, by = "project_code") %>%
+    inner_join(lan, by = "lan_code") %>%
+    select(project_code, project_name, lan, accounting_unit, pi_email_or_group_id, expiration_date.y) %>%
+    arrange(project_name) %>%
+    collect()
+  
+  return(data)
+}
+
 #' Get list of authorized users
 #'
 #' @description Returns a data table detailing information on the authorized
@@ -542,6 +606,14 @@ getProjectUsers <- function(projectcode){
 #' 
 #' @return A dataframe containing the etm data resulting from the query
 #' @noRd
+
+
+getUserInfo <- function(usercode){
+  data <- users %>%
+    filter(user_code==usercode) %>%
+    collect()
+  return(data)
+}
 
 loadETMData <- function(lans=c(41000L, 39435L)){
   data <- etm %>%
