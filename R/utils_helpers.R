@@ -441,6 +441,11 @@ getProjectUtilization <- function(start, end, usercode=NULL){
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     left_join(project, by="project_code")
   
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
+  
   if(!is.null(usercode)){
     user <- users %>%
       filter(user_code == usercode) %>%
@@ -451,7 +456,7 @@ getProjectUtilization <- function(start, end, usercode=NULL){
       filter(user_name == user)
   }
   
-  if(is.null(data)){
+  if(countRecords(data)==0){
     return(NULL)
   }
   
@@ -464,7 +469,7 @@ getProjectUtilization <- function(start, end, usercode=NULL){
     collect() 
   
   data %<>%
-    tidyr::replace_na(list(projec_name="Unknown")) %>%
+    tidyr::replace_na(list(project_name="Unknown")) %>%
     ungroup() %>%
     arrange(desc(utilization)) %>%
     mutate(Project = forcats::fct_reorder(project_name, utilization),
@@ -563,6 +568,9 @@ getProjectLanInfo <- function(usercode){
     inner_join(project_lan, by = "project_code") %>%
     inner_join(lan, by = "lan_code") %>%
     select(project_code, project_name, lan, accounting_unit, pi_email_or_group_id, expiration_date.y) %>%
+    mutate(project_expiration=expiration_date.y,
+           PI = pi_email_or_group_id) %>%
+    select(-c(expiration_date.y, pi_email_or_group_id)) %>%
     arrange(project_name) %>%
     collect()
   

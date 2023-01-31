@@ -115,13 +115,13 @@ mod_tab_user_server <- function(id, date, ...){
       
     })
     
-    ## Project Lan ----------------
+    ## Project & LANs associated with User ----------------
     
     output$project <- DT::renderDT({
       getProjectLanInfo(usercode=input$user)
     })
     
-    ## Top Users ---------------
+    ## Top Projects used by User ---------------
     projUtil <- reactive({
       getProjectUtilization(start = input$dates[1], end=input$dates[2], 
                          usercode=input$user
@@ -133,7 +133,7 @@ mod_tab_user_server <- function(id, date, ...){
                         line.color = "#7CAE00", point.color = "#00BE67",
                         tooltip = c("Project", "Utilization"))
     
-    ## Top Queues and Charges ---------------
+    ## Top Queues and Charges used by User ---------------
     
     queueUtil <- reactive({
       getQueueUtilization(start=input$dates[1], end=input$dates[2], usercode = input$user)
