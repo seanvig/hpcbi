@@ -1,4 +1,4 @@
-#' activeChart UI Function
+#' plot_activeChart UI Function
 #'
 #' @description Submodule for displaying line chart of active users, projects, etc.
 #'
@@ -10,7 +10,7 @@
 #' @importFrom shiny NS tagList 
 #' @importFrom plotly plotlyOutput renderPlotly ggplotly
 #' @import ggplot2
-mod_activeChart_ui <- function(id, label="activeChart"){
+mod_plot_activeChart_ui <- function(id, label="activeChart"){
   ns <- NS(id)
   
   plotlyOutput(ns('active'))
@@ -19,7 +19,7 @@ mod_activeChart_ui <- function(id, label="activeChart"){
 #' activeChart Server Functions
 #'
 #' @noRd 
-mod_activeChart_server <- function(id, df, group, ...){
+mod_plot_activeChart_server <- function(id, df, group, ...){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
@@ -53,7 +53,7 @@ mod_activeChart_server <- function(id, df, group, ...){
 }
     
 ## To be copied in the UI
-# mod_activeChart_ui("activeChart_1")
+# mod_plot_activeChart_ui("activeChart_1")
     
 ## To be copied in the server
-# mod_activeChart_server("activeChart_1")
+# mod_plot_activeChart_server("activeChart_1")

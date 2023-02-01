@@ -1,7 +1,7 @@
-#' projects UI Function
+#' tab_projects UI Function
 #'
-#' @description Module function that contains logic and layout for the 
-#'     utilization tab
+#' @description A shiny Module that contains logic and layout for the 
+#'     projects tab
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
 #' @param date The start date for processing HPC utilization logs
@@ -13,7 +13,7 @@
 #' @importFrom lubridate today
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
-mod_projects_ui <- function(id, label = "Utilization", date){
+mod_tab_projects_ui <- function(id, label = "Utilization", date){
   # Namespace function
   ns <- NS(id)
   
@@ -30,7 +30,7 @@ mod_projects_ui <- function(id, label = "Utilization", date){
                                choices = getProjectList(),
                                selected = RSC),
                    selectInput(ns("group"), "Group",
-                               choices = c("queue", "tier", "user_name"),
+                               choices = c(Queue="queue", Tier="tier", User="user_name"),
                                selected = "queue"),
                    width = 12
                )
@@ -52,7 +52,7 @@ mod_projects_ui <- function(id, label = "Utilization", date){
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
-                 withSpinner(mod_utilChart_output(ns("util")))
+                 withSpinner(mod_plot_utilChart_output(ns("util")))
              )
       )
     ),
@@ -86,12 +86,12 @@ mod_projects_ui <- function(id, label = "Utilization", date){
       
       box(title = "Top Users",
           background = "green",
-          mod_topChart_output(ns('users')),
+          mod_plot_topChart_output(ns('users')),
           width = 4),
       
       box(title = "Top Queues and Charges",
           background = "blue",
-          mod_topChart_output(ns('queues')),
+          mod_plot_topChart_output(ns('queues')),
           width = 4)
     )
     
@@ -101,7 +101,7 @@ mod_projects_ui <- function(id, label = "Utilization", date){
 #' projects Server Functions
 #'
 #' @noRd 
-mod_projects_server <- function(id, date,...){
+mod_tab_projects_server <- function(id, date,...){
   moduleServer(
     id,
     
@@ -113,7 +113,7 @@ mod_projects_server <- function(id, date,...){
         getUtilization(start = date, projectcode = input$project, groups = input$group)
       })
       
-      mod_utilChart_server('util',df = utilization, group = reactive(input$group))
+      mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
       
       ## Project information ------------
       projectInfo <- reactive({
@@ -152,7 +152,7 @@ mod_projects_server <- function(id, date,...){
       })
       
       
-      mod_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
+      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "label3", "Utilization"))
       
@@ -164,7 +164,7 @@ mod_projects_server <- function(id, date,...){
         getQueueUtilization(start=input$dates[1], end=input$dates[2], projectcode = input$project)
       })
       
-      mod_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
+      mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
                      tooltip = c("label", "Utilization"))
     }
@@ -173,7 +173,7 @@ mod_projects_server <- function(id, date,...){
 }
     
 ## To be copied in the UI
-# mod_projects_ui("projects_1")
+# mod_tab_projects_ui("projects_1")
     
 ## To be copied in the server
-# mod_projects_server("projects_1")
+# mod_tab_projects_server("projects_1")

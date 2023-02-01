@@ -1,5 +1,5 @@
 testServer(
-  mod_utilChart_server,
+  mod_plot_utilChart_server,
   # Add here your module params
   args = list(df=reactive({readRDS(test_path("fixtures", "utilization.rds"))}),
               group = reactive({"queue"}))
@@ -19,7 +19,7 @@ testServer(
 
 ## Test that null df returns an error
 testServer(
-  mod_utilChart_server,
+  mod_plot_utilChart_server,
   # Add here your module params
   args = list(df = reactive({NULL}),
               group=reactive({"queue"})
@@ -31,10 +31,10 @@ testServer(
 
  
 test_that("module ui works", {
-  ui <- mod_utilChart_output(id = "test")
+  ui <- mod_plot_utilChart_output(id = "test")
   golem::expect_shinytag(ui)
   # Check that formals have not been removed
-  fmls <- formals(mod_utilChart_output)
+  fmls <- formals(mod_plot_utilChart_output)
   for (i in c("id")){
     expect_true(i %in% names(fmls))
   }

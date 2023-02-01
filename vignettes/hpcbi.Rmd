@@ -15,7 +15,7 @@ knitr::opts_chunk$set(
 ```
 
 ```{r setup}
-devtools::load_all("~/RPDEV/hpcbi")
+devtools::load_all("~/RP/hpcbi")
 ```
 
 
@@ -42,6 +42,64 @@ p <- p +
 p
 ggplotly(p)
 
+```
+
+
+# Users
+
+## List all users
+
+The user selectInput on the users tab selects a user code to filter on. In order to make this list human readable, a named vector is passed, with names following this format `userid (firstname.lastname)`. 
+
+```{r}
+getUserList() %>% head()
+```
+
+
+## Get Projects for a User
+
+One of the primary functions of the user tab is to allow quick look up of all the projects that a given user is associated with. This function joins Project and LAN information into a single output table.
+
+```{r}
+projectLanInfo <- getProjectLanInfo(staylo)
+projectLanInfo
+```
+
+
+## Get utilization for a user
+
+The per-month utilization for a given user can be obtained with the `getUtilization` function. The table can be grouped on any number of fields, including project_name, queue, and tier.
+
+```{r}
+data <- getUtilization(start=core_date, end=today(), usercode = staylo, groups=c('project_name'))
+data
+```
+
+```{r}
+p<- ggplot(data) +
+  geom_bar(aes(x=rundate, y=Utilization, fill=project_name), stat='identity') +
+  scale_x_date(date_labels = "%b %Y")
+
+ggplotly(p)
+
+```
+
+
+## Top charts for user
+
+A ranked list of the active projects for a user in a given time interval supplies the Project Top Chart
+
+```{r}
+topProjects <- getProjectUtilization(start=core_date, end=today(), usercode=staylo)
+topProjects
+```
+
+A ranked list of the active queues for a user in a given time interval supplies the Queue Top Chart
+
+
+```{r}
+topQueues <- getQueueUtilization(start=core_date, end=today(), usercode = staylo)
+topQueues
 ```
 
 

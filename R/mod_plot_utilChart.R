@@ -1,4 +1,4 @@
-#' utilChart output Function
+#' plot_utilChart output Function
 #'
 #' @description A shiny Module.
 #'
@@ -17,7 +17,7 @@
 #' @import ggplot2
 #' @import lubridate
 
-mod_utilChart_output <- function(id, label="utilChart") {
+mod_plot_utilChart_output <- function(id, label="utilChart") {
   ns <- NS(id)
   plotOutput(ns("utilization"))
 }
@@ -25,7 +25,7 @@ mod_utilChart_output <- function(id, label="utilChart") {
 #' utilChart Server Functions
 #'
 #' @noRd 
-mod_utilChart_server <- function(id, df, group, markers=milestones, showMilestones=reactive(FALSE)) {
+mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMilestones=reactive(FALSE)) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -60,7 +60,7 @@ mod_utilChart_server <- function(id, df, group, markers=milestones, showMileston
 }
 
 ## To be copied in the UI
-# mod_utilChart_output("utilChart_1")
+# mod_plot_utilChart_output("utilChart_1")
     
 ## To be copied in the server
-# mod_utilChart_server("utilChart_1")
+# mod_plot_utilChart_server("utilChart_1")
