@@ -30,7 +30,7 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
                                choices = getProjectList(),
                                selected = RSC),
                    selectInput(ns("group"), "Group",
-                               choices = c("queue", "tier", "user_name"),
+                               choices = c(Queue="queue", Tier="tier", User="user_name"),
                                selected = "queue"),
                    width = 12
                )
