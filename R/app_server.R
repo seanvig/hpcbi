@@ -5,12 +5,12 @@
 #' @import shiny
 #' @noRd
 app_server <- function(input, output, session) {
-  mod_utilization_server('util', date=service_date)
+  mod_tab_utilization_server('util', date=service_date)
   
-  mod_projects_server('proj', date=core_date)
+  mod_tab_projects_server('proj', date=core_date)
   
   mod_tab_user_server('user', date=core_date)
   
-  mod_etm_server('etm')
+  mod_tab_etm_server('etm')
 }
 

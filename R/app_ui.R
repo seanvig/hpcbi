@@ -45,11 +45,11 @@ app_ui <- function(request) {
     tabItems(
       # Utilization tab content
       tabItem(tabName='util',
-              mod_utilization_ui('util', date=service_date)
+              mod_tab_utilization_ui('util', date=service_date)
       ),
       # Project tab content
       tabItem(tabName='proj',
-              mod_projects_ui('proj', date=core_date)
+              mod_tab_projects_ui('proj', date=core_date)
       ),
       
       # User tab content
@@ -59,7 +59,7 @@ app_ui <- function(request) {
       
       # Cost recovery tab content
       tabItem(tabName='etm',
-              mod_etm_ui('etm')
+              mod_tab_etm_ui('etm')
       )
     )
   )

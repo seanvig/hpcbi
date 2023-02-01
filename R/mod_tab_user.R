@@ -53,7 +53,7 @@ mod_tab_user_ui <- function(id, label="User", date){
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
-                 withSpinner(mod_utilChart_output(ns("util")))
+                 withSpinner(mod_plot_utilChart_output(ns("util")))
              )
       )
     ),
@@ -78,12 +78,12 @@ mod_tab_user_ui <- function(id, label="User", date){
       
       box(title = "Top Projects",
           background = "green",
-          mod_topChart_output(ns('projects')),
+          mod_plot_topChart_output(ns('projects')),
           width = 4),
       
       box(title = "Top Queues and Charges",
           background = "blue",
-          mod_topChart_output(ns('queues')),
+          mod_plot_topChart_output(ns('queues')),
           width = 4)
     )
     
@@ -104,7 +104,7 @@ mod_tab_user_server <- function(id, date, ...){
       getUtilization(start = date, usercode = input$user, groups = input$group)
     })
     
-    mod_utilChart_server('util',df = utilization, group = reactive(input$group))
+    mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
     
     ## User information ------------
     userInfo <- reactive({
@@ -136,7 +136,7 @@ mod_tab_user_server <- function(id, date, ...){
     })
     
     
-    mod_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization")),
+    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization")),
                         line.color = "#7CAE00", point.color = "#00BE67",
                         tooltip = c("Project", "Utilization"))
     
@@ -146,7 +146,7 @@ mod_tab_user_server <- function(id, date, ...){
       getQueueUtilization(start=input$dates[1], end=input$dates[2], usercode = input$user)
     })
     
-    mod_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
+    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
                         line.color = "#00BFC4", point.color = "#00A9FF",
                         tooltip = c("label", "Utilization"))
     
