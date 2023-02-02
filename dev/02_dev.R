@@ -35,6 +35,7 @@ usethis::use_package("forcats")
 usethis::use_package("tidyr")
 usethis::use_package("tibble")
 usethis::use_package("fontawesome")
+usethis::use_package("ggrepel")
 
 
 
@@ -46,6 +47,8 @@ golem::add_module(name = "topChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "activeChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "etm", with_test = TRUE)
+golem::add_module(name = "tab_user", with_test = TRUE)
+
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*

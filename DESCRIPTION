@@ -1,6 +1,6 @@
 Package: hpcbi
 Title: HPC Utilization Dashboard
-Version: 1.1.1
+Version: 1.2.0
 Authors@R: person('Sean', 'Taylor', email = 'sean.taylor@seattlechildrens.org', role = c('cre', 'aut'))
 Description: Shiny Dashboard for displaying business intelligence relating to HPC utilization at SCRI. 
     Use this dashboard to look up utilization statistics for HPC as a whole, or for specific users, projects, LANs, etc.
@@ -14,6 +14,7 @@ Imports:
     fontawesome,
     forcats,
     ggplot2,
+    ggrepel,
     golem (>= 0.3.3),
     lubridate,
     magrittr,

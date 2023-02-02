@@ -1,4 +1,4 @@
-#' etm UI Function
+#' tab_etm UI Function
 #'
 #' @description Module function that contains logic and layout for the 
 #'     etm tab
@@ -13,7 +13,7 @@
 #' @importFrom magrittr "%<>%" "%>%"
 #' 
 
-mod_etm_ui <- function(id, label="etm"){
+mod_tab_etm_ui <- function(id, label="etm"){
   ns <- NS(id)
   fluidPage(
     fluidRow(
@@ -47,7 +47,7 @@ mod_etm_ui <- function(id, label="etm"){
 #' etm Server Functions
 #'
 #' @noRd 
-mod_etm_server <- function(id){
+mod_tab_etm_server <- function(id){
   moduleServer( 
     id, 
     function(input, output, session){
@@ -129,7 +129,7 @@ mod_etm_server <- function(id){
 }
 
 ## To be copied in the UI
-# mod_etm_ui("etm_1")
+# mod_tab_etm_ui("etm_1")
     
 ## To be copied in the server
-# mod_etm_server("etm_1")
+# mod_tab_etm_server("etm_1")

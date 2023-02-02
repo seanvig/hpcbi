@@ -1,3 +1,11 @@
+# hpcbi 1.2.0
+* Added user tab, showing user utilization and project/lan info assigned to each user
+* Can calculate user charges for any time interval
+* Implement new naming convention for modules and module functions
+* Milestones have pretty labels and adopt the same time scale as the data
+* Note, utilization charts are currently not compatible with plotly
+* migrate to paidq, logging email and project
+
 # hpcbi 1.1.0
 * Added plots showing active users over time 
 * Added tab tracking RSC grant support via etm
