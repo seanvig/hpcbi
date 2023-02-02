@@ -212,7 +212,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
   }
   
   data %<>%
-    inner_join((project %>%
+    left_join((project %>%
                   select(project_code, project_name)), 
                by="project_code")
     
