@@ -1,3 +1,6 @@
+# hpcbi 1.2.1
+* Bug fix for getUtilization to enable full date range to be shown.
+
 # hpcbi 1.2.0
 * Added user tab, showing user utilization and project/lan info assigned to each user
 * Can calculate user charges for any time interval
