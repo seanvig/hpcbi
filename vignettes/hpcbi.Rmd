@@ -127,6 +127,71 @@ ggplot(activeusers)+
 
 
 
+
+# Department
+
+```{r}
+investigators <- lan %>%
+  mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>%
+  select(pi) %>%
+  distinct() %>%
+  left_join(users, by=c("pi"="user_email")) %>%
+  collect()
+```
+
+## Departments
+```{r}
+department <- users %>%
+  select(department) %>%
+  distinct() %>%
+  pull()
+```
+
+
+## Get projects by department
+```{r}
+dept <- "Global Infectious Disease"
+
+
+deptLanInfo <- users %>%
+  filter(department == dept) %>%
+  select(user_email) %>%
+  inner_join(
+    (lan %>%
+       mutate(pi = coalesce(owner_email, pi_email_or_group_id))
+     ), 
+    by=c('user_email'='pi')) 
+
+deptLanInfo %<>% 
+  inner_join(project_lan, by="lan_code") %>%
+  inner_join(project, by="project_code") %>%
+  mutate(pi = user_email) %>%
+  select(pi, project_code, project_name, lan, accounting_unit, effective_end_date) %>%
+  arrange(user_email, project_name)
+
+deptLanInfo
+```
+
+## Get utilization for a department
+
+```{r}
+
+codes <- deptLanInfo %>% select(project_code) %>% pull()
+
+data <- getUtilization(start=core_date, end=today(), projectcode = codes, groups=c('project_name'))
+data
+```
+
+```{r}
+p<- ggplot(data) +
+  geom_bar(aes(x=rundate, y=Utilization, fill=project_name), stat='identity') +
+  scale_x_date(date_labels = "%b %Y")
+
+ggplotly(p)
+
+```
+
+
 # ETM data
 
 ## Build queries

@@ -218,7 +218,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
     
   if(!is.null(projectcode)){
     data %<>%
-      filter(project_code == projectcode)
+      filter(project_code %in% projectcode)
   }
   
   if(!is.null(usercode)){
