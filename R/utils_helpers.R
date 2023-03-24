@@ -300,7 +300,7 @@ filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   
   if(!is.null(projectcode)){
     data %<>%
-      filter(project_code == projectcode)
+      filter(project_code %in% projectcode)
   }
   
   if(countRecords(data)==0){
@@ -478,8 +478,11 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo)
 #' data
 #' 
+#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC)
+#' data
+#' 
     
-getProjectUtilization <- function(start, end, usercode=NULL){
+getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
@@ -504,6 +507,11 @@ getProjectUtilization <- function(start, end, usercode=NULL){
     return(NULL)
   }
   
+  if(!is.null(projectcode)){
+    data %<>%
+      filter(project_code %in% projectcode)
+  }
+  
   
   data %<>%
     select(project_name, units, end_datetm) %>%
@@ -516,9 +524,11 @@ getProjectUtilization <- function(start, end, usercode=NULL){
     tidyr::replace_na(list(project_name="Unknown")) %>%
     ungroup() %>%
     arrange(desc(utilization)) %>%
-    mutate(Project = forcats::fct_reorder(project_name, utilization),
+    mutate(project_name = forcats::fct_reorder(project_name, utilization),
+           cost = mycurrency(cost)) %>% 
+    rename(Project = project_name,
            Utilization = utilization,
-           Cost = mycurrency(cost)) 
+           Cost = cost)
   
 }
 
@@ -725,7 +735,8 @@ getDeptProjects <- function(dept){
     inner_join(project, by="project_code") %>%
     mutate(pi = user_email) %>%
     select(pi, project_code, project_name, lan, accounting_unit, effective_end_date) %>%
-    arrange(user_email, project_name)
+    arrange(user_email, project_name) %>% 
+    collect()
   
   return(deptLanInfo)
 }
