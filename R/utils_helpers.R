@@ -208,6 +208,7 @@ getDeptList <- function(){
 #' data <- getUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
 #' data
 
+
 getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
     filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
