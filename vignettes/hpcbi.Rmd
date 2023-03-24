@@ -141,10 +141,7 @@ investigators <- lan %>%
 
 ## Departments
 ```{r}
-department <- users %>%
-  select(department) %>%
-  distinct() %>%
-  pull()
+department <- getDeptList()
 ```
 
 
@@ -152,25 +149,10 @@ department <- users %>%
 ```{r}
 dept <- "Global Infectious Disease"
 
-
-deptLanInfo <- users %>%
-  filter(department == dept) %>%
-  select(user_email) %>%
-  inner_join(
-    (lan %>%
-       mutate(pi = coalesce(owner_email, pi_email_or_group_id))
-     ), 
-    by=c('user_email'='pi')) 
-
-deptLanInfo %<>% 
-  inner_join(project_lan, by="lan_code") %>%
-  inner_join(project, by="project_code") %>%
-  mutate(pi = user_email) %>%
-  select(pi, project_code, project_name, lan, accounting_unit, effective_end_date) %>%
-  arrange(user_email, project_name)
-
+deptLanInfo <- getDeptProjects(dept = dept)
 deptLanInfo
 ```
+
 
 ## Get utilization for a department
 

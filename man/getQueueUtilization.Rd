@@ -4,14 +4,14 @@
 \alias{getQueueUtilization}
 \title{Summarize utilization by queue}
 \usage{
-getQueueUtilization(start, end, usernames = NULL, projectcode = NULL)
+getQueueUtilization(start, end, usercode = NULL, projectcode = NULL)
 }
 \arguments{
 \item{start}{Start date}
 
 \item{end}{End date}
 
-\item{usernames}{A character vector specifying one or more usernames to
+\item{usercode}{A character vector of length 1 the user code to
 filter on.}
 
 \item{projectcode}{A character vector of length 1 specifying the project code
@@ -27,9 +27,9 @@ Further refinement of `filterUtilization`. Summarizes
 }
 \examples{
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 
-getQueueUtilization(start=2022-06-20, end=2022-07-19,
-    usernames=c('staylo', 'mcarl7') projectcode=RSC)
- 
- @noRd   
+data <- getQueueUtilization(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
+data
+
 }

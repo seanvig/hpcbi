@@ -28,7 +28,7 @@ milestones <- data.frame(
 #' @return The number of rows in `df`
 #' @examples 
 #' countRecords(mtcars)
-#' @noRd
+
 countRecords <- function(df){
   count <- df %>%
     summarise(n()) %>%
@@ -44,7 +44,7 @@ countRecords <- function(df){
 #' @return A character string of the value formatted as US dollars.
 #' @examples
 #' mycurrency(2.00)
-#' @noRd
+
 mycurrency <- function(x){
   return(paste("$", formatC(as.numeric(x), format="f", digits=2, big.mark=",")))
 }
@@ -62,7 +62,7 @@ mycurrency <- function(x){
 #' \dontrun{
 #' getTotalUsers()
 #' }
-#' @noRd
+
 getTotalUsers <- function() {
   totalusers <- users %>%
     select(user_code) %>%
@@ -80,7 +80,7 @@ getTotalUsers <- function() {
 #' \dontrun{
 #' getTotalProjects()
 #' }
-#' @noRd
+
 getTotalProjects <- function() {
   totalprojects <- project %>%
     select(project_code) %>%
@@ -98,7 +98,7 @@ getTotalProjects <- function() {
 #' \dontrun{
 #' getTotalDepts()
 #' }
-#' @noRd
+
 getTotalDepts <- function() {
   totaldept <- users %>%
     select(department) %>%
@@ -115,7 +115,7 @@ getTotalDepts <- function() {
 #' \dontrun{
 #' getProjectList()
 #' }
-#' @noRd
+
 getProjectList <- function(){
   data <- project %>%
     select(project_name, project_code) %>%
@@ -134,7 +134,6 @@ getProjectList <- function(){
 #' \dontrun{
 #' getUserList()
 #' }
-#' @noRd
 
 getUserList <- function(){
   data <- users %>%
@@ -149,6 +148,27 @@ getUserList <- function(){
   names(usercode) <- name
   
   return(usercode)
+}
+
+#' List all the departments associated with any user
+#'
+#' Used to populate `selectInput` dropdown
+#'
+#' @return A character vector of department names
+#' @examples
+#' \dontrun{
+#' getDeptList()
+#' }
+
+getDeptList <- function(){
+  data <- users %>%
+    select(department) %>%
+    distinct() %>%
+    arrange(department) %>% 
+    pull()
+  
+  return(data)
+  
 }
 
 
@@ -188,7 +208,6 @@ getUserList <- function(){
 #' data <- getUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
 #' data
 
-#' @noRd
 getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups, threshold = 1000000){
   data <- hpclog %>%
     filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
@@ -270,7 +289,6 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
 #' filterUtilization(start=2022-06-20, end=2022-07-19, usercode=staylo, projectcode=RSC)
-#' @noRd
 
 filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
@@ -335,7 +353,6 @@ filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' 
 #' data <- getUserUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, projectcode=RSC)
 #' data
-#' @noRd  
 #' 
 getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- filterUtilization(start, end, usercode, projectcode)
@@ -374,7 +391,6 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #'
 #' @examples
 #' getActiveUsers(start="2022-06-20", end="2022-07-20")
-#' @noRd  
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
@@ -423,7 +439,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' data <- getQueueUtilization(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
 #' data
 #'
-#' @noRd
+
 getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- filterUtilization(start, end, usercode, projectcode)
   
@@ -461,7 +477,7 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo)
 #' data
 #' 
-#' @noRd    
+    
 getProjectUtilization <- function(start, end, usercode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
@@ -518,7 +534,7 @@ getProjectUtilization <- function(start, end, usercode=NULL){
 #' @examples
 #' getDeptUtilization(start='2022-06-20', end='2022-07-20')
 #' 
-#' @noRd    
+    
 getDeptUtilization <- function(start, end){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
@@ -553,7 +569,7 @@ getDeptUtilization <- function(start, end){
 #' 
 #' getLanInfo(projectcode = RSC)
 #' 
-#' @noRd
+
 getLanInfo <- function(projectcode){
   data <- project_lan %>%
     filter(project_code==projectcode) %>%
@@ -580,7 +596,7 @@ getLanInfo <- function(projectcode){
 #'
 #' getProjectInfo(projectcode = RSC)
 #' 
-#' @noRd
+
 getProjectInfo <- function(projectcode){
   data <- project %>%
     filter(project_code==projectcode) %>%
@@ -608,7 +624,6 @@ getProjectInfo <- function(projectcode){
 #' data <- getProjectLanInfo(usercode = staylo)
 #' data
 #'
-#' @noRd
 
 getProjectLanInfo <- function(usercode){
   data <- project_user %>%
@@ -641,7 +656,7 @@ getProjectLanInfo <- function(usercode){
 #'
 #' getProjectUsers(projectcode = RSC)
 #' 
-#' @noRd
+
 getProjectUsers <- function(projectcode){
   data <- project_user %>%
     filter(project_code==projectcode) %>%
@@ -669,13 +684,49 @@ getProjectUsers <- function(projectcode){
 #' data <- getUserInfo(usercode = staylo)
 #' data
 #' 
-#' @noRd
 
 getUserInfo <- function(usercode){
   data <- users %>%
     filter(user_code==usercode) %>%
     collect()
   return(data)
+}
+
+#' Get summary information describing project codes for a department
+#'
+#' @description Returns a data table detailing information relating to all
+#'   project codes where the PI is affiliated with a specified department.
+#'
+#' @param dept A character vector of length 1 specifying the department to
+#'   filter on. Must be a value returned by `getDeptList`.
+#'
+#' @return A tibble
+#'
+#' @examples
+#' dept <- "Global Infectious Disease"
+#'
+#' data <- getDeptProjects(dept = dept)
+#' data
+#' 
+
+getDeptProjects <- function(dept){
+  deptLanInfo <- users %>%
+    filter(department == dept) %>%
+    select(user_email) %>%
+    inner_join(
+      (lan %>%
+         mutate(pi = coalesce(owner_email, pi_email_or_group_id))
+      ), 
+      by=c('user_email'='pi')) 
+  
+  deptLanInfo %<>% 
+    inner_join(project_lan, by="lan_code") %>%
+    inner_join(project, by="project_code") %>%
+    mutate(pi = user_email) %>%
+    select(pi, project_code, project_name, lan, accounting_unit, effective_end_date) %>%
+    arrange(user_email, project_name)
+  
+  return(deptLanInfo)
 }
 
 
@@ -688,7 +739,7 @@ getUserInfo <- function(usercode){
 #' @param lans A integer vector of LANs to filter on
 #' 
 #' @return A dataframe containing the etm data resulting from the query
-#' @noRd
+
 loadETMData <- function(lans=c(41000L, 39435L)){
   data <- etm %>%
     select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
@@ -708,7 +759,7 @@ loadETMData <- function(lans=c(41000L, 39435L)){
 #' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
 #'
 #' @return A tibble
-#' @noRd
+
 getGrants <- function(start, df){
   
 
@@ -735,7 +786,7 @@ getGrants <- function(start, df){
 #' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
 #'
 #' @return A tibble
-#' @noRd
+
 getGrantsMonth <- function(start, df){
   data <- getGrants(start, df)
   
