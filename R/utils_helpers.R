@@ -423,7 +423,6 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' data <- getQueueUtilization(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
 #' data
 #'
-#' @noRd
 getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- filterUtilization(start, end, usercode, projectcode)
   
@@ -689,6 +688,10 @@ getUserInfo <- function(usercode){
 #' 
 #' @return A dataframe containing the etm data resulting from the query
 #' @noRd
+#' 
+#' @examples 
+#' data <- loadETMData()
+#' data
 loadETMData <- function(lans=c(41000L, 39435L)){
   data <- etm %>%
     select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
@@ -709,6 +712,11 @@ loadETMData <- function(lans=c(41000L, 39435L)){
 #'
 #' @return A tibble
 #' @noRd
+#' 
+#' @examples 
+#' grantsdata <- getGrants(start='2019-06-01', loadETMData())
+#' grantsdata
+#' 
 getGrants <- function(start, df){
   
 

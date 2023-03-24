@@ -189,3 +189,121 @@ p
 ggplotly(p)
 
 ```
+
+# iLab data
+
+## Querying the iLab API
+I have proved out the API in Postman. Now generating a library of code chunks in R to interact with the iLab API.
+
+```{r}
+library(httr)
+library(jsonlite)
+## Header
+Auth = paste("Bearer", system("cat ~/.ssh/ilabtoken", intern=TRUE))
+```
+
+
+```{r}
+## Helper function retrieves current service requests and parses json blob
+getServiceRequests <- function(url){
+    resp <- GET(url, add_headers(Authorization=Auth))
+    
+    parsed <- fromJSON(content(resp, "text"), simplifyVector = FALSE)
+}
+```
+
+## Querying service requests
+
+
+```{r}
+## Url
+url <- modify_url("https://api.ilabsolutions.com/v1/cores/5058/service_requests?q=Consulting&states=completed")
+response <- getServiceRequests(url)
+```
+
+
+Some exploring of the JSON response
+```{r}
+# str(response, 2)
+str(response$ilab_response$service_requests[[1]], 1)
+```
+
+Extract the most useful information
+```{r}
+consulting_srs <- purrr::map_df(response$ilab_response$service_requests, ~{
+  tibble(
+    id = .x$id,
+    name = .x$name,
+    state = .x$state,
+    completed_on = .x$completed_on,
+    owner_last_name = .x$owner$last_name,
+    owner_first_name = .x$owner$first_name, 
+    list_charges_url = .x$actions$list_charges$url,
+    assigned_to = .x$assigned_to[[1]]
+    
+  )
+}) %>%
+  mutate(id = as.character(id))
+
+consulting_srs
+```
+## Parse bills
+
+```{r}
+## Url
+
+ilabBills <- purrr::map(setNames(consulting_srs$list_charges_url, consulting_srs$id), getServiceRequests)
+
+```
+
+```{r}
+str(ilabBills$`5818942`$ilab_response$charges, 2)
+```
+
+```{r}
+consulting_bill <- purrr::map(ilabBills, ~ {
+  tibble(
+    quantity = .x$ilab_response$charges[[1]]$quantity,
+    cart_price = .x$ilab_response$charges[[1]]$cart_price,
+    status = .x$ilab_response$charges[[1]]$status,
+    billing_status = .x$ilab_response$charges[[1]]$billingstatus,
+    lan = .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$n1,
+    au = .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$n2,
+    description = .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$description,
+    note = .x$ilab_response$charges[[1]]$note[[1]]
+  )
+})
+
+consulting_bill <- purrr::list_rbind(consulting_bill, names_to='id')
+
+consulting_bill
+```
+
+```{r}
+consulting <- consulting_srs %>%
+  left_join(consulting_bill, by='id')
+consulting
+```
+
+Clean the data to match the ETM format
+
+```{r}
+consulting %>%
+  mutate(TR_DATE=date(completed_on)) %>%
+  mutate(Pay_period=TR_DATE-(as.numeric(TR_DATE)-4)%%14 + 13,
+         YM = floor_date(Pay_period, "month"),
+         EMPLOYEENAME = gsub("(\\w+)\\s(\\w+)", "\\2, \\1", assigned_to),
+         ACTIVITY = lan,
+         DESCRIPTION = description,
+         DST_ACCT_UNIT = au,
+         DST_ACCT_UNIT_NM = NA,
+         HOURS = as.numeric(quantity)
+  ) %>%
+  arrange(TR_DATE, EMPLOYEENAME) %>%
+  group_by(EMPLOYEENAME, Pay_period, YM, ACTIVITY, DESCRIPTION, DST_ACCT_UNIT, DST_ACCT_UNIT_NM) %>%
+  summarize(grants = n_distinct(ACTIVITY),
+            FTE = sum(HOURS)/80,
+            Hours = sum(HOURS),
+            service_type = "Hourly")
+```
+
