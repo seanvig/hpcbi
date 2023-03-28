@@ -4,7 +4,7 @@
 \alias{getProjectUtilization}
 \title{Summarize utilization by project}
 \usage{
-getProjectUtilization(start, end, usercode = NULL)
+getProjectUtilization(start, end, usercode = NULL, projectcode = NULL)
 }
 \arguments{
 \item{start}{Start date}
@@ -24,6 +24,10 @@ Summarizes utilization and cost per project, for a given date
 \examples{
 staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo)
+data
+
+projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
+data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', projectcode=projectcode)
 data
 
 }

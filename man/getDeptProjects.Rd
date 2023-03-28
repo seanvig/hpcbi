@@ -4,11 +4,15 @@
 \alias{getDeptProjects}
 \title{Get summary information describing project codes for a department}
 \usage{
-getDeptProjects(dept)
+getDeptProjects(dept, start = core_date, end = today() - 1)
 }
 \arguments{
 \item{dept}{A character vector of length 1 specifying the department to
 filter on. Must be a value returned by `getDeptList`.}
+
+\item{start}{Start date}
+
+\item{end}{End date}
 }
 \value{
 A tibble
@@ -20,7 +24,7 @@ Returns a data table detailing information relating to all
 \examples{
 dept <- "Global Infectious Disease"
 
-data <- getDeptProjects(dept = dept)
+data <- getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20')
 data
 
 }

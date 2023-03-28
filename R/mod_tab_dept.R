@@ -103,7 +103,7 @@ mod_tab_dept_server <- function(id, date, ...){
     ## Project & LANs associated with Dept ----------------
     
     output$project <- DT::renderDT({
-      getDeptProjects(input$dept)
+      getDeptProjects(dept= input$dept, start = input$dates[1], end = input$dates[2])
     })
     
     ## Top Users by Department ---------------
@@ -112,7 +112,7 @@ mod_tab_dept_server <- function(id, date, ...){
       
     })
     
-    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User")),
                              line.color = "#7CAE00", point.color = "#00BE67",
                              tooltip = c("label", "label2", "Utilization"))
     

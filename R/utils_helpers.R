@@ -371,9 +371,11 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
     collect() %>%
     ungroup() %>%
     arrange(desc(utilization)) %>%
-    mutate(User = forcats::fct_reorder(user_name, utilization),
+    mutate(user_name = forcats::fct_reorder(user_name, utilization),
+           cost = mycurrency(cost)) %>% 
+    rename(User = user_name,
            Utilization = utilization,
-           Cost = mycurrency(cost))
+           Cost = cost)
 }
 
 
@@ -456,9 +458,12 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
     collect() %>%
     ungroup() %>%
     arrange(desc(utilization)) %>%
-    mutate(Queue = forcats::fct_reorder(queue, utilization),
+    mutate(queue = forcats::fct_reorder(queue, utilization),
+           cost = mycurrency(cost)) %>% 
+    rename(Queue = queue,
            Utilization = utilization,
-           Cost = mycurrency(cost))
+           Cost =cost)
+  
 }
 
 #' Summarize utilization by project
@@ -478,7 +483,8 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo)
 #' data
 #' 
-#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC)
+#' projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
+#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', projectcode=projectcode)
 #' data
 #' 
     
@@ -710,19 +716,24 @@ getUserInfo <- function(usercode){
 #'
 #' @param dept A character vector of length 1 specifying the department to
 #'   filter on. Must be a value returned by `getDeptList`.
+#' @param start Start date
+#' @param end End date
 #'
 #' @return A tibble
 #'
 #' @examples
 #' dept <- "Global Infectious Disease"
 #'
-#' data <- getDeptProjects(dept = dept)
+#' data <- getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20')
 #' data
 #' 
 
-getDeptProjects <- function(dept){
+getDeptProjects <- function(dept, start=core_date, end=today()-1){
+  
+  stopifnot(dept %in% getDeptList())
+  
   deptLanInfo <- users %>%
-    filter(department == dept) %>%
+    filter(department %in% dept) %>%
     select(user_email) %>%
     inner_join(
       (lan %>%
@@ -733,8 +744,11 @@ getDeptProjects <- function(dept){
   deptLanInfo %<>% 
     inner_join(project_lan, by="lan_code") %>%
     inner_join(project, by="project_code") %>%
-    mutate(pi = user_email) %>%
-    select(pi, project_code, project_name, lan, accounting_unit, effective_end_date) %>%
+    filter(effective_end_date >= start &
+             effective_start_date < end
+    ) %>% 
+    rename(pi = user_email) %>%
+    select(pi, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
     arrange(user_email, project_name) %>% 
     collect()
   

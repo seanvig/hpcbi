@@ -113,10 +113,18 @@ test_that("getQueueUtilization() returns the correct info", {
                testset)
 })
 
-test_that("getProjectUtilization() returns the correct info", {
-  testset <- readRDS(test_path("fixtures", "projectUtilization.rds"))
+test_that("getProjectUtilization() returns the correct info when filtering on user", {
+  testset <- readRDS(test_path("fixtures", "projectUtilizationUser.rds"))
   expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-20',
                                      usercode=staylo), 
+               testset)
+})
+
+test_that("getProjectUtilization() returns the correct info when filtering on a project list", {
+  testset <- readRDS(test_path("fixtures", "projectUtilizationProj.rds"))
+  projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
+  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-20',
+                                     projectcode=projectcode), 
                testset)
 })
 
@@ -154,5 +162,12 @@ test_that("getUserInfo() returns a table with the correct fields", {
   testset <- readRDS(test_path("fixtures", "userInfo.rds"))
   expect_equal(colnames(getUserInfo(usercode = staylo)),
                colnames(testset))
+})
+
+test_that("getDeptProjects() returns a table with the correct fields", {
+  testset <- readRDS(test_path("fixtures", "deptProjects.rds"))
+  dept <- "Global Infectious Disease"
+  expect_equal(getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20'),
+               testset)
 })
 

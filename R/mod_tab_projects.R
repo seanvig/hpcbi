@@ -152,7 +152,7 @@ mod_tab_projects_server <- function(id, date,...){
       })
       
       
-      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
+      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User", "Cost")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "label3", "Utilization"))
       
