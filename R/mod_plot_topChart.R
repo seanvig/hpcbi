@@ -1,4 +1,4 @@
-#' topChart Output Function
+#' plot_topChart Output Function
 #'
 #' @description Submodule for displaying a lollipop top chart
 #'
@@ -11,7 +11,7 @@
 #' @importFrom shiny NS tagList 
 #' @importFrom plotly plotlyOutput renderPlotly ggplotly
 #' @import ggplot2
-mod_topChart_output <- function(id, label="topChart") {
+mod_plot_topChart_output <- function(id, label="topChart") {
   ns <- NS(id)
   
   plotlyOutput(ns('top'))
@@ -20,7 +20,7 @@ mod_topChart_output <- function(id, label="topChart") {
 #' topChart Server Functions
 #'
 #' @noRd 
-mod_topChart_server <- function(id, df, cols, line.color, point.color, tooltip, ...) {
+mod_plot_topChart_server <- function(id, df, cols, line.color, point.color, tooltip, ...) {
   
   moduleServer(
     id,
@@ -53,7 +53,7 @@ mod_topChart_server <- function(id, df, cols, line.color, point.color, tooltip, 
 }
 
 ## To be copied in the UI
-# mod_topChart_output("topChart_1")
+# mod_plot_topChart_output("topChart_1")
     
 ## To be copied in the server
-# mod_topChart_server("topChart_1")
+# mod_plot_topChart_server("topChart_1")

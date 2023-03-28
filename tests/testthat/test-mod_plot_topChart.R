@@ -1,5 +1,5 @@
 testServer(
-  mod_topChart_server,
+  mod_plot_topChart_server,
   # Add here your module params
   args = list(df = reactive({readRDS(test_path("fixtures", "userUtilization.rds"))}),
               cols=reactive({c("User", "Utilization", "user_email", "user_name", "Cost")}),
@@ -24,7 +24,7 @@ testServer(
 
 ## Test that null df returns an error
 testServer(
-  mod_topChart_server,
+  mod_plot_topChart_server,
   # Add here your module params
   args = list(df = reactive({NULL}),
               cols=reactive({NULL}),
@@ -39,10 +39,10 @@ testServer(
  
 
 test_that("module ui works", {
-  ui <- mod_topChart_output(id = "test")
+  ui <- mod_plot_topChart_output(id = "test")
   golem::expect_shinytaglist(ui)
   # Check that formals have not been removed
-  fmls <- formals(mod_topChart_output)
+  fmls <- formals(mod_plot_topChart_output)
   for (i in c("id")){
     expect_true(i %in% names(fmls))
   }

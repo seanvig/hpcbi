@@ -1,4 +1,4 @@
-#' utilization UI Function
+#' tab_utilization UI Function
 #'
 #' @description Module function that contains logic and layout for the 
 #' utilization tab
@@ -14,7 +14,7 @@
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
 
-mod_utilization_ui <- function(id, label = "Utilization", date){
+mod_tab_utilization_ui <- function(id, label = "Utilization", date){
   # Namespace function
   ns <- NS(id)
   
@@ -22,71 +22,60 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
     
     ## Total utilization --------
     fluidRow(
-      column(width=3,
-             fluidRow(
-               box(title = "Utilization Chart Options",
-                   solidHeader = TRUE, collapsible = TRUE,
-                   background = 'blue', width = NULL,
-                   dateRangeInput(ns("utildates"), "Utilization date range:",
-                                  min = date,
-                                  start = core_date,
-                                  end = today(),
-                                  format = "yyyy-mm-dd"),
-                   selectInput(ns("group"), "Group",
-                               choices = c("tier", "queue"),
-                               selected = "tier"),
-                   
-                   checkboxInput(ns("milestones"), 
-                                 label = "Show Milestones", 
-                                 value = FALSE)
-               )
-             ),
-             
-             fluidRow(
-               box(title = "Active User Chart Options",
-                   solidHeader = TRUE, collapsible=TRUE,
-                   collapsed = TRUE,
-                   background = 'green', width = NULL,
-                   dateRangeInput(ns('activeuserdates'), "Active user date range:",
-                                  min = date,
-                                  start = service_date,
-                                  end=today(),
-                                  format = "yyyy-mm-dd"),
-                   numericInput(ns("threshold"), "Units Threshold",
-                                value=1000000,
-                                step=500000
-                               )
-               )
-             ),
-             
-             fluidRow(
-               
-               box(title = 'Top Chart Controls',
-                   solidHeader = TRUE, collapsible = TRUE,
-                   collapsed = TRUE,
-                   width = NULL,
-                   background = 'purple',
-                   dateRangeInput(ns("dates"), "Top chart date range:",
-                                  min = date,
-                                  start = today() - months(1),
-                                  format = "yyyy-mm-dd")
-               )
-             )
-             
-             
-      ),
-      column(width=9,
-             tabBox(
-               tabPanel(title = 'Total utilization', withSpinner(mod_utilChart_output(ns("util"))),
-                        status = 'primary',
-                        solidHeader = TRUE),
-               tabPanel(title = 'Active Users', withSpinner(mod_activeChart_ui(ns('activeuser'))),
-                        solidHeader = TRUE,
-                        background = 'green'),
-               width = NULL
-               
-             )
-             
+      tabBox(
+        tabPanel(title = 'Total utilization',
+                 fluidRow(
+                   column(width = 3,
+                          box(title = "Utilization Chart Options",
+                              solidHeader = TRUE, collapsible = FALSE,
+                              background = 'blue', width = NULL,
+                              dateRangeInput(ns("dates"), "Utilization date range:",
+                                             min = date,
+                                             start = core_date,
+                                             end = today(),
+                                             format = "yyyy-mm-dd"),
+                              selectInput(ns("group"), "Group",
+                                          choices = c(Tier = "tier", Queue="queue", User = "user_name"),
+                                          selected = "tier"),
+                              
+                              checkboxInput(ns("milestones"), 
+                                            label = "Show Milestones", 
+                                            value = FALSE)
+                          )
+                   ),
+                   column(width = 9,
+                          withSpinner(mod_plot_utilChart_output(ns("util"))),
+                   ),
+                 ),
+                 status = 'primary',
+                 solidHeader = TRUE),
+        
+        tabPanel(title = 'Active Users', 
+                 fluidRow(
+                   column(width = 3,
+                          box(title = "Active User Chart Options",
+                              solidHeader = TRUE, collapsible=FALSE,
+                              collapsed = FALSE,
+                              background = 'green', width = NULL,
+                              dateRangeInput(ns('activeuserdates'), "Active user date range:",
+                                             min = date,
+                                             start = service_date,
+                                             end=today(),
+                                             format = "yyyy-mm-dd"),
+                              numericInput(ns("threshold"), "Units Threshold",
+                                           value=1000000,
+                                           step=500000
+                              )
+                          )
+                   ),
+                   column(width = 9,
+                          withSpinner(mod_plot_activeChart_ui(ns('activeuser'))),
+                   )
+                 ),
+                 solidHeader = TRUE,
+                 status = 'success'),
+        width = NULL
+        
       )
     ),
     
@@ -116,15 +105,15 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
     fluidRow(
       box(title = "Top Users",
           background = "green",
-          mod_topChart_output(ns('users')),
+          mod_plot_topChart_output(ns('users')),
           width = 4),
       box(title = "Top Projects",
           background = "light-blue",
-          mod_topChart_output(ns('projects')),
+          mod_plot_topChart_output(ns('projects')),
           width = 4),
       box(title = "Top Departments",
           background = "purple",
-          mod_topChart_output(ns('depts')),
+          mod_plot_topChart_output(ns('depts')),
           width = 4)
     )
   )
@@ -133,7 +122,7 @@ mod_utilization_ui <- function(id, label = "Utilization", date){
 #' utilization Server Functions
 #'
 #' @noRd 
-mod_utilization_server <- function(id, date,...) {
+mod_tab_utilization_server <- function(id, date,...) {
   moduleServer(
     id,
     
@@ -141,16 +130,16 @@ mod_utilization_server <- function(id, date,...) {
       
       ## Total utilization ---------------
       utilization <- reactive({
-        getUtilization(start = input$utildates[1], end=input$utildates[2], groups = input$group)
+        getUtilization(start = input$dates[1], end=input$dates[2], groups = input$group)
       })
       
       markers <- reactive({
         milestones %>%
-        filter(date>=input$utildates[1] & date<=input$utildates[2])
+        filter(date>=input$dates[1] & date<=input$dates[2])
       })
       
       ### plot overall utilization
-      mod_utilChart_server('util', df = utilization, group = reactive(input$group), markers=markers, showMilestones = reactive(input$milestones))
+      mod_plot_utilChart_server('util', df = utilization, group = reactive(input$group), markers=markers, showMilestones = reactive(input$milestones))
       
       
       ## Active users -------------------
@@ -159,7 +148,7 @@ mod_utilization_server <- function(id, date,...) {
       })
       
       ### plot active and power users
-      mod_activeChart_server('activeuser', df=activeusers, group=reactive('usertype'))
+      mod_plot_activeChart_server('activeuser', df=activeusers, group=reactive('usertype'))
       
       ## Top Users ---------------
       ### Query to pull top users
@@ -174,7 +163,7 @@ mod_utilization_server <- function(id, date,...) {
       })
       
       ### plot top users
-      mod_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name")),
+      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "Utilization"))
       
@@ -190,7 +179,7 @@ mod_utilization_server <- function(id, date,...) {
       })
       
       ### plot top projects
-      mod_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project")),
+      mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
                      tooltip = c("label", "Utilization"))
       
@@ -208,7 +197,7 @@ mod_utilization_server <- function(id, date,...) {
       })
       
       ### plot top departments
-      mod_topChart_server('depts', df=deptUtil, cols=reactive(c("Department", "Utilization", "Department")),
+      mod_plot_topChart_server('depts', df=deptUtil, cols=reactive(c("Department", "Utilization", "Department")),
                      line.color = "#FF61CC", point.color = "#C77CFF", 
                      tooltip = c("label", "Utilization"))
       
@@ -218,7 +207,7 @@ mod_utilization_server <- function(id, date,...) {
 }
     
 ## To be copied in the UI
-# mod_utilization_ui("utilization_1")
+# mod_tab_utilization_ui("utilization_1")
     
 ## To be copied in the server
-# mod_utilization_server("utilization_1")
+# mod_tab_utilization_server("utilization_1")

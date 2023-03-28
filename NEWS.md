@@ -1,3 +1,21 @@
+# hpcbi 1.3.0
+* Added department tab, showing utilization and project/lan info associated with each department
+* Utilization tab is cleaner, with controls for each chart moved inside the tabPanels
+* Top charts and utilization plots now use the same date range control across all tabs
+* Man pages created for all internal functions
+* Old vignette rmd dropped
+
+# hpcbi 1.2.1
+* Bug fix for getUtilization to enable full date range to be shown.
+
+# hpcbi 1.2.0
+* Added user tab, showing user utilization and project/lan info assigned to each user
+* Can calculate user charges for any time interval
+* Implement new naming convention for modules and module functions
+* Milestones have pretty labels and adopt the same time scale as the data
+* Note, utilization charts are currently not compatible with plotly
+* migrate to paidq, logging email and project
+
 # hpcbi 1.1.0
 * Added plots showing active users over time 
 * Added tab tracking RSC grant support via etm
