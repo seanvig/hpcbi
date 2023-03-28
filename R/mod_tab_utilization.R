@@ -22,71 +22,60 @@ mod_tab_utilization_ui <- function(id, label = "Utilization", date){
     
     ## Total utilization --------
     fluidRow(
-      column(width=3,
-             fluidRow(
-               box(title = "Utilization Chart Options",
-                   solidHeader = TRUE, collapsible = TRUE,
-                   background = 'blue', width = NULL,
-                   dateRangeInput(ns("utildates"), "Utilization date range:",
-                                  min = date,
-                                  start = core_date,
-                                  end = today(),
-                                  format = "yyyy-mm-dd"),
-                   selectInput(ns("group"), "Group",
-                               choices = c(Tier = "tier", Queue="queue"),
-                               selected = "tier"),
-                   
-                   checkboxInput(ns("milestones"), 
-                                 label = "Show Milestones", 
-                                 value = FALSE)
-               )
-             ),
-             
-             fluidRow(
-               box(title = "Active User Chart Options",
-                   solidHeader = TRUE, collapsible=TRUE,
-                   collapsed = TRUE,
-                   background = 'green', width = NULL,
-                   dateRangeInput(ns('activeuserdates'), "Active user date range:",
-                                  min = date,
-                                  start = service_date,
-                                  end=today(),
-                                  format = "yyyy-mm-dd"),
-                   numericInput(ns("threshold"), "Units Threshold",
-                                value=1000000,
-                                step=500000
-                               )
-               )
-             ),
-             
-             fluidRow(
-               
-               box(title = 'Top Chart Controls',
-                   solidHeader = TRUE, collapsible = TRUE,
-                   collapsed = TRUE,
-                   width = NULL,
-                   background = 'purple',
-                   dateRangeInput(ns("dates"), "Top chart date range:",
-                                  min = date,
-                                  start = today() - months(1),
-                                  format = "yyyy-mm-dd")
-               )
-             )
-             
-             
-      ),
-      column(width=9,
-             tabBox(
-               tabPanel(title = 'Total utilization', withSpinner(mod_plot_utilChart_output(ns("util"))),
-                        status = 'primary',
-                        solidHeader = TRUE),
-               tabPanel(title = 'Active Users', withSpinner(mod_plot_activeChart_ui(ns('activeuser'))),
-                        solidHeader = TRUE,
-                        background = 'green'),
-               width = NULL
-               
-             )
-             
+      tabBox(
+        tabPanel(title = 'Total utilization',
+                 fluidRow(
+                   column(width = 3,
+                          box(title = "Utilization Chart Options",
+                              solidHeader = TRUE, collapsible = FALSE,
+                              background = 'blue', width = NULL,
+                              dateRangeInput(ns("dates"), "Utilization date range:",
+                                             min = date,
+                                             start = core_date,
+                                             end = today(),
+                                             format = "yyyy-mm-dd"),
+                              selectInput(ns("group"), "Group",
+                                          choices = c(Tier = "tier", Queue="queue", User = "user_name"),
+                                          selected = "tier"),
+                              
+                              checkboxInput(ns("milestones"), 
+                                            label = "Show Milestones", 
+                                            value = FALSE)
+                          )
+                   ),
+                   column(width = 9,
+                          withSpinner(mod_plot_utilChart_output(ns("util"))),
+                   ),
+                 ),
+                 status = 'primary',
+                 solidHeader = TRUE),
+        
+        tabPanel(title = 'Active Users', 
+                 fluidRow(
+                   column(width = 3,
+                          box(title = "Active User Chart Options",
+                              solidHeader = TRUE, collapsible=FALSE,
+                              collapsed = FALSE,
+                              background = 'green', width = NULL,
+                              dateRangeInput(ns('activeuserdates'), "Active user date range:",
+                                             min = date,
+                                             start = service_date,
+                                             end=today(),
+                                             format = "yyyy-mm-dd"),
+                              numericInput(ns("threshold"), "Units Threshold",
+                                           value=1000000,
+                                           step=500000
+                              )
+                          )
+                   ),
+                   column(width = 9,
+                          withSpinner(mod_plot_activeChart_ui(ns('activeuser'))),
+                   )
+                 ),
+                 solidHeader = TRUE,
+                 status = 'success'),
+        width = NULL
+        
       )
     ),
     
@@ -141,12 +130,12 @@ mod_tab_utilization_server <- function(id, date,...) {
       
       ## Total utilization ---------------
       utilization <- reactive({
-        getUtilization(start = input$utildates[1], end=input$utildates[2], groups = input$group)
+        getUtilization(start = input$dates[1], end=input$dates[2], groups = input$group)
       })
       
       markers <- reactive({
         milestones %>%
-        filter(date>=input$utildates[1] & date<=input$utildates[2])
+        filter(date>=input$dates[1] & date<=input$dates[2])
       })
       
       ### plot overall utilization
