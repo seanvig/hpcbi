@@ -1,3 +1,10 @@
+# hpcbi 1.3.0
+* Added department tab, showing utilization and project/lan info associated with each department
+* Utilization tab is cleaner, with controls for each chart moved inside the tabPanels
+* Top charts and utilization plots now use the same date range control across all tabs
+* Man pages created for all internal functions
+* Old vignette rmd dropped
+
 # hpcbi 1.2.1
 * Bug fix for getUtilization to enable full date range to be shown.
 
