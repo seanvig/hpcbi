@@ -110,7 +110,7 @@ mod_tab_projects_server <- function(id, date,...){
       ## Total utilization ---------------
       ### Total utilization query
       utilization <- reactive({
-        getUtilization(start = date, projectcode = input$project, groups = input$group)
+        getUtilization(start = input$dates[1], end = input$dates[2], projectcode = input$project, groups = input$group)
       })
       
       mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
@@ -152,7 +152,7 @@ mod_tab_projects_server <- function(id, date,...){
       })
       
       
-      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
+      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User", "Cost")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "label3", "Utilization"))
       

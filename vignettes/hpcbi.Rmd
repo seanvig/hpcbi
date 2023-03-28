@@ -10,7 +10,8 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  fig.width = 6
 )
 ```
 
@@ -125,6 +126,53 @@ ggplot(activeusers)+
 
 ```
 
+
+
+
+# Department
+
+```{r}
+investigators <- lan %>%
+  mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>%
+  select(pi) %>%
+  distinct() %>%
+  left_join(users, by=c("pi"="user_email")) %>%
+  collect()
+```
+
+## Departments
+```{r}
+department <- getDeptList()
+```
+
+
+## Get projects by department
+```{r}
+dept <- "Global Infectious Disease"
+
+deptLanInfo <- getDeptProjects(dept = dept)
+deptLanInfo
+```
+
+
+## Get utilization for a department
+
+```{r}
+
+codes <- deptLanInfo %>% select(project_code) %>% pull()
+
+data <- getUtilization(start=core_date, end=today(), projectcode = codes, groups=c('project_name'))
+data
+```
+
+```{r}
+p<- ggplot(data) +
+  geom_bar(aes(x=rundate, y=Utilization, fill=project_name), stat='identity') +
+  scale_x_date(date_labels = "%b %Y")
+
+ggplotly(p)
+
+```
 
 
 # ETM data

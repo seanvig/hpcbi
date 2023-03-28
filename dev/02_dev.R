@@ -48,7 +48,7 @@ golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "activeChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "etm", with_test = TRUE)
 golem::add_module(name = "tab_user", with_test = TRUE)
-
+golem::add_module(name = "tab_dept", with_test = TRUE)
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
@@ -74,6 +74,9 @@ golem::add_fct("netezza", with_test = TRUE)
 # code_coverage <- covr::package_coverage()
 
 # Documentation
+
+## Man Pages ----
+devtools::document()
 
 ## Vignette ----
 usethis::use_vignette("hpcbi")

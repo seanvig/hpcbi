@@ -101,7 +101,7 @@ mod_tab_user_server <- function(id, date, ...){
     ## Total utilization ---------------
     ### Total utilization query
     utilization <- reactive({
-      getUtilization(start = date, usercode = input$user, groups = input$group)
+      getUtilization(start = input$dates[1], end=input$dates[2], usercode = input$user, groups = input$group)
     })
     
     mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
