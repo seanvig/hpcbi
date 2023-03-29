@@ -19,7 +19,7 @@
 
 mod_plot_utilChart_output <- function(id, label="utilChart") {
   ns <- NS(id)
-  plotOutput(ns("utilization"))
+  plotlyOutput(ns("utilization"))
 }
 
 #' utilChart Server Functions
@@ -38,21 +38,27 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
         data <- df()
       })
       
-      output$utilization <- renderPlot({
+      output$utilization <- renderPlotly({
         
         p<- ggplot(data()) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]]), stat='identity') +
+          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]],
+                       text = paste0("Date: ", rundate, "<br>",
+                                     "Utilization: ", Utilization, "<br>",
+                                     .data[[group()]])), 
+                   stat='identity') +
           scale_x_date(date_labels = "%b %Y")
         
         if(showMilestones()){
           
           p <- p + 
-            geom_vline(data=markers(), aes(xintercept=as.numeric(date)), linetype="dotted") +
-            ggrepel::geom_label_repel(data=markers(), aes(x=date, y= Inf, label=event), force=10)
+            geom_vline(data=markers(), aes(xintercept=as.numeric(date), 
+                                           text = paste0("Date: ", date, "<br>",
+                                                         "Event: ", event)), 
+                       linetype="dotted") 
           
         } 
         
-        p
+        ggplotly(p, tooltip = "text")
       })
       
     }

@@ -73,7 +73,7 @@ mod_tab_user_ui <- function(id, label="User", date){
           background = "light-blue",
           dateRangeInput(ns("dates"), "Date range:",
                          min = date,
-                         start = today() - months(1),
+                         start = core_date,
                          format = "yyyy-mm-dd"), width=3),
       
       box(title = "Top Projects",

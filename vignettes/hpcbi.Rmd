@@ -32,17 +32,31 @@ anno <- milestones %>%
 ```
 
 ```{r}
+range <- range(data$Utilization)
+
 p<- ggplot(data) +
-  geom_bar(aes(x=rundate, y=Utilization, fill=tier), stat='identity') +
+  geom_bar(aes(x=rundate, y=Utilization, fill=tier, 
+               text=paste0("Date: ", rundate, "<br>",
+                           "Utilization: ", Utilization, "<br>",
+                           "Tier: ", tier)), 
+           stat='identity') +
   scale_x_date(date_labels = "%b %Y")
 
-p <- p + 
-  geom_vline(data=anno, aes(xintercept=as.numeric(date)), linetype="dotted") +
-  ggrepel::geom_label_repel(data=anno, aes(x=date, y= Inf, label=event), force=10)
+## geom_label_repel is not supported by plotly
+# pl <- p + 
+#   geom_vline(data=anno, aes(xintercept=as.numeric(date)), linetype="dotted") +
+#   ggrepel::geom_label_repel(data=anno, aes(x=date, y= Inf, label=event), force=10)
 
-p
-ggplotly(p)
+pl2 <- p +
+  geom_vline(data=anno, aes(xintercept=as.numeric(date), 
+                            text=paste0("Date: ", date, "<br>",
+                                        "Event: ", event)), 
+             linetype="dotted")
 
+
+
+pl2
+ggplotly(pl2, tooltip = "text")
 ```
 
 
