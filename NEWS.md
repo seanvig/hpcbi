@@ -1,3 +1,8 @@
+# hpcbi 1.3.1
+* Utilization plots now compatible with plotly again
+* Milestone labels now shown as plotly tooltips
+* User tab date range now defaults to core start date through present
+
 # hpcbi 1.3.0
 * Added department tab, showing utilization and project/lan info associated with each department
 * Utilization tab is cleaner, with controls for each chart moved inside the tabPanels
