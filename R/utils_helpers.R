@@ -189,7 +189,7 @@ getDeptList <- function(){
 #' @param start The start date, usually the date Cybertron went in service, or
 #'   the date when the core was formed
 #' @param end End date
-#' @param projectcode A character vector of length 1 specifying the project code
+#' @param projectcode A character vector specifying one or more project codes
 #'   to filter on
 #' @param usercode A character vector of length 1 specifying the user code
 #'   to filter on
@@ -280,7 +280,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
 #' @param end End date
 #' @param usercode A character vector of length 1 specifying the user code to
 #'   filter on.
-#' @param projectcode A character vector of length 1 specifying the project code
+#' @param projectcode A character vector specifying the project codes
 #'   to filter on
 #'
 #' @return A tibble or NULL
@@ -343,7 +343,7 @@ filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' @param end End date
 #' @param usernames A character vector specifying one or more usernames to
 #'   filter on.
-#' @param projectcode A character vector of length 1 specifying the project code
+#' @param projectcode A character vector specifying one or more project codes
 #'   to filter on
 #'
 #' @return A tibble or NULL
@@ -430,7 +430,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' @param end End date
 #' @param usercode A character vector of length 1 the user code to
 #'   filter on.
-#' @param projectcode A character vector of length 1 specifying the project code
+#' @param projectcode A character vector specifying the project codes
 #'   to filter on
 #'
 #' @return A tibble or NULL
@@ -475,7 +475,9 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' @param end End date
 #' @param usercode A character vector of length 1 specifying the user code
 #'   to filter on
-#'
+#' @param projectcode A character vector specifying the project codes
+#'   to filter on
+#'   
 #' @return A tibble or NULL
 #'
 #' @examples
@@ -630,7 +632,7 @@ getProjectInfo <- function(projectcode){
 #'   associated with that project. Designed for use in the users tab to show
 #'   project-LAN associations that are available to the user.
 #'
-#' @param projectcode A character vector of length 1 specifying the user code
+#' @param usercode A character vector of length 1 specifying the user code
 #'   to filter on.
 #'
 #' @return A tibble
@@ -714,8 +716,8 @@ getUserInfo <- function(usercode){
 #' @description Returns a data table detailing information relating to all
 #'   project codes where the PI is affiliated with a specified department.
 #'
-#' @param dept A character vector of length 1 specifying the department to
-#'   filter on. Must be a value returned by `getDeptList`.
+#' @param dept A character vector specifying the departments to
+#'   filter on. Must be a value(s) returned by `getDeptList`.
 #' @param start Start date
 #' @param end End date
 #'
@@ -785,10 +787,8 @@ loadETMData <- function(lans=c(41000L, 39435L)){
 #' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
 #'
 #' @return A tibble
-
+#' 
 getGrants <- function(start, df){
-  
-
   data <- df %<>%
     mutate(TR_DATE=date(TR_DATE)) %>% # convert string to date/time and extract the date
     mutate(Pay_period=TR_DATE-(as.numeric(TR_DATE)-4)%%14 + 13,

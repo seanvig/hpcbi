@@ -7,8 +7,8 @@
 getDeptProjects(dept, start = core_date, end = today() - 1)
 }
 \arguments{
-\item{dept}{A character vector of length 1 specifying the department to
-filter on. Must be a value returned by `getDeptList`.}
+\item{dept}{A character vector specifying the departments to
+filter on. Must be a value(s) returned by `getDeptList`.}
 
 \item{start}{Start date}
 

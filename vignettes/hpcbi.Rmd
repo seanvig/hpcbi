@@ -16,6 +16,7 @@ knitr::opts_chunk$set(
 ```
 
 ```{r setup}
+options(bitmapType = 'cairo')
 devtools::load_all("~/RP/hpcbi")
 ```
 

@@ -61,7 +61,7 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
       box(title = "LAN Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
-          background = 'blue',
+          status = "primary",
           DT::DTOutput(ns("lan")),
           width = 12)
     ),
@@ -70,18 +70,18 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
       box(title = "User Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
-          background = 'green',
+          status = "success",
           DT::DTOutput(ns("user")),
           width = 12)
     ),
     
     fluidRow(
       box(title = "Date selection", 
-          solidHEader = TRUE, collapsible = TRUE,
+          solidHeader = TRUE, collapsible = TRUE,
           background = "light-blue",
           dateRangeInput(ns("dates"), "Date range:",
                          min = date,
-                         start = today() - months(1),
+                         start = core_date,
                          format = "yyyy-mm-dd"), width=3),
       
       box(title = "Top Users",
@@ -94,7 +94,6 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
           mod_plot_topChart_output(ns('queues')),
           width = 4)
     )
-    
   )
 }
     
@@ -169,7 +168,6 @@ mod_tab_projects_server <- function(id, date,...){
                      tooltip = c("label", "Utilization"))
     }
   )
-  
 }
     
 ## To be copied in the UI

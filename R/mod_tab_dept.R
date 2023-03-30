@@ -28,7 +28,7 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
                ),
                
                box(title = "Date selection", 
-                   solidHEader = TRUE, collapsible = TRUE,
+                   solidHeader = TRUE, collapsible = TRUE,
                    background = "light-blue",
                    dateRangeInput(ns("dates"), "Date range:",
                                   min = date,
@@ -53,7 +53,7 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
       box(title = "Project Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
-          background = 'blue',
+          status = 'primary',
           DT::DTOutput(ns("project")),
           width = 12)
     ),

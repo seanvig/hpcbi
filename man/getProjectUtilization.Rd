@@ -13,6 +13,9 @@ getProjectUtilization(start, end, usercode = NULL, projectcode = NULL)
 
 \item{usercode}{A character vector of length 1 specifying the user code
 to filter on}
+
+\item{projectcode}{A character vector specifying the project codes
+to filter on}
 }
 \value{
 A tibble or NULL

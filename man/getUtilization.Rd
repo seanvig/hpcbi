@@ -19,7 +19,7 @@ the date when the core was formed}
 
 \item{end}{End date}
 
-\item{projectcode}{A character vector of length 1 specifying the project code
+\item{projectcode}{A character vector specifying one or more project codes
 to filter on}
 
 \item{usercode}{A character vector of length 1 specifying the user code

@@ -62,14 +62,14 @@ mod_tab_user_ui <- function(id, label="User", date){
       box(title = "Project Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
-          background = 'blue',
+          status = 'primary',
           DT::DTOutput(ns("project")),
           width = 12)
     ),
     
     fluidRow(
       box(title = "Date selection", 
-          solidHEader = TRUE, collapsible = TRUE,
+          solidHeader = TRUE, collapsible = TRUE,
           background = "light-blue",
           dateRangeInput(ns("dates"), "Date range:",
                          min = date,

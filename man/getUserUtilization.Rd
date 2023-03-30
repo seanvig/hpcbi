@@ -11,7 +11,7 @@ getUserUtilization(start, end, usercode = NULL, projectcode = NULL)
 
 \item{end}{End date}
 
-\item{projectcode}{A character vector of length 1 specifying the project code
+\item{projectcode}{A character vector specifying one or more project codes
 to filter on}
 
 \item{usernames}{A character vector specifying one or more usernames to
