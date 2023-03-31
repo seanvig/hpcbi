@@ -39,8 +39,12 @@ mod_tab_utilization_ui <- function(id, label = "Utilization", date){
                                           selected = "tier"),
                               
                               checkboxInput(ns("milestones"), 
-                                            label = "Show Milestones", 
-                                            value = FALSE)
+                                            label = paste('Show Milestones'), 
+                                            value = FALSE),
+                              p(class = "text-muted",
+                                "Tip: Hover over barchart to reveal labels. For milestone markers, hover over the top or bottom.",
+                                style = "color:white"
+                              )
                           )
                    ),
                    column(width = 9,
