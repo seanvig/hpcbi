@@ -551,19 +551,25 @@ getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getDeptUtilization(start='2022-06-20', end='2022-07-20')
+#' data <- getDeptUtilization(start='2022-06-20', end='2022-07-20')
+#' data
 #' 
     
 getDeptUtilization <- function(start, end){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    left_join(users, by=c("user_name"="username")) %>%
+    left_join(project_lan, by = "project_code") %>%
+    left_join(
+      (lan %>% mutate(pi = coalesce(owner_email, pi_email_or_group_id))), 
+      by = "lan_code"
+    ) %>% 
+    left_join(users, by=c("pi"="user_email")) %>%
     select(department, units, end_datetm, user_name) %>%
     group_by(department) %>%
     summarize(utilization = sum(units, na.rm=TRUE)) %>%
     collect() %>%
-    mutate(department = replace(department, department =="", "Unknown")) %>%
+    mutate(department = replace(department, (department =="" | is.na(department)), "Unknown")) %>%
     ungroup() %>%
     arrange(desc(utilization)) %>%
     mutate(Department = forcats::fct_reorder(department, utilization),

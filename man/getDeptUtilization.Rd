@@ -19,6 +19,7 @@ Summarizes utilization and cost per department, for a given date
   range. Used to produce a top chart by department
 }
 \examples{
-getDeptUtilization(start='2022-06-20', end='2022-07-20')
+data <- getDeptUtilization(start='2022-06-20', end='2022-07-20')
+data
 
 }
