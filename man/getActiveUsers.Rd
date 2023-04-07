@@ -23,6 +23,7 @@ Produces a table of the number of active users for a given date
   specified threshold.
 }
 \examples{
-getActiveUsers(start="2022-06-20", end="2022-07-20")
+data <- getActiveUsers(start="2022-06-20", end="2022-07-20")
+data
 
 }
