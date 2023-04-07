@@ -235,7 +235,19 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
     left_join((project %>%
                   select(project_code, project_name)), 
                by="project_code")
-    
+  
+  data %<>%
+    left_join((project_lan %>% 
+                 select(project_code, lan_code)), 
+              by = "project_code") %>%
+    left_join((lan %>% 
+                 mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>% 
+                 select(lan_code, pi)), 
+              by = "lan_code") %>% 
+    left_join((users %>% 
+                 select(user_email, department)), 
+              by=c("pi"="user_email"))
+  
   if(!is.null(projectcode)){
     data %<>%
       filter(project_code %in% projectcode)

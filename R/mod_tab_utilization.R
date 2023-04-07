@@ -35,7 +35,11 @@ mod_tab_utilization_ui <- function(id, label = "Utilization", date){
                                              end = today(),
                                              format = "yyyy-mm-dd"),
                               selectInput(ns("group"), "Group",
-                                          choices = c(Tier = "tier", Queue="queue", User = "user_name"),
+                                          choices = c(Tier = "tier", 
+                                                      Queue="queue", 
+                                                      User = "user_name",
+                                                      Project = "project_name",
+                                                      Department = "department"),
                                           selected = "tier"),
                               
                               checkboxInput(ns("milestones"), 
