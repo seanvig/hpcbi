@@ -32,5 +32,6 @@ A finer grained version of `getUtilization`. This calculates
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 
-filterUtilization(start=2022-06-20, end=2022-07-19, usercode=staylo, projectcode=RSC)
+data <- filterUtilization(start='2022-06-20', end='2022-07-19', usercode=staylo, projectcode=RSC)
+data
 }

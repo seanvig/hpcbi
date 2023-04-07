@@ -289,7 +289,8 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' filterUtilization(start=2022-06-20, end=2022-07-19, usercode=staylo, projectcode=RSC)
+#' data <- filterUtilization(start='2022-06-20', end='2022-07-19', usercode=staylo, projectcode=RSC)
+#' data
 
 filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
@@ -315,8 +316,14 @@ filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
         ), 
         by=c("user_name"="username"))
   } else {
+    username <- users %>% 
+      filter(user_code %in% usercode) %>% 
+      select(username) %>% 
+      pull() %>% 
+      unique ()
     
     data %<>%
+      filter(user_name %in% username) %>% 
       left_join(
         (users %>%
            select(username, user_email, user_code) %>%
@@ -393,7 +400,8 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' getActiveUsers(start="2022-06-20", end="2022-07-20")
+#' data <- getActiveUsers(start="2022-06-20", end="2022-07-20")
+#' data
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
@@ -414,7 +422,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
       ) %>%
     
     group_by(rundate, usertype) %>%
-    summarize(count=count(usertype)) %>%
+    summarize(count=n()) %>%
     arrange(desc(rundate)) %>%
     collect() %>%
     mutate(rundate = as.Date(rundate))
@@ -572,7 +580,8 @@ getDeptUtilization <- function(start, end){
     mutate(department = replace(department, (department =="" | is.na(department)), "Unknown")) %>%
     ungroup() %>%
     arrange(desc(utilization)) %>%
-    mutate(Department = forcats::fct_reorder(department, utilization),
+    mutate(department = forcats::fct_reorder(department, utilization)) %>% 
+    rename(Department = department,
            Utilization = utilization) 
   
 }
@@ -757,8 +766,8 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
     ) %>% 
     rename(pi = user_email) %>%
     select(pi, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
-    arrange(user_email, project_name) %>% 
-    collect()
+    collect() %>% 
+    arrange(pi, project_name) 
   
   return(deptLanInfo)
 }
