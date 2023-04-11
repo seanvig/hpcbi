@@ -1,3 +1,8 @@
+# hpcbi 1.4.0
+* Filter utilization uses start_datetm instead of end_datetm and other backend query optimizations. Utilization top charts now are better reflective of true utilization landscape.
+* Fix syntax bugs introduced by upgrade of dplyr
+* Support grouping utilization by department
+
 # hpcbi 1.3.1
 * Utilization plots now compatible with plotly again
 * Milestone labels now shown as plotly tooltips
