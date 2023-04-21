@@ -209,12 +209,12 @@ getDeptList <- function(){
 #' data
 
 
-getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups, threshold = 1000000){
+getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups=NULL, threshold = 1000000){
   data <- hpclog %>%
-    filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     mutate(
-      rundate = date_trunc('month', start_datetm),
+      rundate = date_trunc('month', end_datetm),
       tier = case_when(
         queue == 'freeq' ~ 'Tier 1',
         queue == 'paidq' ~ 'Tier 2',
@@ -224,7 +224,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
       )
     ) %>%
     
-    select(event_jobid, queue, ncpus, duration_min, 
+    select(event_jobid, queue, ncpus, duration_min, start_datetm, end_datetm,
            units, rundate, tier, project_code, user_name)
   
   if(countRecords(data)==0){
@@ -306,8 +306,8 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
 
 filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
-    filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     select(queue, units, user_name, project_code)
   
   
@@ -417,10 +417,10 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
-    filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     mutate(
-      rundate = date_trunc('month', start_datetm),
+      rundate = date_trunc('month', end_datetm),
     ) %>%
     group_by(user_name, rundate) %>%
     summarise(utilization = sum(units, na.rm=TRUE)) %>%
@@ -512,8 +512,8 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
     
 getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
-    filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     left_join(project, by="project_code")
   
   if(countRecords(data)==0){
@@ -542,7 +542,7 @@ getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   
   
   data %<>%
-    select(project_name, units, start_datetm) %>%
+    select(project_name, units, end_datetm) %>%
     group_by(project_name) %>%
     summarize(utilization = sum(units, na.rm=TRUE),
               cost = sum(units, na.rm=TRUE) * 0.0002) %>%
@@ -577,15 +577,15 @@ getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
     
 getDeptUtilization <- function(start, end){
   data <- hpclog %>%
-    filter(start_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             start_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     left_join(project_lan, by = "project_code") %>%
     left_join(
       (lan %>% mutate(pi = coalesce(owner_email, pi_email_or_group_id))), 
       by = "lan_code"
     ) %>% 
     left_join(users, by=c("pi"="user_email")) %>%
-    select(department, units, start_datetm, user_name) %>%
+    select(department, units, end_datetm, user_name) %>%
     group_by(department) %>%
     summarize(utilization = sum(units, na.rm=TRUE)) %>%
     collect() %>%
