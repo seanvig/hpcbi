@@ -269,9 +269,13 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
     return(NULL)
   }
   
+  if(is.null(groups) | !groups%in%colnames(data)) {
+    data %<>% group_by(rundate)
+  } else {
+    data %<>% group_by(rundate, .data[[groups]])
+  }
   
   data %<>%
-    group_by(rundate, .data[[groups]]) %>%
     summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
               Utilization = sum(units, na.rm = TRUE)) %>%
     collect() %>%

@@ -40,11 +40,17 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
       
       output$utilization <- renderPlotly({
         
+        if(is.null(group()) | !group() %in% colnames(data())){
+          fill=NULL
+        } else {
+          fill=data()[[group()]]
+        }
+        
         p<- ggplot(data()) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]],
+          geom_bar(aes(x=rundate, y=Utilization, fill=fill,
                        text = paste0("Date: ", rundate, "<br>",
                                      "Utilization: ", Utilization, "<br>",
-                                     .data[[group()]])), 
+                                     fill)), 
                    stat='identity') +
           scale_x_date(date_labels = "%b %Y")
         
