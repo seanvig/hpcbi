@@ -1,3 +1,9 @@
+# hpcbi 2.0.0
+* Updates to be compatible with dplyr_2.3.2
+* Charts and figures now all filtered on end_datetm field of logs
+* Can remove grouping on utilization charts
+* Tooltips formatted in scientific notation
+
 # hpcbi 1.4.0
 * Filter utilization uses start_datetm instead of end_datetm and other backend query optimizations. Utilization top charts now are better reflective of true utilization landscape.
 * Fix syntax bugs introduced by upgrade of dplyr
