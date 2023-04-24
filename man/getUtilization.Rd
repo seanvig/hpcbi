@@ -9,7 +9,7 @@ getUtilization(
   end = today() + 1,
   projectcode = NULL,
   usercode = NULL,
-  groups,
+  groups = NULL,
   threshold = 1e+06
 )
 }

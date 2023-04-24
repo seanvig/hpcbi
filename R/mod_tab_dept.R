@@ -22,7 +22,11 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
                                choices = getDeptList(),
                                selected = 'Research Scientific Computing'),
                    selectInput(ns("group"), "Group",
-                               choices = c(Queue="queue", Tier="tier", User="user_name", Project = "project_name"),
+                               choices = c(Queue="queue", 
+                                           Tier="tier", 
+                                           User="user_name", 
+                                           Project = "project_name",
+                                           None = "none"),
                                selected = "project_name"),
                    width = 12
                ),

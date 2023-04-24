@@ -39,8 +39,9 @@ mod_tab_utilization_ui <- function(id, label = "Utilization", date){
                                                       Queue="queue", 
                                                       User = "user_name",
                                                       Project = "project_name",
-                                                      Department = "department"),
-                                          selected = "tier"),
+                                                      Department = "department",
+                                                      None = 'none'),
+                                          selected = 'department'),
                               
                               checkboxInput(ns("milestones"), 
                                             label = paste('Show Milestones'), 

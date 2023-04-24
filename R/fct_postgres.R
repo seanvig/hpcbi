@@ -23,7 +23,7 @@ onStop(function() {
 })
 
 ## connect to tables
-hpclog <- dplyr::tbl(db, "hpc_log")
+hpclog <- dplyr::tbl(db, "hpc_log") %>% filter(start_datetm != "1970-01-01")
 project <- dplyr::tbl(db, "project")
 users <- dplyr::tbl(db, "users")
 project_lan <- dplyr::tbl(db, "project_lan")
