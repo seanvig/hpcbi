@@ -22,6 +22,7 @@ Imports:
     plotly,
     pool,
     RPostgreSQL,
+    scales,
     shiny (>= 1.7.2),
     shinycssloaders,
     shinydashboard,

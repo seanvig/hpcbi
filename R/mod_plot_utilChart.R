@@ -16,6 +16,7 @@
 #' @importFrom ggrepel geom_label_repel
 #' @import ggplot2
 #' @import lubridate
+#' @importFrom scales label_scientific
 
 mod_plot_utilChart_output <- function(id, label="utilChart") {
   ns <- NS(id)
@@ -49,10 +50,11 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
         p<- ggplot(data()) +
           geom_bar(aes(x=rundate, y=Utilization, fill=fill,
                        text = paste0("Date: ", rundate, "<br>",
-                                     "Utilization: ", Utilization, "<br>",
+                                     "Utilization: ", format(Utilization, scientific=TRUE, digits=4), "<br>",
                                      fill)), 
                    stat='identity') +
-          scale_x_date(date_labels = "%b %Y")
+          scale_x_date(date_labels = "%b %Y") +
+          scale_y_continuous(labels = scales::label_scientific())
         
         if(showMilestones()){
           
