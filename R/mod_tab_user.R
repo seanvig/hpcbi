@@ -31,7 +31,8 @@ mod_tab_user_ui <- function(id, label="User", date){
                    selectInput(ns("group"), "Group",
                                choices = c(Queue = "queue", 
                                            Tier = "tier", 
-                                           Project = "project_name"),
+                                           Project = "project_name",
+                                           None = "none"),
                                selected = "project_name"),
                    width = 12
                )

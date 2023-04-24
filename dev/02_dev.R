@@ -35,7 +35,7 @@ usethis::use_package("forcats")
 usethis::use_package("tidyr")
 usethis::use_package("tibble")
 usethis::use_package("fontawesome")
-usethis::use_package("ggrepel")
+usethis::use_package("scales")
 
 
 
