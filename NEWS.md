@@ -1,3 +1,28 @@
+# hpcbi 2.0.0
+* Updates to be compatible with dplyr_2.3.2
+* Charts and figures now all filtered on end_datetm field of logs
+* Can remove grouping on utilization charts
+* Tooltips formatted in scientific notation
+
+# hpcbi 1.4.0
+* Filter utilization uses start_datetm instead of end_datetm and other backend query optimizations. Utilization top charts now are better reflective of true utilization landscape.
+* Fix syntax bugs introduced by upgrade of dplyr
+* Support grouping utilization by department
+
+# hpcbi 1.3.1
+* Utilization plots now compatible with plotly again
+* Milestone labels now shown as plotly tooltips
+* User tab date range now defaults to core start date through present
+* Department top chart based off of LAN/PI department instead of user department
+* Fix datatable background color
+
+# hpcbi 1.3.0
+* Added department tab, showing utilization and project/lan info associated with each department
+* Utilization tab is cleaner, with controls for each chart moved inside the tabPanels
+* Top charts and utilization plots now use the same date range control across all tabs
+* Man pages created for all internal functions
+* Old vignette rmd dropped
+
 # hpcbi 1.2.1
 * Bug fix for getUtilization to enable full date range to be shown.
 

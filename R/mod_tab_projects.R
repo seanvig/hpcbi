@@ -30,7 +30,10 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
                                choices = getProjectList(),
                                selected = RSC),
                    selectInput(ns("group"), "Group",
-                               choices = c(Queue="queue", Tier="tier", User="user_name"),
+                               choices = c(Queue="queue", 
+                                           Tier="tier", 
+                                           User="user_name",
+                                           None = "none"),
                                selected = "queue"),
                    width = 12
                )
@@ -61,7 +64,7 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
       box(title = "LAN Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
-          background = 'blue',
+          status = "primary",
           DT::DTOutput(ns("lan")),
           width = 12)
     ),
@@ -70,18 +73,18 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
       box(title = "User Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
-          background = 'green',
+          status = "success",
           DT::DTOutput(ns("user")),
           width = 12)
     ),
     
     fluidRow(
       box(title = "Date selection", 
-          solidHEader = TRUE, collapsible = TRUE,
+          solidHeader = TRUE, collapsible = TRUE,
           background = "light-blue",
           dateRangeInput(ns("dates"), "Date range:",
                          min = date,
-                         start = today() - months(1),
+                         start = core_date,
                          format = "yyyy-mm-dd"), width=3),
       
       box(title = "Top Users",
@@ -94,7 +97,6 @@ mod_tab_projects_ui <- function(id, label = "Utilization", date){
           mod_plot_topChart_output(ns('queues')),
           width = 4)
     )
-    
   )
 }
     
@@ -110,7 +112,7 @@ mod_tab_projects_server <- function(id, date,...){
       ## Total utilization ---------------
       ### Total utilization query
       utilization <- reactive({
-        getUtilization(start = date, projectcode = input$project, groups = input$group)
+        getUtilization(start = input$dates[1], end = input$dates[2], projectcode = input$project, groups = input$group)
       })
       
       mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
@@ -152,7 +154,7 @@ mod_tab_projects_server <- function(id, date,...){
       })
       
       
-      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "user_name", "Cost")),
+      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User", "Cost")),
                      line.color = "#7CAE00", point.color = "#00BE67",
                      tooltip = c("label", "label2", "label3", "Utilization"))
       
@@ -169,7 +171,6 @@ mod_tab_projects_server <- function(id, date,...){
                      tooltip = c("label", "Utilization"))
     }
   )
-  
 }
     
 ## To be copied in the UI

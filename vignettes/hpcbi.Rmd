@@ -10,11 +10,13 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  fig.width = 6
 )
 ```
 
 ```{r setup}
+options(bitmapType = 'cairo')
 devtools::load_all("~/RP/hpcbi")
 ```
 
@@ -31,17 +33,31 @@ anno <- milestones %>%
 ```
 
 ```{r}
+range <- range(data$Utilization)
+
 p<- ggplot(data) +
-  geom_bar(aes(x=rundate, y=Utilization, fill=tier), stat='identity') +
+  geom_bar(aes(x=rundate, y=Utilization, fill=tier, 
+               text=paste0("Date: ", rundate, "<br>",
+                           "Utilization: ", Utilization, "<br>",
+                           "Tier: ", tier)), 
+           stat='identity') +
   scale_x_date(date_labels = "%b %Y")
 
-p <- p + 
-  geom_vline(data=anno, aes(xintercept=as.numeric(date)), linetype="dotted") +
-  ggrepel::geom_label_repel(data=anno, aes(x=date, y= Inf, label=event), force=10)
+## geom_label_repel is not supported by plotly
+# pl <- p + 
+#   geom_vline(data=anno, aes(xintercept=as.numeric(date)), linetype="dotted") +
+#   ggrepel::geom_label_repel(data=anno, aes(x=date, y= Inf, label=event), force=10)
 
-p
-ggplotly(p)
+pl2 <- p +
+  geom_vline(data=anno, aes(xintercept=as.numeric(date), 
+                            text=paste0("Date: ", date, "<br>",
+                                        "Event: ", event)), 
+             linetype="dotted")
 
+
+
+pl2
+ggplotly(pl2, tooltip = "text")
 ```
 
 
@@ -125,6 +141,53 @@ ggplot(activeusers)+
 
 ```
 
+
+
+
+# Department
+
+```{r}
+investigators <- lan %>%
+  mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>%
+  select(pi) %>%
+  distinct() %>%
+  left_join(users, by=c("pi"="user_email")) %>%
+  collect()
+```
+
+## Departments
+```{r}
+department <- getDeptList()
+```
+
+
+## Get projects by department
+```{r}
+dept <- "Global Infectious Disease"
+
+deptLanInfo <- getDeptProjects(dept = dept)
+deptLanInfo
+```
+
+
+## Get utilization for a department
+
+```{r}
+
+codes <- deptLanInfo %>% select(project_code) %>% pull()
+
+data <- getUtilization(start=core_date, end=today(), projectcode = codes, groups=c('project_name'))
+data
+```
+
+```{r}
+p<- ggplot(data) +
+  geom_bar(aes(x=rundate, y=Utilization, fill=project_name), stat='identity') +
+  scale_x_date(date_labels = "%b %Y")
+
+ggplotly(p)
+
+```
 
 
 # ETM data

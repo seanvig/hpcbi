@@ -31,7 +31,8 @@ mod_tab_user_ui <- function(id, label="User", date){
                    selectInput(ns("group"), "Group",
                                choices = c(Queue = "queue", 
                                            Tier = "tier", 
-                                           Project = "project_name"),
+                                           Project = "project_name",
+                                           None = "none"),
                                selected = "project_name"),
                    width = 12
                )
@@ -62,18 +63,18 @@ mod_tab_user_ui <- function(id, label="User", date){
       box(title = "Project Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = TRUE,
-          background = 'blue',
+          status = 'primary',
           DT::DTOutput(ns("project")),
           width = 12)
     ),
     
     fluidRow(
       box(title = "Date selection", 
-          solidHEader = TRUE, collapsible = TRUE,
+          solidHeader = TRUE, collapsible = TRUE,
           background = "light-blue",
           dateRangeInput(ns("dates"), "Date range:",
                          min = date,
-                         start = today() - months(1),
+                         start = core_date,
                          format = "yyyy-mm-dd"), width=3),
       
       box(title = "Top Projects",
@@ -101,7 +102,7 @@ mod_tab_user_server <- function(id, date, ...){
     ## Total utilization ---------------
     ### Total utilization query
     utilization <- reactive({
-      getUtilization(start = date, usercode = input$user, groups = input$group)
+      getUtilization(start = input$dates[1], end=input$dates[2], usercode = input$user, groups = input$group)
     })
     
     mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
