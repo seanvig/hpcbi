@@ -15,6 +15,8 @@ app_ui <- function(request) {
       menuItem("Utilization", tabName='util', icon = icon("dashboard")),
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("User", tabName='user', icon=icon("user")),
+      menuItem("Department", tabName='dept', icon=icon("building")),
+      
       menuItem("Cost Recovery", tabName='etm', icon=icon("file-invoice-dollar", lib = "font-awesome")),
       
       tags$footer(title="Your footer here", align = "right", style = "
@@ -55,6 +57,11 @@ app_ui <- function(request) {
       # User tab content
       tabItem(tabName='user',
               mod_tab_user_ui('user', date=core_date)
+      ),
+      
+      # Department tab content
+      tabItem(tabName='dept',
+              mod_tab_dept_ui('dept', date=core_date)
       ),
       
       # Cost recovery tab content

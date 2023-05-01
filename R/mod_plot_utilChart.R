@@ -16,10 +16,11 @@
 #' @importFrom ggrepel geom_label_repel
 #' @import ggplot2
 #' @import lubridate
+#' @importFrom scales label_scientific
 
 mod_plot_utilChart_output <- function(id, label="utilChart") {
   ns <- NS(id)
-  plotOutput(ns("utilization"))
+  plotlyOutput(ns("utilization"))
 }
 
 #' utilChart Server Functions
@@ -38,21 +39,34 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
         data <- df()
       })
       
-      output$utilization <- renderPlot({
+      output$utilization <- renderPlotly({
+        
+        if(is.null(group()) | !group() %in% colnames(data())){
+          fill=NULL
+        } else {
+          fill=data()[[group()]]
+        }
         
         p<- ggplot(data()) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]]), stat='identity') +
-          scale_x_date(date_labels = "%b %Y")
+          geom_bar(aes(x=rundate, y=Utilization, fill=fill,
+                       text = paste0("Date: ", rundate, "<br>",
+                                     "Utilization: ", format(Utilization, scientific=TRUE, digits=4), "<br>",
+                                     fill)), 
+                   stat='identity') +
+          scale_x_date(date_labels = "%b %Y") +
+          scale_y_continuous(labels = scales::label_scientific())
         
         if(showMilestones()){
           
           p <- p + 
-            geom_vline(data=markers(), aes(xintercept=as.numeric(date)), linetype="dotted") +
-            ggrepel::geom_label_repel(data=markers(), aes(x=date, y= Inf, label=event), force=10)
+            geom_vline(data=markers(), aes(xintercept=as.numeric(date), 
+                                           text = paste0("Date: ", date, "<br>",
+                                                         "Event: ", event)), 
+                       linetype="dotted") 
           
         } 
         
-        p
+        ggplotly(p, tooltip = "text")
       })
       
     }

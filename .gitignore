@@ -7,3 +7,5 @@
 .DS_Store
 inst/doc
 tests/testthat/test-out.xml
+/doc/
+/Meta/
