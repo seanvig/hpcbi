@@ -53,10 +53,10 @@ mod_tab_etm_server <- function(id){
     function(input, output, session){
       ns <- session$ns
       
-      etmdata <-loadETMData()
+      etmdata <- loadETMData()
       
       grantsMonthly <- reactive({
-        getGrantsMonth(start = input$startdate, df=etmdata)
+        getGrantsMonth(start = input$startdate, etmdata)
       })
       
       ## Get data for # grants charged per month -----

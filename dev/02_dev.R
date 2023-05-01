@@ -55,6 +55,7 @@ golem::add_module(name = "tab_dept", with_test = TRUE)
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
 golem::add_fct("netezza", with_test = TRUE)
+golem::add_utils("billing", with_test = TRUE)
 
 
 ## External resources
