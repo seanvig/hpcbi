@@ -36,6 +36,10 @@ usethis::use_package("tidyr")
 usethis::use_package("tibble")
 usethis::use_package("fontawesome")
 usethis::use_package("scales")
+usethis::use_package("httr")
+usethis::use_package("jsonlite")
+usethis::use_package("purrr")
+usethis::use_package("RJDBC")
 
 
 
@@ -55,6 +59,8 @@ golem::add_module(name = "tab_dept", with_test = TRUE)
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
 golem::add_fct("netezza", with_test = TRUE)
+golem::add_utils("billing", with_test = TRUE)
+golem::add_fct("ilabapi", with_test = TRUE)
 
 
 ## External resources

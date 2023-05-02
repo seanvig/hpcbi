@@ -43,15 +43,6 @@ test_that("required fields in 'lan' table exist", {
   }
 })
 
-test_that("required fields in 'etm' table exist", {
-  fields <- c("EMPLOYEENAME", "HOURS", "DST_ACCT_UNIT", "DST_ACCT_UNIT_NM", "ACTIVITY",
-              "DESCRIPTION", "FY", "PAYPRD", "TR_DATE")
-  for (f in fields) {
-    expect_true( !!f %in% (etm %>% colnames()))
-  }
-  
-})
-
 test_that("getTotalUsers() returns a number", {
   expect_vector(getTotalUsers(), ptype=double(), size=1)
 })

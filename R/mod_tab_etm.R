@@ -23,7 +23,15 @@ mod_tab_etm_ui <- function(id, label="etm"){
                    solidHeader= TRUE, collapsible = FALSE,
                    background = 'light-blue',
                    dateInput(ns("startdate"), "Start date",
-                             value='2019-06-01'),
+                             value=core_date),
+                   dateInput(ns("enddate"), "End date",
+                             value=today()),
+                   selectInput(ns("group"), "Group",
+                               choices = c(Employee='EMPLOYEENAME', 
+                                           Service='service_type', 
+                                           Grant='DESCRIPTION'), 
+                               selected = 'EMPLOYEENAME'),
+                   
                    width = 12
                )
              )
@@ -32,9 +40,9 @@ mod_tab_etm_ui <- function(id, label="etm"){
       column(width=9,
              fluidRow(
                tabBox(
+                 tabPanel(title = "FTE recovery", withSpinner(plotlyOutput(ns("fterecovery")))),
                  tabPanel(title = 'Grants charged per month', withSpinner(plotlyOutput(ns("grantsmonth")))),
                  tabPanel(title = 'FTE per grant', withSpinner(plotlyOutput(ns('ftegrant')))),
-                 tabPanel(title = "FTE per employee", withSpinner(plotlyOutput(ns("fteemployee")))),
                  width=NULL
                )
              )
@@ -53,10 +61,10 @@ mod_tab_etm_server <- function(id){
     function(input, output, session){
       ns <- session$ns
       
-      etmdata <-loadETMData()
+      etmdata <- loadETMData()
       
       grantsMonthly <- reactive({
-        getGrantsMonth(start = input$startdate, df=etmdata)
+        getGrantsMonth(start = input$startdate, end = input$enddate, df=etmdata)
       })
       
       ## Get data for # grants charged per month -----
@@ -82,20 +90,19 @@ mod_tab_etm_server <- function(id){
         ggplotly(p)
       })
       
-      ## Get data for FTE recovered per month per employee------
-      fteemployeedata <- reactive({
+      ## Get data for FTE recovered per month ------
+      fterecoverydata <- reactive({
         grantsMonthly() %>%
-          group_by(YM, EMPLOYEENAME) %>%
+          group_by(YM, .data[[input$group]]) %>%
           summarize(meanFTE=sum(meanFTE))
       })
       
-      output$fteemployee <- renderPlotly({
+      output$fterecovery <- renderPlotly({
         
-        p <- ggplot(fteemployeedata(), aes(x=YM, y=meanFTE, fill = EMPLOYEENAME)) +
+        p <- ggplot(fterecoverydata(), aes(x=YM, y=meanFTE, fill = .data[[input$group]])) +
           geom_bar(stat="identity") +
           scale_x_date(date_labels = "%Y %b",
                        date_breaks = "3 months") +
-          scale_fill_brewer(palette = "Paired") +
           theme(axis.text.x = element_text(angle = 45, hjust=1)) +
           xlab("") +
           ylab("FTE recovered")
@@ -106,7 +113,7 @@ mod_tab_etm_server <- function(id){
       ## Get data for average FTE charged per grant-----
       ftegrantdata <- reactive({
         grantsMonthly() %>%
-          filter(!EMPLOYEENAME %in% c("Carlson, Marc Richard John", "Taylor, Sean David", "Morton, Glenn Ronald")) %>%
+          filter(!EMPLOYEENAME %in% c("Carlson, Marc", "Taylor, Sean", "Morton, Glenn")) %>%
           group_by(YM) %>%
           summarize(FTEpergrant = sum(meanFTE)/sum(grants))
         })

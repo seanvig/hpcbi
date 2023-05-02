@@ -54,3 +54,27 @@ onStop(function() {
 ## connect to tables
 etm <- dplyr::tbl(bearpool, dbplyr::in_schema("SECURE_CUB", "BEAR_PAYROLL_DATA_NEW_20220906"))
 
+#' Load etm data
+#'
+#' @description Pull a global copy of the current etm data from the Netezza
+#'   database. This uses a JDBC connection and java has been squirrely. The
+#'   workaround is to just pull in all the data once and filter it in R.
+#'   
+#' @param lans A integer vector of LANs to filter on
+#' @param start A character string of 'YYYY-MM-DD' or date object 
+#' @param end 
+#' 
+#' @return A dataframe containing the etm data resulting from the query
+#' 
+#' @examples 
+#' data <- loadETMData()
+#' data
+loadETMData <- function(lans=c(41000L, 39435L)){
+  data <- etm %>%
+    select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
+    filter(DST_ACCT_UNIT %in% lans) %>%
+    collect()
+  
+  return(data)
+}
+
