@@ -41,18 +41,22 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
       
       output$utilization <- renderPlotly({
         
-        if(is.null(group()) | !group() %in% colnames(data())){
-          fill=NULL
-        } else {
-          fill=data()[[group()]]
-        }
+        p <- ggplot(data())
         
-        p<- ggplot(data()) +
-          geom_bar(aes(x=rundate, y=Utilization, fill=fill,
-                       text = paste0("Date: ", rundate, "<br>",
-                                     "Utilization: ", format(Utilization, scientific=TRUE, digits=4), "<br>",
-                                     fill)), 
-                   stat='identity') +
+        if(is.null(group()) | !group() %in% colnames(data())){
+          p <- p + geom_bar(aes(x=rundate, y=Utilization,
+                                text = paste0("Date: ", rundate, "<br>",
+                                              "Utilization: ", format(Utilization, scientific=TRUE, digits=4))),
+                            stat='identity')
+        } else {
+          p <- p + geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]],
+                            text = paste0("Date: ", rundate, "<br>",
+                                          "Utilization: ", format(Utilization, scientific=TRUE, digits=4), "<br>",
+                                          .data[[group()]])),
+                            stat='identity')
+                  }
+        
+        p<- p +
           scale_x_date(date_labels = "%b %Y") +
           scale_y_continuous(labels = scales::label_scientific())
         
