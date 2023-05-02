@@ -6,7 +6,7 @@
 
 
 ## Header
-Auth = paste("Bearer", system("cat ~/.ssh/ilabtoken", intern=TRUE))
+Auth = paste("Bearer", system("cat /depot/apps/.svc/.ilabtoken", intern=TRUE))
 
 ## Helper function retrieves current service requests and parses json blob
 queryIlab <- function(url){
