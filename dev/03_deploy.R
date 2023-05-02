@@ -20,7 +20,8 @@ devtools::test()
 # rhub::check_for_cran()
 
 # Deploy
-golem::set_golem_version("2.0.0")
+golem::set_golem_version("2.1.0")
+rstudioapi::navigateToFile("NEWS.md")
 
 ## Local, CRAN or Package Manager ----
 ## This will build a tar.gz that can be installed locally,

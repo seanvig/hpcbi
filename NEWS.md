@@ -1,3 +1,8 @@
+# hpcbi 2.1.0
+* Parses iLab API to include hourly charges in the FTE recovery charts
+* Isolate billing helper functions into their own files
+* Improve how barcharts handle the "no groups" case
+
 # hpcbi 2.0.0
 * Updates to be compatible with dplyr_2.3.2
 * Charts and figures now all filtered on end_datetm field of logs
