@@ -252,3 +252,49 @@ p
 ggplotly(p)
 
 ```
+
+# iLab data
+
+## Querying the iLab API
+I have proved out the API in Postman. Now generating a library of code chunks in R to interact with the iLab API.
+
+```{r, eval=FALSE}
+library(httr)
+library(jsonlite)
+## Header
+Auth = paste("Bearer", system("cat ~/.ssh/ilabtoken", intern=TRUE))
+```
+
+
+```{r, eval=FALSE}
+## Helper function retrieves current service requests and parses json blob
+getServiceRequests <- function(url){
+    resp <- GET(url, add_headers(Authorization=Auth))
+    
+    parsed <- fromJSON(content(resp, "text"), simplifyVector = FALSE)
+}
+```
+
+
+
+```{r, eval=FALSE}
+## Url
+url <- modify_url("https://api.ilabsolutions.com/v1/cores/5058/service_requests?q=Consulting&states=completed")
+response <- getServiceRequests(url)
+```
+
+## Querying service requests
+
+Query API and parse results
+```{r}
+data <- getIlabBillingInfo(start='2023-01-20', end='2023-02-20')
+data
+```
+
+Format the results to match that of ETM data
+```{r}
+data <- getHourlyCharges(start='2023-01-20', end='2023-02-20')
+data
+
+```
+

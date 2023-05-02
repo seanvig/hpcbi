@@ -466,7 +466,6 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' data <- getQueueUtilization(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
 #' data
 #'
-
 getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- filterUtilization(start, end, usercode, projectcode)
   
@@ -787,72 +786,4 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
   
   return(deptLanInfo)
 }
-
-
-#' Load etm data
-#'
-#' @description Pull a global copy of the current etm data from the Netezza
-#'   database. This uses a JDBC connection and java has been squirrely. The
-#'   workaround is to just pull in all the data once and filter it in R.
-#'   
-#' @param lans A integer vector of LANs to filter on
-#' 
-#' @return A dataframe containing the etm data resulting from the query
-
-loadETMData <- function(lans=c(41000L, 39435L)){
-  data <- etm %>%
-    select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
-    filter(DST_ACCT_UNIT %in% lans) %>%
-    collect()
-  
-  return(data)
-}
-
-
-#' Get list of grants charged
-#'
-#' @description Returns a data table summarizing hours and %FTE charged to the
-#'   specified lans for each pay period
-#'
-#' @param start Start date
-#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
-#'
-#' @return A tibble
-#' 
-getGrants <- function(start, df){
-  data <- df %<>%
-    mutate(TR_DATE=date(TR_DATE)) %>% # convert string to date/time and extract the date
-    mutate(Pay_period=TR_DATE-(as.numeric(TR_DATE)-4)%%14 + 13,
-           YM = floor_date(Pay_period, "month")) %>%
-    filter(YM >= start) %>%
-    arrange(TR_DATE, EMPLOYEENAME) %>%
-    group_by(EMPLOYEENAME, Pay_period, YM, ACTIVITY, DESCRIPTION, DST_ACCT_UNIT, DST_ACCT_UNIT_NM) %>%
-    summarize(grants = n_distinct(ACTIVITY),
-              FTE = sum(HOURS)/80,
-              Hours = sum(HOURS))
-  return(data)
-}
-
-
-#' Summarize grants charged by month
-#'
-#' @description Returns a data table summarizing hours and %FTE charged to the
-#'   specified lans for each month
-#'
-#' @param start Start date
-#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
-#'
-#' @return A tibble
-
-getGrantsMonth <- function(start, df){
-  data <- getGrants(start, df)
-  
-  data %<>% group_by(EMPLOYEENAME, YM, ACTIVITY, DESCRIPTION, DST_ACCT_UNIT_NM, DST_ACCT_UNIT) %>%
-    summarize(grants = n_distinct(ACTIVITY),
-              meanFTE = mean(FTE),
-              Hours = sum(Hours))
-  
-  return(data)
-}
-
 
