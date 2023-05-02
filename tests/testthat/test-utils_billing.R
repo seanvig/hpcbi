@@ -6,3 +6,17 @@ test_that("required fields in 'etm' table exist", {
   }
   
 })
+
+test_that("getFTECharges() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "fteCharges.rds"))
+  expect_equal(getFTECharges(start='2023-01-20', end='2023-02-20'), 
+               testset)
+})
+
+test_that("getHourlyCharges() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "hourlyCharges.rds"))
+  expect_equal(getHourlyCharges(start='2023-01-20', end='2023-02-20'), 
+               testset)
+})
+
+
