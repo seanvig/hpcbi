@@ -4,10 +4,39 @@
 echo "run deploy script"
 ls -R
 
+echo "bamboo project variables"
+echo $bamboo_test_server
+echo $bamboo_web_server
+echo $bamboo_log_root
+echo $bamboo_build_server
+echo $bamboo_svc_user
+echo $bamboo_svc_pass
+echo $bamboo_svc_nonsudo_user
+echo $bamboo_svc_nonsudo_pass
+
+echo "local variable assignment"
+TEST_SERVER=$bamboo_test_server
+WEB_SERVER=$bamboo_web_server
+LOG_ROOT=$bamboo_log_root
+BUILD_SERVER=$bamboo_build_server
+SVC_USER=$bamboo_svc_user
+SVC_PASS=$bamboo_svc_pass
+SVC_NONSUDO_USER=$bamboo_svc_nonsudo_user
+SVC_NONSUDO_PASS=$bamboo_svc_nonsudo_pass
+
+echo "test_server = $TEST_SERVER"
+echo "web_server = $WEB_SERVER"
+echo "log_root = $LOG_ROOT"
+echo "build_server = $BUILD_SERVER"
+echo "svc_user = $SVC_USER"
+echo "svc_pass = $SVC_PASS"
+echo "svc_nonsudo_user = $SVC_NONSUDO_USER"
+echo "svc_nonsudo_pass = $SVC_NONSUDO_PASS"
+
 echo "define artifact dir"
 ART_DIR=./artifacts
 echo $ART_DIR
-DEPLOY_DIR_LOG=/active/taylor_s/build/RPDEV/hpcbi/deploy
+DEPLOY_DIR_LOG=$LOG_ROOT/RP/hpcbi/deploy
 echo $DEPLOY_DIR_LOG
 
 echo "define deployment dirs"
@@ -17,8 +46,8 @@ if [ $1 != '' ]; then
   DEPLOY_DIR=$1
 fi
 
-DEPLOY_SERVER=svc_rsc_hpc_log@cybertron
-DEPLOY_PATH=/home/svc_rsc_hpc_log/ShinyApps/$DEPLOY_DIR
+DEPLOY_SERVER=$SVC_NONSUDO_USER@$BUILD_SERVER
+DEPLOY_PATH=/home/$SVC_NONSUDO_USER/ShinyApps/$DEPLOY_DIR
 echo $DEPLOY_SERVER
 echo $DEPLOY_PATH
 
@@ -28,14 +57,14 @@ echo "clean out deploy_log_dir"
 rm -rf $DEPLOY_DIR_LOG/*
 
 echo "clean out deploy_dir"
-sshpass -f ~/.ssh/rsc-log-passwd ssh $DEPLOY_SERVER "rm -r $DEPLOY_PATH/*"
+sshpass -f $SVC_NONSUDO_PASS ssh $DEPLOY_SERVER "rm -r $DEPLOY_PATH/*"
 
 # HTML_FILES=introToNGSData/*.html
 # TEMPLATE_FILES=introToNGSData/*.template
 
 echo "deploy artifacts"
 cp -R $ART_DIR/* $DEPLOY_DIR_LOG/
-sshpass -f ~/.ssh/rsc-log-passwd scp -r $ART_DIR/* $DEPLOY_SERVER:$DEPLOY_PATH/
+sshpass -f $SVC_NONSUDO_PASS scp -r $ART_DIR/* $DEPLOY_SERVER:$DEPLOY_PATH/
 
 # cp -R $ART_DIR/$HTML_FILES $DEPLOY_DIR/$HTML_FILES
 # cp -R $ART_DIR/$TEMPLATE_FILES $DEPLOY_DIR/$TEMPLATE_FILES
@@ -44,12 +73,12 @@ sshpass -f ~/.ssh/rsc-log-passwd scp -r $ART_DIR/* $DEPLOY_SERVER:$DEPLOY_PATH/
 # chmod 775 $DEPLOY_DIR_LOG/$HTML_FILES
 # chmod 775 $DEPLOY_DIR_LOG/$TEMPLATE_FILES
 # if we can change group owner, it would be cleaner to use this
-# chown svc_rsc_hpc_auto:rleQAS_SCRI-Sudo $DEPLOY_DIR_LOG/$HTML_FILES
-# chown svc_rsc_hpc_auto:rleQAS_SCRI-Sudo $DEPLOY_DIR_LOG/$TEMPLATE_FILES
+# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR_LOG/$HTML_FILES
+# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR_LOG/$TEMPLATE_FILES
 # chmod 775 $DEPLOY_DIR/$HTML_FILES
 # chmod 775 $DEPLOY_DIR/$TEMPLATE_FILES
-# chown svc_rsc_hpc_auto:rleQAS_SCRI-Sudo $DEPLOY_DIR/$HTML_FILES
-# chown svc_rsc_hpc_auto:rleQAS_SCRI-Sudo $DEPLOY_DIR/$TEMPLATE_FILES
+# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR/$HTML_FILES
+# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR/$TEMPLATE_FILES
 
 echo "FINISHED DEPLOYMENT"
 exit
