@@ -6,7 +6,7 @@
 #PBS -l select=1:mem=16gb:ncpus=1
 #PBS -j oe
 #PBS -m a
-#PBS -o /active/taylor_s/build/RPDEV/hpcbi/logs/
+#PBS -o /active/taylor_s/build/RP/hpcbi/logs/
 
 ## load R
 module use /depot/rhel/easybuild/modules/all/
