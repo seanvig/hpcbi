@@ -171,7 +171,24 @@ getDeptList <- function(){
   
 }
 
+#' List all the PIs associated with any project
+#'
+#' Used to populate `selectInput` dropdown
+#'
+#' @return A dataframe of PI names, codes, departments, etc
+#' @examples
+#' \dontrun{
+#' getPIList()
+#' }
 
+getPIList <- function() {
+  data <- lan %>%
+    mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(pi) %>%
+    distinct() %>%
+    left_join(users, by=c("pi"="user_email")) %>%
+    collect()
+}
 
 ## Parameterized queries ----------------
 
@@ -787,3 +804,46 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
   return(deptLanInfo)
 }
 
+#' Get summary information describing project codes for a PI
+#'
+#' @description Returns a data table detailing information relating to all
+#'   project codes for a PI
+#'
+#' @param dept A character vector specifying the pi user_code to
+#'   filter on. Must be a usercode value(s) returned by `getPIList`.
+#' @param start Start date
+#' @param end End date
+#'
+#' @return A tibble
+#'
+#' @examples
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#'
+#' data <- getPIProjects(pi = staylo, start='2022-06-20', end='2022-07-20')
+#' data
+#' 
+
+getPIProjects <- function(user, start=core_date, end=today()-1){
+  
+  stopifnot(user %in% getPIList()$user_code)
+  
+  pi_lans <- lan %>%
+    mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(pi, lan_code, lan, accounting_unit) %>%
+    distinct() %>%
+    left_join(users, by=c("pi"="user_email")) %>%
+    select(user_code, username, pi, lan_code, lan, accounting_unit) %>%
+    filter(user_code == user)
+  
+  piLanInfo<- pi_lans %>%
+    inner_join(project_lan, by="lan_code") %>%
+    inner_join(project, by="project_code") %>%
+    # filter(effective_end_date >= start &
+    #          effective_start_date < end
+    # ) %>% 
+    select(pi, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
+    collect() %>% 
+    arrange(pi, project_name) 
+  
+  return(piLanInfo)
+}
