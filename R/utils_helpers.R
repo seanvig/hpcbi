@@ -183,11 +183,14 @@ getDeptList <- function(){
 
 getPIList <- function() {
   data <- lan %>%
-    mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(pi) %>%
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(PI) %>%
     distinct() %>%
-    left_join(users, by=c("pi"="user_email")) %>%
-    collect()
+    left_join(users, by=c("PI"="user_email")) %>%
+    filter(!is.na(user_code)) %>% 
+    collect() %>%
+    mutate(PI.name = gsub("(.+)@.+", "\\1", PI)) %>% 
+    arrange(PI)
 }
 
 ## Parameterized queries ----------------
@@ -258,12 +261,12 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
                  select(project_code, lan_code)), 
               by = "project_code") %>%
     left_join((lan %>% 
-                 mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>% 
-                 select(lan_code, pi)), 
+                 mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
+                 select(lan_code, PI)), 
               by = "lan_code") %>% 
     left_join((users %>% 
                  select(user_email, department)), 
-              by=c("pi"="user_email"))
+              by=c("PI"="user_email"))
   
   if(!is.null(projectcode)){
     data %<>%
@@ -601,10 +604,10 @@ getDeptUtilization <- function(start, end){
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     left_join(project_lan, by = "project_code") %>%
     left_join(
-      (lan %>% mutate(pi = coalesce(owner_email, pi_email_or_group_id))), 
+      (lan %>% mutate(PI = coalesce(owner_email, pi_email_or_group_id))), 
       by = "lan_code"
     ) %>% 
-    left_join(users, by=c("pi"="user_email")) %>%
+    left_join(users, by=c("PI"="user_email")) %>%
     select(department, units, end_datetm, user_name) %>%
     group_by(department) %>%
     summarize(utilization = sum(units, na.rm=TRUE)) %>%
@@ -625,7 +628,7 @@ getDeptUtilization <- function(start, end){
 #'   LAN, including the LAN, accounting unit, iLab PI, iLab owner (if
 #'   different), expirate dates and effective dates.
 #'
-#' @param projectcode A character vector of length 1 specifying the project code
+#' @param projectcode A character vector specifying the project code
 #'   to filter on.
 #'   
 #' @return A tibble
@@ -638,11 +641,12 @@ getDeptUtilization <- function(start, end){
 
 getLanInfo <- function(projectcode){
   data <- project_lan %>%
-    filter(project_code==projectcode) %>%
+    filter(project_code %in% projectcode) %>%
     inner_join(lan, by = "lan_code") %>%
     select(lan, accounting_unit, pi_email_or_group_id, owner_email,
            expiration_date, effective_start_date, effective_end_date) %>%
-    collect()
+    collect() %>% 
+    unique()
   
   return(data)
 }
@@ -693,7 +697,7 @@ getProjectInfo <- function(projectcode){
 
 getProjectLanInfo <- function(usercode){
   data <- project_user %>%
-    filter(user_code==usercode) %>%
+    filter(user_code %in% usercode) %>%
     inner_join(project, by = "project_code") %>%
     inner_join(project_lan, by = "project_code") %>%
     inner_join(lan, by = "lan_code") %>%
@@ -725,10 +729,12 @@ getProjectLanInfo <- function(usercode){
 
 getProjectUsers <- function(projectcode){
   data <- project_user %>%
-    filter(project_code==projectcode) %>%
+    filter(project_code %in% projectcode) %>%
     inner_join(users, by = "user_code") %>%
     select(username, user_email, department, job_title) %>%
-    collect()
+    collect() %>% 
+    unique() %>% 
+    arrange(username)
   
   return(data)
 }
@@ -786,9 +792,9 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
     select(user_email) %>%
     inner_join(
       (lan %>%
-         mutate(pi = coalesce(owner_email, pi_email_or_group_id))
+         mutate(PI = coalesce(owner_email, pi_email_or_group_id))
       ), 
-      by=c('user_email'='pi')) 
+      by=c('user_email'='PI')) 
   
   deptLanInfo %<>% 
     inner_join(project_lan, by="lan_code") %>%
@@ -796,10 +802,10 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
     filter(effective_end_date >= start &
              effective_start_date < end
     ) %>% 
-    rename(pi = user_email) %>%
-    select(pi, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
+    rename(PI = user_email) %>%
+    select(PI, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
     collect() %>% 
-    arrange(pi, project_name) 
+    arrange(PI, project_name) 
   
   return(deptLanInfo)
 }
@@ -809,7 +815,7 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
 #' @description Returns a data table detailing information relating to all
 #'   project codes for a PI
 #'
-#' @param dept A character vector specifying the pi user_code to
+#' @param dept A character vector specifying the PI user_code to
 #'   filter on. Must be a usercode value(s) returned by `getPIList`.
 #' @param start Start date
 #' @param end End date
@@ -819,7 +825,7 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
 #' @examples
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' data <- getPIProjects(pi = staylo, start='2022-06-20', end='2022-07-20')
+#' data <- getPIProjects(user = staylo, start='2022-06-20', end='2022-07-20')
 #' data
 #' 
 
@@ -828,22 +834,22 @@ getPIProjects <- function(user, start=core_date, end=today()-1){
   stopifnot(user %in% getPIList()$user_code)
   
   pi_lans <- lan %>%
-    mutate(pi = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(pi, lan_code, lan, accounting_unit) %>%
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(PI, lan_code, lan, accounting_unit) %>%
     distinct() %>%
-    left_join(users, by=c("pi"="user_email")) %>%
-    select(user_code, username, pi, lan_code, lan, accounting_unit) %>%
+    left_join(users, by=c("PI"="user_email")) %>%
+    select(user_code, username, PI, lan_code, lan, accounting_unit) %>%
     filter(user_code == user)
   
   piLanInfo<- pi_lans %>%
     inner_join(project_lan, by="lan_code") %>%
     inner_join(project, by="project_code") %>%
-    # filter(effective_end_date >= start &
-    #          effective_start_date < end
-    # ) %>% 
-    select(pi, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
+    filter(effective_end_date >= start &
+             effective_start_date < end
+    ) %>%
+    select(PI, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
     collect() %>% 
-    arrange(pi, project_name) 
+    arrange(PI, project_name) 
   
   return(piLanInfo)
 }

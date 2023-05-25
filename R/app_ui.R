@@ -15,6 +15,7 @@ app_ui <- function(request) {
       menuItem("Utilization", tabName='util', icon = icon("dashboard")),
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("User", tabName='user', icon=icon("user")),
+      menuItem("Investigator", tabName='pi', icon=icon("user")),
       menuItem("Department", tabName='dept', icon=icon("building")),
       
       menuItem("Cost Recovery", tabName='etm', icon=icon("file-invoice-dollar", lib = "font-awesome")),
@@ -58,6 +59,12 @@ app_ui <- function(request) {
       tabItem(tabName='user',
               mod_tab_user_ui('user', date=core_date)
       ),
+      
+      # Investigator tab content
+      tabItem(tabName='pi',
+              mod_tab_pi_ui('pi', date=core_date)
+      ),
+      
       
       # Department tab content
       tabItem(tabName='dept',

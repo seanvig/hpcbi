@@ -45,14 +45,15 @@ usethis::use_package("RJDBC")
 
 ## Add modules ----
 ## Create a module infrastructure in R/
-golem::add_module(name = "utilization", with_test = TRUE) # Name of the module
-golem::add_module(name = "projects", with_test = TRUE) # Name of the module
-golem::add_module(name = "topChart", with_test = TRUE) # Name of the module
-golem::add_module(name = "utilChart", with_test = TRUE) # Name of the module
-golem::add_module(name = "activeChart", with_test = TRUE) # Name of the module
-golem::add_module(name = "etm", with_test = TRUE)
+golem::add_module(name = "tab_utilization", with_test = TRUE) # Name of the module
+golem::add_module(name = "tab_projects", with_test = TRUE) # Name of the module
+golem::add_module(name = "plot_topChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "plot_utilChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "plot_activeChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "tab_etm", with_test = TRUE)
 golem::add_module(name = "tab_user", with_test = TRUE)
 golem::add_module(name = "tab_dept", with_test = TRUE)
+golem::add_module(name = "tab_pi", with_test = TRUE)
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
