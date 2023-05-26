@@ -111,7 +111,7 @@ mod_tab_pi_server <- function(id, date, ...){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
-    ## Total utilization ---------------
+    ## Total utilization Chart---------------
     ### Get project codes for investigator
     project_codes <- reactive({
       data <- getPIProjects(user = input$pi, start = input$dates[1], end = input$dates[2]) %>%
@@ -126,7 +126,7 @@ mod_tab_pi_server <- function(id, date, ...){
     
     mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
     
-    ## User information ------------
+    ## PI information box ------------
     userInfo <- reactive({
       getUserInfo(usercode=input$pi)
     })
@@ -153,11 +153,47 @@ mod_tab_pi_server <- function(id, date, ...){
       projectUser()
     })
     
-    ## Project & LANs associated with User ----------------
+    ## Project & LANs DT ----------------
     
     output$project <- DT::renderDT({
       getPIProjects(user=input$pi)
     })
+    
+    ## Top Users ---------------
+    userUtil <- reactive({
+      getUserUtilization(start = input$dates[1], end=input$dates[2], 
+                         projectcode=project_codes()
+      )
+    })
+    
+    
+    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User", "Cost")),
+                             line.color = "#7CAE00", point.color = "#00BE67",
+                             tooltip = c("label", "label2", "label3", "Utilization"))
+    
+    
+    ## Top Projects ---------------
+    projUtil <- reactive({
+      getProjectUtilization(start = input$dates[1], end=input$dates[2], 
+                            projectcode = project_codes()
+      )
+    })
+    
+    
+    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization")),
+                             line.color = "#7CAE00", point.color = "#00BE67",
+                             tooltip = c("Project", "Utilization"))
+    
+    ## Top Queues and Charges  ---------------
+    
+    queueUtil <- reactive({
+      getQueueUtilization(start=input$dates[1], end=input$dates[2], projectcode = project_codes())
+    })
+    
+    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
+                             line.color = "#00BFC4", point.color = "#00A9FF",
+                             tooltip = c("label", "Utilization"))
+    
     
     
     

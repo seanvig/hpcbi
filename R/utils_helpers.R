@@ -563,6 +563,10 @@ getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
       filter(project_code %in% projectcode)
   }
   
+  if(countRecords(data)==0){
+    return(NULL)
+  }
+  
   
   data %<>%
     select(project_name, units, end_datetm) %>%
