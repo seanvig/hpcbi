@@ -55,7 +55,7 @@ etm <- dplyr::tbl(bearcub,"BEAR_PAYROLL_DATA_NEW_20220906") %>%
 #' @examples 
 #' data <- loadETMData()
 #' data
-loadETMData <- function(lans=c('41000', '39435')){
+loadETMData <- function(lans=c('41000', '39435', '38400L')){
   data <- etm %>%
     select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
     filter(DST_ACCT_UNIT %in% lans) %>%
