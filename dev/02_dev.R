@@ -40,6 +40,7 @@ usethis::use_package("httr")
 usethis::use_package("jsonlite")
 usethis::use_package("purrr")
 usethis::use_package("RJDBC")
+usethis::use_package("bigrquery")
 
 
 
@@ -62,6 +63,7 @@ golem::add_utils("helpers", with_test = TRUE)
 golem::add_fct("netezza", with_test = TRUE)
 golem::add_utils("billing", with_test = TRUE)
 golem::add_fct("ilabapi", with_test = TRUE)
+golem::add_fct("gcp", with_test = TRUE)
 
 
 ## External resources
