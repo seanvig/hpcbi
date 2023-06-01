@@ -69,7 +69,7 @@ etm <- dplyr::tbl(bearpool, dbplyr::in_schema("SECURE_CUB", "BEAR_PAYROLL_DATA_N
 #' @examples 
 #' data <- loadETMData()
 #' data
-loadETMData <- function(lans=c(41000L, 39435L)){
+loadETMData <- function(lans=c(41000L, 39435L, 38400L)){
   data <- etm %>%
     select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
     filter(DST_ACCT_UNIT %in% lans) %>%
