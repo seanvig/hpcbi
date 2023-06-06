@@ -190,6 +190,45 @@ ggplotly(p)
 ```
 
 
+# PI
+
+## Get PIs
+```{r}
+investigators <- getPIList()
+investigators
+```
+
+## Get PI projects
+
+```{r}
+staylo <- investigators %>%
+  filter(username == 'ssathy') %>% 
+  select(user_code) %>% 
+  pull()
+
+piLanInfo <- getPIProjects(user = staylo)
+piLanInfo
+```
+
+## Get utilization for a PI
+
+```{r}
+
+codes <- piLanInfo %>% select(project_code) %>% pull()
+
+data <- getUtilization(start=core_date, end=today(), projectcode = codes, groups=c('project_name'))
+data
+```
+
+```{r}
+p<- ggplot(data) +
+  geom_bar(aes(x=rundate, y=Utilization, fill=project_name), stat='identity') +
+  scale_x_date(date_labels = "%b %Y")
+
+ggplotly(p)
+
+```
+
 # ETM data
 
 ## Build queries

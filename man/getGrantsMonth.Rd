@@ -4,21 +4,16 @@
 \alias{getGrantsMonth}
 \title{Summarize grants charged by month}
 \usage{
-getGrantsMonth(
-  df = loadETMData(),
-  url = consulting_url,
-  start = core_date,
-  end = today()
-)
+getGrantsMonth(start = core_date, end = today(), url = consulting_url, ...)
 }
 \arguments{
-\item{df}{A data frame of etm data to filter; usually the result of `loadETMData()`}
-
-\item{url}{A url for the iLab API}
-
 \item{start}{Start date}
 
 \item{end}{End date}
+
+\item{url}{A url for the iLab API}
+
+\item{...}{Additional arguments, such as `lans` passed to `loadETMData()`}
 }
 \value{
 A tibble

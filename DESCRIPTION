@@ -6,6 +6,7 @@ Description: Shiny Dashboard for displaying business intelligence relating to HP
     Use this dashboard to look up utilization statistics for HPC as a whole, or for specific users, projects, LANs, etc.
 License: MIT + file LICENSE
 Imports: 
+    bigrquery,
     config (>= 0.3.1),
     DBI,
     dbplyr,
