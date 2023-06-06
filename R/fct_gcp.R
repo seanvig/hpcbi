@@ -9,7 +9,7 @@
 
 
 ## Authenticate
-bigrquery::bq_auth(path="/home/staylo/.ssh/RSC_GCP.json")
+bigrquery::bq_auth(path="/depot/apps/.svc/.RSC_GCP.json")
 project_id <- "prod-scheduled-reports"
 
 # bigrquery::bq_projects(page_size = 100, max_pages = 1, warn = TRUE) 
