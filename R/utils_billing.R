@@ -30,10 +30,9 @@ loadETMData <- function(lans=c('41000', '39435', '38400L')){
 #' @description Returns a data table summarizing hours and %FTE charged via ETM
 #'   to the specified lans for each pay period
 #'
-#' @param df A data frame of etm data to filter; usually the result of
-#'   `loadETMData()`
 #' @param start Start date
 #' @param end End date
+#' @param ... Additional arguments, such as `lans` passed to `loadETMData()`
 #'
 #' @return A tibble
 #' 
@@ -196,10 +195,10 @@ getHourlyCharges <- function(url=consulting_url, start=core_date, end=today()){
 #' @description Returns a data table summarizing hours and %FTE charged to the
 #'   specified lans for each month
 #'
-#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
-#' @param url A url for the iLab API
 #' @param start Start date
 #' @param end End date
+#' @param url A url for the iLab API
+#' @param ... Additional arguments, such as `lans` passed to `loadETMData()`
 #'
 #' @return A tibble
 #' 
@@ -210,7 +209,7 @@ getHourlyCharges <- function(url=consulting_url, start=core_date, end=today()){
 #' grantsMonthly <- getGrantsMonth(start='2023-01-20', end='2023-02-20')
 #' grantsMonthly
 
-getGrantsMonth <- function(url=consulting_url, start=core_date, end=today(),...){
+getGrantsMonth <- function(start=core_date, end=today(),url=consulting_url, ...){
   fte <- getFTECharges(start=start, end=end, ...)
   hourly <- getHourlyCharges(url=url, start=start, end=end)
   

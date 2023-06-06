@@ -7,7 +7,7 @@
 getLanInfo(projectcode)
 }
 \arguments{
-\item{projectcode}{A character vector of length 1 specifying the project code
+\item{projectcode}{A character vector specifying the project code
 to filter on.}
 }
 \value{
