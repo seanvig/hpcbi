@@ -60,7 +60,6 @@ golem::add_module(name = "tab_pi", with_test = TRUE)
 ## Creates fct_* and utils_*
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
-golem::add_fct("netezza", with_test = TRUE)
 golem::add_utils("billing", with_test = TRUE)
 golem::add_fct("ilabapi", with_test = TRUE)
 golem::add_fct("gcp", with_test = TRUE)

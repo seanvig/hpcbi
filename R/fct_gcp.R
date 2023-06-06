@@ -28,15 +28,6 @@ bearcub <- bigrquery::dbConnect(
 # DBI::dbListTables(bear)
 # DBI::dbListFields(bear, "BEAR_PAYROLL_DATA_NEW_20220906")
 
-
-## connect to tables
-# sql <- "SELECT * FROM INFORMATION_SCHEMA.COLUMNS;"
-# sql <- "SELECT CAST(PAYPRD AS NUMERIC) FROM BEAR_PAYROLL_DATA_NEW_20220906;"
-# sql <- "SELECT table_name, view_definition FROM INFORMATION_SCHEMA.VIEWS;"
-# 
-# data <- DBI::dbGetQuery(bear, sql)
-# 
-
 etm <- dplyr::tbl(bearcub,"BEAR_PAYROLL_DATA_NEW_20220906") %>%
   mutate(PAYPRD = as.numeric(PAYPRD)) 
 
