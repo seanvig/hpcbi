@@ -1,3 +1,9 @@
+#hpcbi 3.0.0
+* Migrate BEAR_CUB queries to GCP away from Netezza
+* Add Investigator tab
+* Fix bug causing getUtilization unit tests to fail
+
+
 # hpcbi 2.1.0
 * Parses iLab API to include hourly charges in the FTE recovery charts
 * Isolate billing helper functions into their own files
