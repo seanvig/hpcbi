@@ -298,6 +298,7 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
   data %<>%
     summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
               Utilization = sum(units, na.rm = TRUE)) %>%
+    arrange(rundate) %>% 
     collect() %>%
     mutate(rundate = as.Date(rundate))
 }
