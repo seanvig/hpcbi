@@ -1,12 +1,19 @@
 #' tab_pi UI Function
 #'
-#' @description A shiny Module.
+#' @description Module function that contains logic and layout for the 
+#'     investigator tab
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#'
+#' @param date The start date for processing HPC utilization logs
+#' 
 #' @noRd 
 #'
+#' @import dplyr
 #' @importFrom shiny NS tagList 
+#' @importFrom lubridate today
+#' @importFrom magrittr "%<>%" "%>%"
+#' @importFrom shinycssloaders withSpinner
+#' 
 mod_tab_pi_ui <- function(id, label = "Investigator", date){
   ns <- NS(id)
   
