@@ -1,15 +1,38 @@
 ## Helper functions for ETM and billing info -----------------
 
+#' Load etm data
+#'
+#' @description Pull a global copy of the current etm data from the Netezza
+#'   database. This uses a JDBC connection and java has been squirrely. The
+#'   workaround is to just pull in all the data once and filter it in R.
+#'   
+#' @param lans A integer vector of LANs to filter on
+#' @param start A character string of 'YYYY-MM-DD' or date object 
+#' @param end 
+#' 
+#' @return A dataframe containing the etm data resulting from the query
+#' 
+#' @examples 
+#' data <- loadETMData()
+#' data
+loadETMData <- function(lans=c('41000', '39435', '38400L')){
+  data <- etm %>%
+    select(EMPLOYEENAME, HOURS, DST_ACCT_UNIT, DST_ACCT_UNIT_NM, ACTIVITY, DESCRIPTION, FY, PAYPRD, TR_DATE) %>%
+    filter(DST_ACCT_UNIT %in% lans) %>%
+    collect()
+  
+  return(data)
+}
+
 
 #' Get list of grants charged through FTE support via ETM
 #'
 #' @description Returns a data table summarizing hours and %FTE charged via ETM
 #'   to the specified lans for each pay period
 #'
-#' @param df A data frame of etm data to filter; usually the result of
-#'   `loadETMData()`
 #' @param start Start date
 #' @param end End date
+#' @param ... Additional arguments, such as `lans` passed to `loadETMData()`
 #'
 #' @return A tibble
 #' 
@@ -20,8 +43,11 @@
 #' ftedata <- getFTECharges(start='2023-01-20', end='2023-02-20')
 #' ftedata
 #' 
-getFTECharges <- function(df=loadETMData(), start=core_date, end=today()){
-  data <- df %>% 
+getFTECharges <- function(start=core_date, end=today(), ...){
+  
+  data <- loadETMData(...)
+  
+  data %<>% 
     mutate(TR_DATE=date(TR_DATE)) %>% # convert string to date/time and extract the date
     filter(TR_DATE >= start & TR_DATE <= end) %>% 
     mutate(EMPLOYEENAME = gsub("(\\w+,\\s\\w+)\\s.*", "\\1", EMPLOYEENAME),
@@ -169,10 +195,10 @@ getHourlyCharges <- function(url=consulting_url, start=core_date, end=today()){
 #' @description Returns a data table summarizing hours and %FTE charged to the
 #'   specified lans for each month
 #'
-#' @param df A data frame of etm data to filter; usually the result of `loadETMData()`
-#' @param url A url for the iLab API
 #' @param start Start date
 #' @param end End date
+#' @param url A url for the iLab API
+#' @param ... Additional arguments, such as `lans` passed to `loadETMData()`
 #'
 #' @return A tibble
 #' 
@@ -183,8 +209,8 @@ getHourlyCharges <- function(url=consulting_url, start=core_date, end=today()){
 #' grantsMonthly <- getGrantsMonth(start='2023-01-20', end='2023-02-20')
 #' grantsMonthly
 
-getGrantsMonth <- function(df=loadETMData(), url=consulting_url, start=core_date, end=today()){
-  fte <- getFTECharges(df=df, start=start, end=end)
+getGrantsMonth <- function(start=core_date, end=today(),url=consulting_url, ...){
+  fte <- getFTECharges(start=start, end=end, ...)
   hourly <- getHourlyCharges(url=url, start=start, end=end)
   
   data <- rbind(fte, hourly)

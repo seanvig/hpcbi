@@ -1,15 +1,11 @@
-test_that("L_BEAR connection is valid", {
-  expect_true(bearpool$valid)
-})
-
-test_that("L_BEAR tables exist", {
+test_that("L_BEAR_CUB tables exist", {
   tables <- c("BEAR_PAYROLL_DATA_NEW_20220906")
   for (t in tables) {
-    expect_true(!!t %in% DBI::dbListTables(bearpool))
+    expect_true(!!t %in% DBI::dbListTables(bearcub))
   }
 })
 
-test_that("L_BEAR is being updated", {
+test_that("L_BEAR_CUB is being updated", {
   latestdate <- etm %>%
     mutate(TR_DATE=date(TR_DATE)) %>% # convert string to date/time and extract the date
     select(TR_DATE) %>%
@@ -20,5 +16,4 @@ test_that("L_BEAR is being updated", {
   
   expect_true(latestdate %within% currentinterval)
 })
-
 

@@ -4,15 +4,14 @@
 \alias{getFTECharges}
 \title{Get list of grants charged through FTE support via ETM}
 \usage{
-getFTECharges(df = loadETMData(), start = core_date, end = today())
+getFTECharges(start = core_date, end = today(), ...)
 }
 \arguments{
-\item{df}{A data frame of etm data to filter; usually the result of
-`loadETMData()`}
-
 \item{start}{Start date}
 
 \item{end}{End date}
+
+\item{...}{Additional arguments, such as `lans` passed to `loadETMData()`}
 }
 \value{
 A tibble

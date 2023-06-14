@@ -63,10 +63,10 @@ mod_tab_etm_server <- function(id){
       ns <- session$ns
       
       ## Load ETM and iLab data
-      etmdata <- loadETMData()
+      # etmdata <- loadETMData()
       
       grantsMonthly <- reactive({
-        getGrantsMonth(start = input$startdate, end = input$enddate, df=etmdata)
+        getGrantsMonth(start = input$startdate, end = input$enddate)
       })
       
       ## Get data for FTE recovered per month ------

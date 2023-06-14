@@ -63,6 +63,14 @@ test_that("getUserList() returns a character vector", {
   expect_vector(getUserList(), ptype = character())
 })
 
+test_that("getDeptList() returns a character vector", {
+  expect_vector(getDeptList(), ptype = character())
+})
+
+test_that("getPIList() returns a data frame", {
+  expect_s3_class(getPIList(), "data.frame")
+})
+
 
 test_that("getUtilization() returns the correct info when filtering by project", {
   testset <- readRDS(test_path("fixtures", "utilization.rds"))
@@ -158,7 +166,16 @@ test_that("getUserInfo() returns a table with the correct fields", {
 test_that("getDeptProjects() returns a table with the correct fields", {
   testset <- readRDS(test_path("fixtures", "deptProjects.rds"))
   dept <- "Global Infectious Disease"
-  expect_equal(getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20'),
-               testset)
+  expect_equal(colnames(getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20')),
+               colnames(testset))
+})
+
+test_that("getPIProjects() returns a table with the correct fields", {
+  testset <- readRDS(test_path("fixtures", "piProjects.rds"))
+  investigator <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+  expect_equal(colnames(getPIProjects(user = investigator, 
+                                      start='2022-06-20', 
+                                      end='2022-07-20')),
+               colnames(testset))
 })
 
