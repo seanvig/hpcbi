@@ -274,22 +274,7 @@ ggplotly(p)
 ## CPUs
 
 ```{r}
-cpu_usage <- jobs %>% 
-  select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, ncpus, ngpus, peak_cpu_pct) %>% 
-  mutate(peak = peak_cpu_pct,
-         lying = ncpus - peak
-  ) %>% 
-  collect() %>% 
-  rename(requested = ncpus) %>% 
-  tidyr::pivot_longer(cols = c(requested, peak, ngpus, lying),
-                      names_to = "variable",
-                      names_transform = list(
-                        variable = ~ readr::parse_factor(.x, levels = c("requested", "peak", "ngpus", "lying"))
-                      ),
-                      values_to = "ncpus",
-                      values_drop_na = TRUE
-                      
-  ) 
+cpu_usage <- getCpuUsage(start = start, end = end, usercode = mneal1)
 
 cpu_usage
 ```

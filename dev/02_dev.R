@@ -51,6 +51,7 @@ golem::add_module(name = "tab_projects", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_topChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_utilChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_activeChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "plot_resourceChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "tab_etm", with_test = TRUE)
 golem::add_module(name = "tab_user", with_test = TRUE)
 golem::add_module(name = "tab_dept", with_test = TRUE)

@@ -18,8 +18,11 @@
 
 getJobLogs <- function(start, end, usercode) {
   data <- hpclog %>% 
-  filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-           end_datetm < to_date(end, 'yyyy-MM-DD'))
+    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+             end_datetm < to_date(end, 'yyyy-MM-DD')) %>% 
+    relocate(event_jobid) %>% 
+    relocate(ends_with("datetm"), .after=event_type) 
+  
   
   if(countRecords(data)==0){
     return(NULL)
@@ -79,6 +82,83 @@ getMemoryUsage <- function(start, end, usercode) {
                         values_to = "memory_gb",
                         
     )
+  
+  return(data)
+}
+
+
+#' Return cpu usage
+#' 
+#' @description Utility function that returns cpu profile for specified jobs.
+#' 
+#' @param start Start date
+#' @param end End date
+#' @param usercode A character vector of length 1 specifying the user code to
+#'   filter on.
+#'   
+#' @return A tibble or NULL
+#' 
+#' @examples 
+#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
+#' data <- getCpuUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)
+#' 
+
+getCpuUsage <- function(start, end, usercode) {
+  data <- getJobLogs(start, end, usercode)
+  
+  data %<>% 
+    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, ncpus, ngpus, peak_cpu_pct) %>% 
+    rename(peak = peak_cpu_pct) %>% 
+    mutate(lying = ncpus - peak) %>% 
+    collect() %>% 
+    rename(requested = ncpus) %>% 
+    tidyr::pivot_longer(cols = c(requested, peak, ngpus, lying),
+                        names_to = "variable",
+                        names_transform = list(
+                          variable = ~ readr::parse_factor(.x, levels = c("requested", "peak", "ngpus", "lying"))
+                        ),
+                        values_to = "ncpus",
+                        values_drop_na = TRUE
+                        
+    ) 
+  
+  return(data)
+  
+}
+
+#' Return time usage
+#' 
+#' @description Utility function that returns time profile for specified jobs.
+#' 
+#' @param start Start date
+#' @param end End date
+#' @param usercode A character vector of length 1 specifying the user code to
+#'   filter on.
+#'   
+#' @return A tibble or NULL
+#' 
+#' @examples 
+#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
+#' data <- getTimeUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)
+#' 
+
+getTimeUsage <- function(start, end, usercode) {
+  data <- getJobLogs(start, end, usercode)
+  
+  data %<>%
+    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, queue_datetm, duration_min) %>% 
+    collect() %>% 
+    mutate(queue = lubridate::time_length(start_datetm - queue_datetm, unit = "minute")) %>% 
+    rename(execution = duration_min) %>% 
+    tidyr::pivot_longer(cols = c(queue, execution),
+                        names_to = "variable",
+                        names_transform = list(
+                          variable = ~ readr::parse_factor(.x, levels = c("queue", "execution"))
+                        ),
+                        values_to = "time",
+                        values_drop_na = TRUE
+                        
+    ) 
   
   return(data)
 }

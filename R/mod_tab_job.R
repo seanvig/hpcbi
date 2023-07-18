@@ -43,16 +43,46 @@ mod_tab_job_ui <- function(id, label = "Job"){
         
       ),
       
-      column(width = 9,
-             box(title = 'Job', 
-                 status = 'primary',
+      column(width = 3,
+             box(title = 'Memory Usage', 
+                 background = 'light-blue',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
-                 withSpinner(plotlyOutput(ns("jobstats")))
+                 withSpinner(mod_plot_resourceChart_ui(ns('memory')))
+             )
+             
+      ),
+      
+      column(width = 3,
+             box(title = 'CPU Usage', 
+                 background = 'green',
+                 solidHeader = TRUE, collapsible = TRUE,
+                 width = NULL,
+                 withSpinner(mod_plot_resourceChart_ui(ns('cpus')))
+             )
+             
+      ),
+      
+      column(width = 3,
+             box(title = 'Time Usage', 
+                 background = 'purple',
+                 solidHeader = TRUE, collapsible = TRUE,
+                 width = NULL,
+                 withSpinner(mod_plot_resourceChart_ui(ns('time')))
              )
              
       )
-    )
+      
+    ),
+    
+    fluidRow(
+      box(title = "Job Information",
+          solidHeader = TRUE, 
+          collapsible = TRUE, collapsed = TRUE,
+          status = 'primary',
+          DT::DTOutput(ns("logs")),
+          width = 12)
+    ),
   )
 }
     
@@ -63,6 +93,19 @@ mod_tab_job_server <- function(id){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
+    ## Get logs for jobs
+    output$logs <- DT::renderDT({
+      data <- getJobLogs(start = input$dates[1], end = input$dates[2], usercode = input$user) %>% 
+        collect() %>%
+        arrange(event_jobid)
+      
+      DT::datatable(data, 
+                    options = list(
+                      autoWidth = TRUE,
+                      scrollX = TRUE
+      ))
+    })
+    
     ## General job profile charts ------------------
     ### Get memory profile for jobs
     
@@ -70,13 +113,25 @@ mod_tab_job_server <- function(id){
       getMemoryUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
     
-    output$jobstats <- renderPlotly({
-      p <- ggplot(memory_usage(), aes(x=variable, y=memory_gb, fill=variable)) +
-        geom_boxplot()
-      
-      ggplotly(p)
+    mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'))
+    
+    ### Get cpu profile for jobs
+    
+    cpu_usage <- reactive({
+      getCpuUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
- 
+    
+    mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'))
+    
+    ### Get time profile for jobs
+    
+    time_usage <- reactive({
+      getTimeUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
+    })
+    
+    mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'))
+    
+
   })
 }
     
