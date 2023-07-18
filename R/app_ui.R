@@ -8,9 +8,11 @@
 #' @noRd
 app_ui <- function(request) {
   
-  ## Sidebar layout 
+  ## Sidebar layout -------
   sidebar <- dashboardSidebar(
     sidebarMenu(
+      
+      menuItem("Jobs", tabName='jobs', icon=icon("building")),
       
       menuItem("Utilization", tabName='util', icon = icon("dashboard")),
       menuItem("User", tabName='user', icon=icon("user")),
@@ -34,7 +36,7 @@ app_ui <- function(request) {
     )
   )
   
-  ## Body layout
+  ## Body layout -----------
   body <- dashboardBody(
     # Font options for validation messages
     tags$head(
@@ -74,6 +76,11 @@ app_ui <- function(request) {
       # Cost recovery tab content
       tabItem(tabName='etm',
               mod_tab_etm_ui('etm')
+      ),
+      
+      # Jobs tab content
+      tabItem(tabName='jobs',
+              mod_tab_job_ui('jobs')
       )
     )
   )
