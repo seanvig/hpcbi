@@ -607,7 +607,10 @@ getDeptUtilization <- function(start, end){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    left_join(project_lan, by = "project_code") %>%
+    left_join(
+      (project_lan %>% filter(effective_start_date < to_date(end, 'yyyy-MM-DD') &
+                                effective_end_date >= to_date(start, 'yyyy-MM-DD'))), 
+      by = "project_code") %>%
     left_join(
       (lan %>% mutate(PI = coalesce(owner_email, pi_email_or_group_id))), 
       by = "lan_code"
