@@ -20,7 +20,7 @@ mod_plot_resourceChart_ui <- function(id, label="resourceChart"){
 #' plot_resourceChart Server Functions
 #'
 #' @noRd 
-mod_plot_resourceChart_server <- function(id, df, cols){
+mod_plot_resourceChart_server <- function(id, df, cols, index){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
@@ -32,11 +32,20 @@ mod_plot_resourceChart_server <- function(id, df, cols){
       data <- df()
     })
     
+    
     output$resources <- renderPlotly({
-      p <- ggplot(data(), aes_string(x='variable', y=cols()[1], fill='variable')) +
-        geom_boxplot() +
+      p <- ggplot() +
+        geom_boxplot(data(), mapping=aes_string(x='variable', y=cols()[1], fill='variable')) +
         ylab(cols()[1]) +
         theme(legend.position="none")
+      
+      if(length(index())){
+        selected <- data()[index(), ]
+        
+        p <- p + 
+          geom_jitter(selected, mapping=aes_string(x = 'variable', y=cols()[1]), 
+                      position=position_jitter(0.2), color='red', cex=1.2)
+      }
       
       ggplotly(p)
     })

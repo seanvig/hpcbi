@@ -106,6 +106,8 @@ mod_tab_job_server <- function(id){
       ))
     })
     
+    
+    
     ## General job profile charts ------------------
     ### Get memory profile for jobs
     
@@ -113,7 +115,7 @@ mod_tab_job_server <- function(id){
       getMemoryUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
     
-    mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'))
+    mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=reactive(input$logs_rows_selected))
     
     ### Get cpu profile for jobs
     
@@ -121,7 +123,7 @@ mod_tab_job_server <- function(id){
       getCpuUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
     
-    mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'))
+    mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=reactive(input$logs_rows_selected))
     
     ### Get time profile for jobs
     
@@ -129,7 +131,7 @@ mod_tab_job_server <- function(id){
       getTimeUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
     
-    mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'))
+    mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=reactive(input$logs_rows_selected))
     
 
   })
