@@ -40,11 +40,12 @@ mod_plot_resourceChart_server <- function(id, df, cols, index){
         theme(legend.position="none")
       
       if(length(index())){
-        selected <- data()[index(), ]
+        selected <- data() %>%
+          filter(event_jobid %in% index())
         
         p <- p + 
-          geom_jitter(selected, mapping=aes_string(x = 'variable', y=cols()[1]), 
-                      position=position_jitter(0.2), color='red', cex=1.2)
+          geom_jitter(selected, mapping=aes_string(x = 'variable', y=cols()[1], color = 'event_jobid'), 
+                      position=position_jitter(0.2), cex=1.2)
       }
       
       ggplotly(p)

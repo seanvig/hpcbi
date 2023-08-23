@@ -93,17 +93,25 @@ mod_tab_job_server <- function(id){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
-    ## Get logs for jobs
-    output$logs <- DT::renderDT({
-      data <- getJobLogs(start = input$dates[1], end = input$dates[2], usercode = input$user) %>% 
+    ## Get logs for jobs --------------------
+    ### Get log table
+    job_logs <- reactive({
+      getJobLogs(start = input$dates[1], end = input$dates[2], usercode = input$user) %>% 
         collect() %>%
         arrange(event_jobid)
-      
-      DT::datatable(data, 
+    })
+    
+    output$logs <- DT::renderDT({
+      DT::datatable(job_logs(), 
                     options = list(
                       autoWidth = TRUE,
                       scrollX = TRUE
       ))
+    })
+    
+    ### Capture selected event_jobid
+    jobid <- reactive({
+      job_logs()$event_jobid[input$logs_rows_selected]
     })
     
     
@@ -115,7 +123,7 @@ mod_tab_job_server <- function(id){
       getMemoryUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
     
-    mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=reactive(input$logs_rows_selected))
+    mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=jobid)
     
     ### Get cpu profile for jobs
     
@@ -123,7 +131,7 @@ mod_tab_job_server <- function(id){
       getCpuUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
     
-    mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=reactive(input$logs_rows_selected))
+    mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=jobid)
     
     ### Get time profile for jobs
     
@@ -131,7 +139,7 @@ mod_tab_job_server <- function(id){
       getTimeUsage(start = input$dates[1], end = input$dates[2], usercode = input$user)
     })
     
-    mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=reactive(input$logs_rows_selected))
+    mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=jobid)
     
 
   })
