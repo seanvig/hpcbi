@@ -1,0 +1,84 @@
+#' sub_selector UI Function
+#'
+#' @description A shiny Module.
+#'
+#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param selectionName Value, such as 'User', 'Project', that defines the values for the dropdown selector
+#' @param min,start Date values that define the Date selection input selector
+#'
+#' @noRd 
+#'
+#' @importFrom shiny NS tagList 
+#' @importFrom zeallot "%<-%"
+#' 
+mod_sub_selector_input <- function(id, selectionName, min, start){
+  stopifnot(!is.reactive(selectionName))
+  stopifnot(!is.reactive(min))
+  stopifnot(!is.reactive(start))
+
+  
+  c(selectionChoices, selectionDefault, groupChoices, groupDefault) %<-% selectChoices(selectionName)
+
+  
+  ns <- NS(id)
+  tagList(
+        selectInput(ns("selection"), selectionName,
+                    choices = selectionChoices,
+                    selected = selectionDefault),
+        selectInput(ns("group"), "Group",
+                    choices = groupChoices,
+                    selected = groupDefault),
+        dateRangeInput(ns("dates"), "Date range:",
+                       min = min,
+                       start = start,
+                       format = "yyyy-mm-dd"),
+    )
+}
+    
+#' sub_selector Server Functions
+#'
+#'@return list with following components
+#' \describe{
+#'   \item{selection}{reactive character string indicating input selection}
+#'   \item{group}{reactive character string indicating grouping variable selection}
+#'   \item{dates}{reactive datelist indicating the start and end date selection}
+#'   }
+#' @noRd 
+mod_sub_selector_server <- function(id){
+  moduleServer( id, function(input, output, session){
+    ns <- session$ns
+    
+    list(
+      selection = reactive(input$selection),
+      group = reactive(input$group),
+      dates = reactive(input$dates)
+    )
+  })
+}
+
+#' Test app to ensure components work properly
+#' 
+#' @noRd
+mod_sub_selector_app <- function(){
+  ui <- fluidPage(
+    mod_sub_selector_input('test', 'User', min=service_date, start = core_date),
+    verbatimTextOutput("user"),
+    verbatimTextOutput("group"),
+    verbatimTextOutput("dates")
+  )
+  
+  server <- function(input, output, session) {
+   selector <- mod_sub_selector_server('test')
+   output$user <- renderPrint(selector$selection())
+   output$group <- renderPrint(selector$group())
+   output$dates <- renderPrint(selector$dates())
+  }
+  
+  shinyApp(ui, server)
+}
+    
+## To be copied in the UI
+# mod_sub_selector_input("sub_selector_1")
+    
+## To be copied in the server
+# mod_sub_selector_server("sub_selector_1")

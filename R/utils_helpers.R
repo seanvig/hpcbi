@@ -49,6 +49,59 @@ mycurrency <- function(x){
   return(paste("$", formatC(as.numeric(x), format="f", digits=2, big.mark=",")))
 }
 
+selectChoices <- function(x){
+  
+  stopifnot(x %in% c("User", "Project", "Investigator", "Department"))
+  
+  selectionChoices <- switch(x,
+                             "User" =  getUserList(),
+                             "Project" = getProjectList(),
+                             "Investigator" = setNames(getPIList()$user_code, getPIList()$PI.name),
+                             "Department" = getDeptList()
+  )
+  
+  selectionDefault <- switch(x,
+                             "User" =  staylo,
+                             "Project" = RSC,
+                             "Investigator" = staylo,
+                             "Department" = 'Research Scientific Computing'
+  )
+  
+  groupChoices <- switch(x,
+                         "User" =  c(Queue = "queue", 
+                                     Tier = "tier", 
+                                     Project = "project_name",
+                                     None = "none"),
+                         "Project" = c(Queue="queue", 
+                                       Tier="tier", 
+                                       User="user_name",
+                                       None = "none"),
+                         "Investigator" = c(Queue="queue", 
+                                  Tier="tier", 
+                                  User="user_name", 
+                                  Project = "project_name",
+                                  None = "none"),
+                         "Department" = c(Queue="queue", 
+                                    Tier="tier", 
+                                    User="user_name", 
+                                    Project = "project_name",
+                                    None = "none")
+  )
+  
+  groupDefault <- switch(x,
+                         "User" =  "project_name",
+                         "Project" = "queue",
+                         "Investigator" = "project_name",
+                         "Department" = "project_name"
+  )
+  
+  return(
+    list(
+      selectionChoices, selectionDefault, groupChoices, groupDefault
+    )
+  )
+}
+
 
 ## Unparameterized queries -------------
 

@@ -27,6 +27,9 @@ mod_plot_utilChart_output <- function(id, label="utilChart") {
 #'
 #' @noRd 
 mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMilestones=reactive(FALSE)) {
+  stopifnot(is.reactive(df))
+  stopifnot(is.reactive(group))
+
   moduleServer(
     id,
     function(input, output, session) {

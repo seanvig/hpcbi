@@ -13,6 +13,8 @@
 #' @importFrom lubridate today
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
+#' 
+#'  
 
 mod_tab_user_ui <- function(id, label="User", date){
   # Namespace function
@@ -25,15 +27,7 @@ mod_tab_user_ui <- function(id, label="User", date){
                box(title = "User selection", 
                    solidHeader = TRUE, collapsible = TRUE,
                    background = "light-blue",
-                   selectInput(ns("user"), "User",
-                               choices = getUserList(),
-                               selected = staylo),
-                   selectInput(ns("group"), "Group",
-                               choices = c(Queue = "queue", 
-                                           Tier = "tier", 
-                                           Project = "project_name",
-                                           None = "none"),
-                               selected = "project_name"),
+                   mod_sub_selector_input(ns("user"), selectionName = "User", min=date, start=core_date),
                    width = 12
                )
              ),
@@ -48,68 +42,65 @@ mod_tab_user_ui <- function(id, label="User", date){
                
              )
       ),
-      
+
       column(width = 9,
-             box(title = 'Total utilization', 
-                 status = 'primary',
-                 solidHeader = TRUE, collapsible = TRUE,
-                 width = NULL,
-                 withSpinner(mod_plot_utilChart_output(ns("util")))
+             tabBox(width = NULL,
+                    tabPanel(title = 'Total Usage',
+                             box(title = 'Total utilization',
+                                 status = 'primary',
+                                 solidHeader = TRUE, collapsible = FALSE,
+                                 width = NULL,
+                                 withSpinner(mod_plot_utilChart_output(ns("util")))
+                             ),
+
+                             box(title = "Project Information",
+                                 solidHeader = TRUE,
+                                 collapsible = TRUE, collapsed = FALSE,
+                                 status = 'primary',
+                                 DT::DTOutput(ns("project")),
+                                 width = NULL)
+                    ),
+
+                    tabPanel(title = "Job Stats",
+                             mod_sub_job_ui(ns('jobs'))
+
+                    ),
+
+                    tabPanel(title = "User Stats",
+                             fluidRow(width = NULL,
+                                      box(title = "Top Projects",
+                                          background = "green",
+                                          mod_plot_topChart_output(ns('projects')),
+                                          width = 6),
+
+                                      box(title = "Top Queues and Charges",
+                                          background = "blue",
+                                          mod_plot_topChart_output(ns('queues')),
+                                          width = 6)
+                             )
+                    )
+
              )
       )
     ),
     
-    fluidRow(
-      box(title = "Project Information",
-          solidHeader = TRUE, 
-          collapsible = TRUE, collapsed = TRUE,
-          status = 'primary',
-          DT::DTOutput(ns("project")),
-          width = 12)
-    ),
-    
-    fluidRow(
-      box(title = "Date selection", 
-          solidHeader = TRUE, collapsible = TRUE,
-          background = "light-blue",
-          dateRangeInput(ns("dates"), "Date range:",
-                         min = date,
-                         start = core_date,
-                         format = "yyyy-mm-dd"), width=3),
-      
-      box(title = "Top Projects",
-          background = "green",
-          mod_plot_topChart_output(ns('projects')),
-          width = 4),
-      
-      box(title = "Top Queues and Charges",
-          background = "blue",
-          mod_plot_topChart_output(ns('queues')),
-          width = 4)
-    )
-    
- 
   )
 }
     
 #' tab_user Server Functions
 #'
 #' @noRd 
-mod_tab_user_server <- function(id, date, ...){
+mod_tab_user_server <- function(id, ...){
+
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
-    ## Total utilization ---------------
-    ### Total utilization query
-    utilization <- reactive({
-      getUtilization(start = input$dates[1], end=input$dates[2], usercode = input$user, groups = input$group)
-    })
-    
-    mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
+    ## Selector inputs
+    selector <- mod_sub_selector_server('user')
     
     ## User information ------------
     userInfo <- reactive({
-      getUserInfo(usercode=input$user)
+      getUserInfo(usercode=selector$selection())
     })
     
     output$info <- renderUI ({
@@ -123,40 +114,68 @@ mod_tab_user_server <- function(id, date, ...){
       
     })
     
-    ## Project & LANs associated with User ----------------
-    
+    ## Total utilization ---------------
+    ### Total utilization query
+    utilization <- reactive({
+      getUtilization(start = selector$dates()[1], end=selector$dates()[2], usercode = selector$selection(), groups = selector$group())
+    })
+
+    mod_plot_utilChart_server('util', df = utilization, group = selector$group)
+
+    ### Project & LANs associated with User
+
     output$project <- DT::renderDT({
-      getProjectLanInfo(usercode=input$user)
+      getProjectLanInfo(usercode=selector$selection())
     })
     
-    ## Top Projects used by User ---------------
+
+    ## User Stats --------------
+    ### Top Projects used by User
     projUtil <- reactive({
-      getProjectUtilization(start = input$dates[1], end=input$dates[2], 
-                         usercode=input$user
+      getProjectUtilization(start = selector$dates()[1], end=selector$dates()[2],
+                         usercode=selector$selection()
       )
     })
-    
-    
+
+
     mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization")),
                         line.color = "#7CAE00", point.color = "#00BE67",
                         tooltip = c("Project", "Utilization"))
-    
-    ## Top Queues and Charges used by User ---------------
-    
+
+    ### Top Queues and Charges used by User
+
     queueUtil <- reactive({
-      getQueueUtilization(start=input$dates[1], end=input$dates[2], usercode = input$user)
+      getQueueUtilization(start=selector$dates()[1], end=selector$dates()[2], usercode = selector$selection())
     })
-    
+
     mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
                         line.color = "#00BFC4", point.color = "#00A9FF",
                         tooltip = c("label", "Utilization"))
-    
-    
-    
-    
-    
- 
+
+
+    ## Job statistics ----------------------
+    mod_sub_job_server('jobs', user=selector$selection, dates=selector$dates)
+
   })
+}
+
+#' Test app to ensure components work properly
+#' 
+#' @noRd
+mod_tab_user_app <- function(date=core_date){
+ ui <- dashboardPage(
+    dashboardHeader(),
+    dashboardSidebar(),
+    dashboardBody(
+      mod_tab_user_ui('test', date = date)
+    )
+  )
+
+  server <- function(input, output, session){
+    mod_tab_user_server('test')
+  }
+
+  shinyApp(ui, server)
 }
     
 ## To be copied in the UI

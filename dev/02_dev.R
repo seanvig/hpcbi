@@ -56,7 +56,9 @@ golem::add_module(name = "tab_etm", with_test = TRUE)
 golem::add_module(name = "tab_user", with_test = TRUE)
 golem::add_module(name = "tab_dept", with_test = TRUE)
 golem::add_module(name = "tab_pi", with_test = TRUE)
-golem::add_module(name = "tab_job", with_test = TRUE)
+golem::add_module(name = "sub_job", with_test = TRUE)
+golem::add_module(name = "sub_selector", with_test = TRUE)
+
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
