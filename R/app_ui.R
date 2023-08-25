@@ -8,12 +8,15 @@
 #' @noRd
 app_ui <- function(request) {
   
-  ## Sidebar layout 
+  ## Sidebar layout -------
   sidebar <- dashboardSidebar(
     sidebarMenu(
+
+      menuItem("User", tabName='user', icon=icon("user")),      
+      # menuItem("Jobs", tabName='jobs', icon=icon("building")),
       
-      menuItem("Utilization", tabName='util', icon = icon("dashboard")),
-      menuItem("User", tabName='user', icon=icon("user")),
+      menuItem("Usage", tabName='util', icon = icon("dashboard")),
+
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("Investigator", tabName='pi', icon=icon("flask")),
       menuItem("Department", tabName='dept', icon=icon("building")),
@@ -34,7 +37,7 @@ app_ui <- function(request) {
     )
   )
   
-  ## Body layout
+  ## Body layout -----------
   body <- dashboardBody(
     # Font options for validation messages
     tags$head(
@@ -75,6 +78,11 @@ app_ui <- function(request) {
       tabItem(tabName='etm',
               mod_tab_etm_ui('etm')
       )
+      
+      # Jobs tab content
+      # tabItem(tabName='jobs',
+      #         mod_tab_job_ui('jobs')
+      # )
     )
   )
   

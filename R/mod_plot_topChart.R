@@ -21,6 +21,9 @@ mod_plot_topChart_output <- function(id, label="topChart") {
 #'
 #' @noRd 
 mod_plot_topChart_server <- function(id, df, cols, line.color, point.color, tooltip, ...) {
+  stopifnot(is.reactive(df))
+  stopifnot(is.reactive(cols))
+  
   
   moduleServer(
     id,

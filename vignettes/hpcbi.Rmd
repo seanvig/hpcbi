@@ -229,6 +229,115 @@ ggplotly(p)
 
 ```
 
+# Job stats
+
+```{r}
+start <- '2023-06-01'
+end <- '2023-07-18'
+mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
+
+
+jobs <- getJobLogs(start=start, end=end, usercode = mneal1)
+
+jobs
+```
+
+
+## Memory
+```{r}
+
+memory_usage <- getMemoryUsage(start = start, end=end, usercode = mneal1)
+
+memory_usage
+  
+```
+
+```{r}
+ggplot(memory_usage, aes(x=variable, y=memory_gb, fill=variable)) +
+  geom_boxplot()
+  
+```
+
+```{r}
+
+memory_usage %<>%
+  mutate(rundate = as.Date(lubridate::floor_date(end_datetm, unit='day')))
+
+p<- ggplot(subset(memory_usage, variable == 'lying'), aes(x=rundate, y=memory_gb, group=rundate, fill=variable)) +
+  geom_boxplot() +
+  stat_summary(fun=median, geom="line", aes(group=1))
+
+ggplotly(p)
+
+```
+
+## CPUs
+
+```{r}
+cpu_usage <- getCpuUsage(start = start, end = end, usercode = mneal1)
+
+cpu_usage
+```
+
+```{r}
+ggplot(cpu_usage, aes(x=variable, y=ncpus, fill=variable)) +
+  geom_boxplot()
+
+```
+
+```{r}
+
+cpu_usage %<>%
+  mutate(rundate = as.Date(lubridate::floor_date(end_datetm, unit='day')))
+
+p<- ggplot(subset(cpu_usage, variable == 'lying'), aes(x=rundate, y=ncpus, group=rundate, fill=variable)) +
+  geom_boxplot() +
+  stat_summary(fun=median, geom="line", aes(group=1))
+
+ggplotly(p)
+
+```
+## Time
+
+```{r}
+
+time_usage <- jobs %>% 
+  select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, queue_datetm, duration_min) %>% 
+  collect() %>% 
+  mutate(queue = lubridate::time_length(start_datetm - queue_datetm, unit = "minute")) %>% 
+  rename(execution = duration_min) %>% 
+  tidyr::pivot_longer(cols = c(queue, execution),
+                      names_to = "variable",
+                      names_transform = list(
+                        variable = ~ readr::parse_factor(.x, levels = c("queue", "execution"))
+                      ),
+                      values_to = "time",
+                      values_drop_na = TRUE
+                      
+  ) 
+
+time_usage
+```
+
+```{r}
+ggplot(time_usage, aes(x=variable, y=time, fill=variable)) +
+  geom_boxplot()
+```
+
+```{r}
+
+time_usage %<>%
+  mutate(rundate = as.Date(lubridate::floor_date(end_datetm, unit='day')))
+
+p<- ggplot(subset(time_usage, variable == 'queue'), aes(x=rundate, y=time, group=rundate, fill=variable)) +
+  geom_boxplot() +
+  stat_summary(fun=median, geom="line", aes(group=1))
+
+ggplotly(p)
+
+```
+
+
 # ETM data
 
 ## Build queries

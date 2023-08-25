@@ -51,16 +51,21 @@ golem::add_module(name = "tab_projects", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_topChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_utilChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_activeChart", with_test = TRUE) # Name of the module
+golem::add_module(name = "plot_resourceChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "tab_etm", with_test = TRUE)
 golem::add_module(name = "tab_user", with_test = TRUE)
 golem::add_module(name = "tab_dept", with_test = TRUE)
 golem::add_module(name = "tab_pi", with_test = TRUE)
+golem::add_module(name = "sub_job", with_test = TRUE)
+golem::add_module(name = "sub_selector", with_test = TRUE)
+
 
 ## Add helper functions ----
 ## Creates fct_* and utils_*
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
 golem::add_utils("billing", with_test = TRUE)
+golem::add_utils("jobs", with_test = TRUE)
 golem::add_fct("ilabapi", with_test = TRUE)
 golem::add_fct("gcp", with_test = TRUE)
 

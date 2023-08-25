@@ -1,0 +1,150 @@
+#' sub_job UI Function
+#'
+#' @description Module function that contains logic and layout for the 
+#'     job submodule
+#'
+#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param dates A date range consisting of start and end dates to parse logs. Usually passed through a data range input selector.
+#' @param user A user code for selecting a user to filter on. Usually passed through a selectInput selector.
+#' 
+#' @noRd 
+#'
+#' @import dplyr
+#' @importFrom shiny NS tagList 
+#' @importFrom lubridate today
+#' @importFrom magrittr "%<>%" "%>%"
+#' @importFrom shinycssloaders withSpinner
+#' 
+mod_sub_job_ui <- function(id, label = "Job"){
+  ns <- NS(id)
+  
+  fluidPage(
+    fluidRow(
+      column(width = 4,
+             box(title = 'Memory Usage', 
+                 background = 'light-blue',
+                 solidHeader = TRUE, collapsible = FALSE,
+                 width = NULL,
+                 withSpinner(mod_plot_resourceChart_ui(ns('memory')))
+             )
+             
+      ),
+      
+      column(width = 4,
+             box(title = 'CPU Usage', 
+                 background = 'green',
+                 solidHeader = TRUE, collapsible = FALSE,
+                 width = NULL,
+                 withSpinner(mod_plot_resourceChart_ui(ns('cpus')))
+             )
+             
+      ),
+      
+      column(width = 4,
+             box(title = 'Time Usage', 
+                 background = 'purple',
+                 solidHeader = TRUE, collapsible = FALSE,
+                 width = NULL,
+                 withSpinner(mod_plot_resourceChart_ui(ns('time')))
+             )
+             
+      )
+      
+    ),
+    
+    fluidRow(
+      box(title = "Job Information",
+          solidHeader = TRUE, 
+          collapsible = TRUE, collapsed = FALSE,
+          status = 'primary',
+          DT::DTOutput(ns("logs")),
+          width = 12)
+    ),
+  )
+}
+    
+#' sub_job Server Functions
+#'
+#' @noRd 
+mod_sub_job_server <- function(id, user, dates){
+  stopifnot(is.reactive(user))
+  stopifnot(is.reactive(dates))
+  
+  moduleServer( id, function(input, output, session){
+    ns <- session$ns
+    
+    ## Get logs for jobs --------------------
+    ### Get log table
+    job_logs <- reactive({
+      getJobLogs(start = dates()[1], end = dates()[2], usercode = user()) %>% 
+        collect() %>%
+        arrange(event_jobid)
+    })
+    
+    output$logs <- DT::renderDT({
+      DT::datatable(job_logs(), 
+                    options = list(
+                      autoWidth = TRUE,
+                      scrollX = TRUE
+      ))
+    })
+    
+    ### Capture selected event_jobid
+    jobid <- reactive({
+      job_logs()$event_jobid[input$logs_rows_selected]
+    })
+    
+    
+    
+    ## General job profile charts ------------------
+    ### Get memory profile for jobs
+    
+    memory_usage <- reactive({
+      getMemoryUsage(start = dates()[1], end = dates()[2], usercode = user())
+    })
+    
+    mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=jobid)
+    
+    ### Get cpu profile for jobs
+    
+    cpu_usage <- reactive({
+      getCpuUsage(start = dates()[1], end = dates()[2], usercode = user())
+    })
+    
+    mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=jobid)
+    
+    ### Get time profile for jobs
+    
+    time_usage <- reactive({
+      getTimeUsage(start = dates()[1], end = dates()[2], usercode = user())
+    })
+    
+    mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=jobid)
+    
+
+  })
+}
+
+
+#' Test app to ensure components work properly
+#' 
+#' @noRd
+mod_sub_job_app <- function(){
+  ui <- tagList(
+    mod_sub_selector_input("user", selectionName = "User", min=core_date, start=today()-30),
+    mod_sub_job_ui('test')
+  )
+  
+  server <- function(input, output, session) {
+    selector <- mod_sub_selector_server('user')
+    mod_sub_job_server('test', user=selector$selection, dates=selector$dates)
+  }
+  
+  shinyApp(ui, server)
+}
+    
+## To be copied in the UI
+# mod_sub_job_ui("sub_job_1")
+    
+## To be copied in the server
+# mod_sub_job_server("sub_job_1")
