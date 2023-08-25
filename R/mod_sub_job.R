@@ -4,7 +4,8 @@
 #'     job submodule
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#' @param date The start date for processing HPC utilization logs
+#' @param dates A date range consisting of start and end dates to parse logs. Usually passed through a data range input selector.
+#' @param user A user code for selecting a user to filter on. Usually passed through a selectInput selector.
 #' 
 #' @noRd 
 #'
