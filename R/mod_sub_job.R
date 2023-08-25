@@ -123,6 +123,24 @@ mod_sub_job_server <- function(id, user, dates){
 
   })
 }
+
+
+#' Test app to ensure components work properly
+#' 
+#' @noRd
+mod_sub_job_app <- function(){
+  ui <- tagList(
+    mod_sub_selector_input("user", selectionName = "User", min=core_date, start=today()-30),
+    mod_sub_job_ui('test')
+  )
+  
+  server <- function(input, output, session) {
+    selector <- mod_sub_selector_server('user')
+    mod_sub_job_server('test', user=selector$selection, dates=selector$dates)
+  }
+  
+  shinyApp(ui, server)
+}
     
 ## To be copied in the UI
 # mod_sub_job_ui("sub_job_1")

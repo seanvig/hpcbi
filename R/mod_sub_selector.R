@@ -32,6 +32,9 @@ mod_sub_selector_input <- function(id, selectionName, min, start){
                        min = min,
                        start = start,
                        format = "yyyy-mm-dd"),
+        actionButton(ns('month'), 'Last month' ),
+        actionButton(ns('year'), 'Last year' ),
+        actionButton(ns('alldates'), "All dates")
     )
 }
     
@@ -47,6 +50,21 @@ mod_sub_selector_input <- function(id, selectionName, min, start){
 mod_sub_selector_server <- function(id){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
+    
+    observeEvent(
+      input$month, {
+        updateDateRangeInput(session, "dates", start = today()-30, end=today())
+    })
+    
+    observeEvent(
+      input$year, {
+        updateDateRangeInput(session, "dates", start = today()-365, end=today())
+      })
+    
+    observeEvent(
+      input$alldates, {
+        updateDateRangeInput(session, "dates", start = core_date, end=today())
+      })
     
     list(
       selection = reactive(input$selection),
