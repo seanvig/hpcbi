@@ -45,9 +45,9 @@ app_ui <- function(request) {
     ),
     
     tabItems(
-      # Utilization tab content
+      # Usage tab content
       tabItem(tabName='util',
-              mod_tab_utilization_ui('util', date=service_date)
+              mod_tab_usage_ui('util', date=service_date)
       ),
       # Project tab content
       tabItem(tabName='proj',
@@ -88,7 +88,7 @@ app_ui <- function(request) {
     golem_add_external_resources(),
     # Your application UI logic
     dashboardPage(
-      dashboardHeader(title = "HPC Utilization"),
+      dashboardHeader(title = "HPC Usage"),
       sidebar,
       body
     )

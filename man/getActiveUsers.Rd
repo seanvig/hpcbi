@@ -11,7 +11,7 @@ getActiveUsers(start, end, threshold = 1e+05)
 
 \item{end}{End date}
 
-\item{threshold}{An integer value specifiying the monthly utilization threshold 
+\item{threshold}{An integer value specifiying the monthly usage threshold 
 over which a user is considered a power user.}
 }
 \value{

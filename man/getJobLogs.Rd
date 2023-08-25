@@ -4,7 +4,7 @@
 \alias{getJobLogs}
 \title{Return job logs}
 \usage{
-getJobLogs(start, end, usercode)
+getJobLogs(start, end, usercode = NULL, projectcode = NULL)
 }
 \arguments{
 \item{start}{Start date}

@@ -10,7 +10,7 @@
 #'
 #' @import dplyr
 #' @importFrom shiny NS tagList 
-#' @importFrom lubridate today
+#' @importFrom lubridate today "%m-%"
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
 #' 
@@ -26,7 +26,7 @@ mod_tab_user_ui <- function(id, label="User", date){
                box(title = "User selection", 
                    solidHeader = TRUE, collapsible = TRUE,
                    background = "light-blue",
-                   mod_sub_selector_input(ns("user"), selectionName = "User", min=date, start=core_date),
+                   mod_sub_selector_input(ns("user"), selectionName = "User", min=date, start=today() %m-% months(6)),
                    width = 12
                )
              ),
@@ -105,9 +105,7 @@ mod_tab_user_server <- function(id, ...){
       str3 <- paste0("<h4>Department:</h4> ",userInfo()$department)
       str4 <- paste0("<h4>Title:</h4> ",userInfo()$job_title)
       
-      
       HTML(paste(str1, str2, str3, str4, sep='<br/>'))
-      
     })
     
     ## Total usage ---------------

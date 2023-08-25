@@ -1,37 +1,37 @@
-#' tab_utilization UI Function
+#' tab_usage UI Function
 #'
 #' @description Module function that contains logic and layout for the 
-#' utilization tab
+#' usage tab
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#' @param date The start date for processing HPC utilization logs
+#' @param date The start date for processing HPC usage logs
 #'
 #' @noRd 
 #'
 #' @import dplyr
 #' @importFrom shiny NS tagList 
-#' @importFrom lubridate today
+#' @importFrom lubridate today "%m-%"
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
 
-mod_tab_utilization_ui <- function(id, label = "Utilization", date){
+mod_tab_usage_ui <- function(id, label = "Usage", date){
   # Namespace function
   ns <- NS(id)
   
   fluidPage(
     
-    ## Total utilization --------
+    ## Total usage --------
     fluidRow(
       tabBox(
-        tabPanel(title = 'Total utilization',
+        tabPanel(title = 'Total usage',
                  fluidRow(
                    column(width = 3,
-                          box(title = "Utilization Chart Options",
+                          box(title = "Usage Chart Options",
                               solidHeader = TRUE, collapsible = FALSE,
                               background = 'blue', width = NULL,
-                              dateRangeInput(ns("dates"), "Utilization date range:",
+                              dateRangeInput(ns("dates"), "Usage date range:",
                                              min = date,
-                                             start = core_date,
+                                             start = today() %m-% months(12),
                                              end = today(),
                                              format = "yyyy-mm-dd"),
                               selectInput(ns("group"), "Group",
@@ -128,18 +128,18 @@ mod_tab_utilization_ui <- function(id, label = "Utilization", date){
   )
 }
     
-#' utilization Server Functions
+#' usage Server Functions
 #'
 #' @noRd 
-mod_tab_utilization_server <- function(id, date,...) {
+mod_tab_usage_server <- function(id,...) {
   moduleServer(
     id,
     
     function(input, output, session) {
       
-      ## Total utilization ---------------
-      utilization <- reactive({
-        getUtilization(start = input$dates[1], end=input$dates[2], groups = input$group)
+      ## Total usage ---------------
+      usage <- reactive({
+        getUsage(start = input$dates[1], end=input$dates[2], groups = input$group)
       })
       
       markers <- reactive({
@@ -147,8 +147,8 @@ mod_tab_utilization_server <- function(id, date,...) {
         filter(date>=input$dates[1] & date<=input$dates[2])
       })
       
-      ### plot overall utilization
-      mod_plot_utilChart_server('util', df = utilization, group = reactive(input$group), markers=markers, showMilestones = reactive(input$milestones))
+      ### plot overall usage
+      mod_plot_utilChart_server('util', df = usage, group = reactive(input$group), markers=markers, showMilestones = reactive(input$milestones))
       
       
       ## Active users -------------------
@@ -162,7 +162,7 @@ mod_tab_utilization_server <- function(id, date,...) {
       ## Top Users ---------------
       ### Query to pull top users
       userUtil <- reactive({
-        getUserUtilization(start = input$dates[1], end=input$dates[2])
+        getUserUsage(start = input$dates[1], end=input$dates[2])
         
       })
       
@@ -172,14 +172,14 @@ mod_tab_utilization_server <- function(id, date,...) {
       })
       
       ### plot top users
-      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User")),
+      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Usage", "user_email", "User")),
                      line.color = "#7CAE00", point.color = "#00BE67",
-                     tooltip = c("label", "label2", "Utilization"))
+                     tooltip = c("label", "label2", "Usage"))
       
       ## Top Projects -----------------
       ### Query to pull top projects
       projUtil <- reactive({
-        getProjectUtilization(start=input$dates[1], end=input$dates[2])
+        getProjectUsage(start=input$dates[1], end=input$dates[2])
       })
       
       ### Total projects value box
@@ -188,16 +188,16 @@ mod_tab_utilization_server <- function(id, date,...) {
       })
       
       ### plot top projects
-      mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization", "Project")),
+      mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage", "Project")),
                      line.color = "#00BFC4", point.color = "#00A9FF",
-                     tooltip = c("label", "Utilization"))
+                     tooltip = c("label", "Usage"))
       
       
       
       ## Top Departments -----------
       ### Query to pull top departments
       deptUtil <- reactive({
-        getDeptUtilization(start=input$dates[1], end=input$dates[2]) 
+        getDeptUsage(start=input$dates[1], end=input$dates[2]) 
       })
       
       ### Total departments value box
@@ -206,17 +206,34 @@ mod_tab_utilization_server <- function(id, date,...) {
       })
       
       ### plot top departments
-      mod_plot_topChart_server('depts', df=deptUtil, cols=reactive(c("Department", "Utilization", "Department")),
+      mod_plot_topChart_server('depts', df=deptUtil, cols=reactive(c("Department", "Usage", "Department")),
                      line.color = "#FF61CC", point.color = "#C77CFF", 
-                     tooltip = c("label", "Utilization"))
+                     tooltip = c("label", "Usage"))
       
     }
   )
   
 }
+
+mod_tab_usage_app <- function(date = service_date) {
+  ui <- dashboardPage(
+    dashboardHeader(),
+    dashboardSidebar(),
+    dashboardBody(
+      mod_tab_usage_ui('test', date = date)
+    )
+  )
+  
+  server <- function(input, output, session) {
+    mod_tab_usage_server('test')
+  }
+  
+  
+  shinyApp(ui, server)
+}
     
 ## To be copied in the UI
-# mod_tab_utilization_ui("utilization_1")
+# mod_tab_usage_ui("usage_1")
     
 ## To be copied in the server
-# mod_tab_utilization_server("utilization_1")
+# mod_tab_usage_server("usage_1")
