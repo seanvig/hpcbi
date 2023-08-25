@@ -11,12 +11,8 @@ app_ui <- function(request) {
   ## Sidebar layout -------
   sidebar <- dashboardSidebar(
     sidebarMenu(
-
-      menuItem("User", tabName='user', icon=icon("user")),      
-      # menuItem("Jobs", tabName='jobs', icon=icon("building")),
-      
       menuItem("Usage", tabName='util', icon = icon("dashboard")),
-
+      menuItem("User", tabName='user', icon=icon("user")),      
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("Investigator", tabName='pi', icon=icon("flask")),
       menuItem("Department", tabName='dept', icon=icon("building")),

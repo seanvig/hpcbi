@@ -13,7 +13,7 @@
 #' @importFrom lubridate today
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
-mod_tab_projects_ui <- function(id, label = "Utilization", date){
+mod_tab_projects_ui <- function(id, label = "Projects", date){
   # Namespace function
   ns <- NS(id)
   

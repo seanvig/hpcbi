@@ -93,9 +93,7 @@ mod_sub_job_server <- function(id, user, dates){
     jobid <- reactive({
       job_logs()$event_jobid[input$logs_rows_selected]
     })
-    
-    
-    
+
     ## General job profile charts ------------------
     ### Get memory profile for jobs
     

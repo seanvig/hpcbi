@@ -4,7 +4,7 @@
 #'     users tab.
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#' @param date The start date for processing HPC utilization logs
+#' @param date The start date for processing HPC usage logs
 #' 
 #' @noRd 
 #'
@@ -15,7 +15,6 @@
 #' @importFrom shinycssloaders withSpinner
 #' 
 #'  
-
 mod_tab_user_ui <- function(id, label="User", date){
   # Namespace function
   ns <- NS(id)
@@ -39,17 +38,17 @@ mod_tab_user_ui <- function(id, label="User", date){
                  htmlOutput(ns("info")),
                  width = 12
                )
-               
              )
       ),
 
       column(width = 9,
              tabBox(width = NULL,
                     tabPanel(title = 'Total Usage',
-                             box(title = 'Total utilization',
+                             box(title = 'Total usage',
                                  status = 'primary',
                                  solidHeader = TRUE, collapsible = FALSE,
                                  width = NULL,
+                                 mod_sub_selector_inputGroups(ns("user"), selectionName="User", width='25%'),
                                  withSpinner(mod_plot_utilChart_output(ns("util")))
                              ),
                              
@@ -64,13 +63,10 @@ mod_tab_user_ui <- function(id, label="User", date){
                                           withSpinner(mod_plot_topChart_output(ns('queues'))),
                                           width = 6)
                              )
-                             
-
                     ),
 
                     tabPanel(title = "Job Stats",
                              mod_sub_job_ui(ns('jobs'))
-
                     ),
 
                     tabPanel(title = "Projects",
@@ -80,13 +76,10 @@ mod_tab_user_ui <- function(id, label="User", date){
                                  status = 'primary',
                                  DT::DTOutput(ns("project")),
                                  width = NULL)
-                             
                     )
-
              )
       )
-    ),
-    
+    )
   )
 }
     
@@ -118,51 +111,42 @@ mod_tab_user_server <- function(id, ...){
     })
     
     ## Total usage ---------------
-    ### Total utilization query
-    utilization <- reactive({
-      getUtilization(start = selector$dates()[1], end=selector$dates()[2], usercode = selector$selection(), groups = selector$group())
+    ### Total usage query
+    usage <- reactive({
+      getUsage(start = selector$dates()[1], end=selector$dates()[2], usercode = selector$selection(), groups = selector$group())
     })
 
-    mod_plot_utilChart_server('util', df = utilization, group = selector$group)
+    mod_plot_utilChart_server('util', df = usage, group = selector$group)
     
     ### Top Projects used by User
     projUtil <- reactive({
-      getProjectUtilization(start = selector$dates()[1], end=selector$dates()[2],
+      getProjectUsage(start = selector$dates()[1], end=selector$dates()[2],
                             usercode=selector$selection()
       )
     })
     
-    
-    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization")),
+    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage")),
                              line.color = "#7CAE00", point.color = "#00BE67",
-                             tooltip = c("Project", "Utilization"))
+                             tooltip = c("Project", "Usage"))
     
     ### Top Queues and Charges used by User
-    
     queueUtil <- reactive({
-      getQueueUtilization(start=selector$dates()[1], end=selector$dates()[2], usercode = selector$selection())
+      getQueueUsage(start=selector$dates()[1], end=selector$dates()[2], usercode = selector$selection())
     })
     
-    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
+    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Usage", "Cost")),
                              line.color = "#00BFC4", point.color = "#00A9FF",
-                             tooltip = c("label", "Utilization"))
+                             tooltip = c("label", "Usage"))
     
-
-    
-
     ## Job statistics ----------------------
     mod_sub_job_server('jobs', user=selector$selection, dates=selector$dates)
 
     ## Projects --------------
-    
     ### Project & LANs associated with User
     
     output$project <- DT::renderDT({
       getProjectLanInfo(usercode=selector$selection())
     })
-    
-
-
   })
 }
 

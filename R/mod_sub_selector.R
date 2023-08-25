@@ -16,18 +16,13 @@ mod_sub_selector_input <- function(id, selectionName, min, start){
   stopifnot(!is.reactive(min))
   stopifnot(!is.reactive(start))
 
-  
-  c(selectionChoices, selectionDefault, groupChoices, groupDefault) %<-% selectChoices(selectionName)
+  c(selectionChoices, selectionDefault) %<-% selectChoices(selectionName)[1:2]
 
-  
   ns <- NS(id)
   tagList(
         selectInput(ns("selection"), selectionName,
                     choices = selectionChoices,
                     selected = selectionDefault),
-        selectInput(ns("group"), "Group",
-                    choices = groupChoices,
-                    selected = groupDefault),
         dateRangeInput(ns("dates"), "Date range:",
                        min = min,
                        start = start,
@@ -37,6 +32,23 @@ mod_sub_selector_input <- function(id, selectionName, min, start){
         actionButton(ns('alldates'), "All dates")
     )
 }
+
+mod_sub_selector_inputGroups <- function(id, selectionName,...){
+  stopifnot(!is.reactive(selectionName))
+  
+  c(groupChoices, groupDefault) %<-% selectChoices(selectionName)[3:4]
+  
+  ns <- NS(id)
+  tagList(
+    selectInput(ns("group"), "Group",
+                choices = groupChoices,
+                selected = groupDefault,
+                ...
+                ),
+  )
+    
+}
+  
     
 #' sub_selector Server Functions
 #'
@@ -80,6 +92,7 @@ mod_sub_selector_server <- function(id){
 mod_sub_selector_app <- function(){
   ui <- fluidPage(
     mod_sub_selector_input('test', 'User', min=service_date, start = core_date),
+    mod_sub_selector_inputGroups('test', 'User'),
     verbatimTextOutput("user"),
     verbatimTextOutput("group"),
     verbatimTextOutput("dates")
