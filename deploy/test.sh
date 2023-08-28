@@ -26,12 +26,16 @@ echo "build_server = $BUILD_SERVER"
 echo "svc_user = $SVC_USER"
 echo "svc_pass = $SVC_PASS"
 
-echo "create working dir on build machine"
+echo "define artifact dir"
+ART_DIR=./artifacts
+echo $ART_DIR
+
+echo "create working dir on test machine"
 TEMP_DIR=$(sshpass -f $SVC_PASS ssh $SVC_USER@$TEST_SERVER "mktemp -d -p /home/$SVC_USER/bamboo_tmp")
 echo "created $TEMP_DIR"
 
 echo "copy repo to test machine tmp"
-sshpass -f $SVC_PASS scp -r * $SVC_USER@$TEST_SERVER:$TEMP_DIR
+sshpass -f $SVC_PASS scp -r $ART_DIR/* $SVC_USER@$TEST_SERVER:$TEMP_DIR
 
 echo "schedule the test remotely"
 sshpass -f $SVC_PASS ssh $SVC_USER@$TEST_SERVER "$TEMP_DIR/deploy/pbs_remote.sh $TEMP_DIR/deploy/test_hpcbi.pbs $TEMP_DIR" &
@@ -41,13 +45,13 @@ wait # wait for pbs job(s) to finish running
 echo "copy test output to bamboo machine"
 sshpass -f $SVC_PASS scp -r $SVC_USER@$TEST_SERVER:$TEMP_DIR/test-reports .
 
-echo "define artifact and deployment dirs"
-ART_DIR=./artifacts
-echo $ART_DIR
-
-echo "copy app files to artifact dir"
-mkdir $ART_DIR
-cp -R *.R *.md *.Rmd DESCRIPTION LICENSE NAMESPACE inst/ man/ R/ vignettes/ $ART_DIR/
+# echo "define artifact and deployment dirs"
+# ART_DIR=./artifacts
+# echo $ART_DIR
+# 
+# echo "copy app files to artifact dir"
+# mkdir $ART_DIR
+# cp -R *.R *.md *.Rmd DESCRIPTION LICENSE NAMESPACE inst/ man/ R/ vignettes/ tests/ $ART_DIR/
 
 echo "clean up test machine"
 sshpass -f $SVC_PASS ssh $SVC_USER@$TEST_SERVER "rm -rf $TEMP_DIR"
