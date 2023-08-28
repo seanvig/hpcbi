@@ -62,8 +62,8 @@ sshpass -f $SVC_NONSUDO_PASS ssh $DEPLOY_SERVER "rm -r $DEPLOY_PATH/*"
 # HTML_FILES=introToNGSData/*.html
 # TEMPLATE_FILES=introToNGSData/*.template
 
-echo "deploy artifacts"
-rsync -r $ART_DIR/* --exclude tests $DEPLOY_DIR_LOG/
+echo "deploy package artifacts"
+rsync -r $ART_DIR/* --exclude tests -f$DEPLOY_DIR_LOG/
 # sshpass -f $SVC_NONSUDO_PASS scp -r $ART_DIR/* $DEPLOY_SERVER:$DEPLOY_PATH/
 sshpass -f $SVC_NONSUDO_PASS rsync -r $ART_DIR/* --exclude tests $DEPLOY_SERVER:$DEPLOY_PATH/
 

@@ -50,7 +50,7 @@ echo "svc_pass = $SVC_PASS"
 # echo "remote job scheduled"
 # wait # wait for pbs jobs to finish running
 
-echo "copy build output to bamboo machine"
+echo "define artifacts directory"
 ART_DIR=./artifacts
 echo $ART_DIR
 mkdir $ART_DIR

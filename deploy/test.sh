@@ -35,7 +35,7 @@ TEMP_DIR=$(sshpass -f $SVC_PASS ssh $SVC_USER@$TEST_SERVER "mktemp -d -p /home/$
 echo "created $TEMP_DIR"
 
 echo "copy repo to test machine tmp"
-sshpass -f $SVC_PASS scp -r $ART_DIR/* $SVC_USER@$TEST_SERVER:$TEMP_DIR
+sshpass -f $SVC_PASS scp -r deploy/ $ART_DIR $SVC_USER@$TEST_SERVER:$TEMP_DIR
 
 echo "schedule the test remotely"
 sshpass -f $SVC_PASS ssh $SVC_USER@$TEST_SERVER "$TEMP_DIR/deploy/pbs_remote.sh $TEMP_DIR/deploy/test_hpcbi.pbs $TEMP_DIR" &
