@@ -4,7 +4,7 @@
 #'     department tab.
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#' @param date The start date for processing HPC utilization logs
+#' @param date The start date for processing HPC usage logs
 #' 
 #' @noRd 
 #'
@@ -17,7 +17,7 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
   ns <- NS(id)
   
   fluidPage(
-    ## Total utilization --------
+    ## Total usage --------
     fluidRow(
       column(width = 3,
              fluidRow(   
@@ -50,7 +50,7 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
       ),
       
       column(width = 9,
-             box(title = 'Total utilization', 
+             box(title = 'Total usage', 
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
@@ -96,19 +96,19 @@ mod_tab_dept_server <- function(id, date, ...){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
-    ## Total utilization ---------------
-    ### Total utilization query
+    ## Total usage ---------------
+    ### Total usage query
     deptProjCodes <- reactive({
       getDeptProjects(input$dept) %>% 
         select(project_code) %>% 
         pull()
     })
     
-    utilization <- reactive({
-      getUtilization(start = input$dates[1], end = input$dates[2], projectcode = deptProjCodes(), groups = input$group)
+    usage <- reactive({
+      getUsage(start = input$dates[1], end = input$dates[2], projectcode = deptProjCodes(), groups = input$group)
     })
     
-    mod_plot_utilChart_server('util', df = utilization, group = reactive(input$group))
+    mod_plot_utilChart_server('util', df = usage, group = reactive(input$group))
     
     ## Project & LANs associated with Dept ----------------
     
@@ -118,36 +118,36 @@ mod_tab_dept_server <- function(id, date, ...){
     
     ## Top Users by Department ---------------
     userUtil <- reactive({
-      getUserUtilization(start = input$dates[1], end=input$dates[2], projectcode = deptProjCodes())
+      getUserUsage(start = input$dates[1], end=input$dates[2], projectcode = deptProjCodes())
       
     })
     
-    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User")),
+    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Usage", "user_email", "User")),
                              line.color = "#7CAE00", point.color = "#00BE67",
-                             tooltip = c("label", "label2", "Utilization"))
+                             tooltip = c("label", "label2", "Usage"))
     
     
     ## Top Projects used by Department ---------------
     projUtil <- reactive({
-      getProjectUtilization(start = input$dates[1], end=input$dates[2], 
+      getProjectUsage(start = input$dates[1], end=input$dates[2], 
                             projectcode=deptProjCodes()
       )
     })
     
     
-    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization")),
+    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage")),
                              line.color = "#00BFC4", point.color = "#00A9FF",
-                             tooltip = c("Project", "Utilization"))
+                             tooltip = c("Project", "Usage"))
     
     ## Top Queues and Charges used by User ---------------
     
     queueUtil <- reactive({
-      getQueueUtilization(start=input$dates[1], end=input$dates[2], projectcode = deptProjCodes())
+      getQueueUsage(start=input$dates[1], end=input$dates[2], projectcode = deptProjCodes())
     })
     
-    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
+    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Usage", "Cost")),
                              line.color = "#FF61CC", point.color = "#C77CFF",
-                             tooltip = c("label", "Utilization"))
+                             tooltip = c("label", "Usage"))
     
     
     
