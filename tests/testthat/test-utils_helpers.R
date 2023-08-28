@@ -72,26 +72,26 @@ test_that("getPIList() returns a data frame", {
 })
 
 
-test_that("getUtilization() returns the correct info when filtering by project", {
-  testset <- readRDS(test_path("fixtures", "utilization.rds"))
-  expect_equal(getUtilization(start='2022-06-20', end='2022-07-20', 
+test_that("getUsage() returns the correct info when filtering by project", {
+  testset <- readRDS(test_path("fixtures", "usage.rds"))
+  expect_equal(getUsage(start='2022-06-20', end='2022-07-20', 
                               projectcode=RSC, 
                               groups='queue'), 
                testset)
 })
 
-test_that("getUtilization() returns the correct info when filtering by user", {
-  testset <- readRDS(test_path("fixtures", "utilization_user.rds"))
-  expect_equal(getUtilization(start='2022-06-20', end='2022-07-20', 
+test_that("getUsage() returns the correct info when filtering by user", {
+  testset <- readRDS(test_path("fixtures", "usage_user.rds"))
+  expect_equal(getUsage(start='2022-06-20', end='2022-07-20', 
                               usercode=staylo, 
                               groups='project_name'), 
                testset)
 })
 
 
-test_that("getUserUtilization() returns the correct info", {
-  testset <- readRDS(test_path("fixtures", "userUtilization.rds"))
-  expect_equal(getUserUtilization(start='2022-06-20', end='2022-07-20', 
+test_that("getUserUsage() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "userUsage.rds"))
+  expect_equal(getUserUsage(start='2022-06-20', end='2022-07-20', 
                                   usercode=staylo, 
                                   projectcode=RSC), 
                testset)
@@ -104,32 +104,32 @@ test_that("getActiveUsers() returns the correct info", {
                testset)
 })
 
-test_that("getQueueUtilization() returns the correct info", {
-  testset <- readRDS(test_path("fixtures", "queueUtilization.rds"))
-  expect_equal(getQueueUtilization(start="2022-06-20", end="2022-07-20", 
+test_that("getQueueUsage() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "queueUsage.rds"))
+  expect_equal(getQueueUsage(start="2022-06-20", end="2022-07-20", 
                                    usercode=staylo, 
                                    projectcode=RSC), 
                testset)
 })
 
-test_that("getProjectUtilization() returns the correct info when filtering on user", {
-  testset <- readRDS(test_path("fixtures", "projectUtilizationUser.rds"))
-  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-20',
+test_that("getProjectUsage() returns the correct info when filtering on user", {
+  testset <- readRDS(test_path("fixtures", "projectUsageUser.rds"))
+  expect_equal(getProjectUsage(start='2022-06-20', end='2022-07-20',
                                      usercode=staylo), 
                testset)
 })
 
-test_that("getProjectUtilization() returns the correct info when filtering on a project list", {
-  testset <- readRDS(test_path("fixtures", "projectUtilizationProj.rds"))
+test_that("getProjectUsage() returns the correct info when filtering on a project list", {
+  testset <- readRDS(test_path("fixtures", "projectUsageProj.rds"))
   projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
-  expect_equal(getProjectUtilization(start='2022-06-20', end='2022-07-20',
+  expect_equal(getProjectUsage(start='2022-06-20', end='2022-07-20',
                                      projectcode=projectcode), 
                testset)
 })
 
-test_that("getDeptUtilization() returns the correct info", {
-  testset <- readRDS(test_path("fixtures", "deptUtilization.rds"))
-  expect_equal(getDeptUtilization(start='2022-06-20', end='2022-07-20'), 
+test_that("getDeptUsage() returns the correct info", {
+  testset <- readRDS(test_path("fixtures", "deptUsage.rds"))
+  expect_equal(getDeptUsage(start='2022-06-20', end='2022-07-20'), 
                testset)
 })
 

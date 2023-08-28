@@ -20,7 +20,11 @@ mod_plot_resourceChart_ui <- function(id, label="resourceChart"){
 #' plot_resourceChart Server Functions
 #'
 #' @noRd 
-mod_plot_resourceChart_server <- function(id, df, cols, index){
+mod_plot_resourceChart_server <- function(id, df, cols, index=reactive(NULL)){
+  stopifnot(is.reactive(df))
+  stopifnot(is.reactive(cols))
+  stopifnot(is.reactive(index))
+  
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
@@ -31,8 +35,7 @@ mod_plot_resourceChart_server <- function(id, df, cols, index){
       
       data <- df()
     })
-    
-    
+
     output$resources <- renderPlotly({
       p <- ggplot() +
         geom_boxplot(data(), mapping=aes_string(x='variable', y=cols()[1], fill='variable')) +
@@ -50,9 +53,25 @@ mod_plot_resourceChart_server <- function(id, df, cols, index){
       
       ggplotly(p)
     })
-    
- 
   })
+}
+
+mod_plot_resourceChart_app <- function(){
+  ui <- tagList(
+    mod_sub_selector_input('user', "User", min=core_date, start=today()-30),
+    mod_plot_resourceChart_ui('test')
+  )
+  
+  server <- function(input, output, session) {
+    selector <- mod_sub_selector_server('user')
+    memory_usage <- reactive({
+      getMemoryUsage(start=selector$dates()[1], end=selector$dates()[2], usercode=selector$selection())
+    })
+
+    mod_plot_resourceChart_server('test', df = memory_usage, cols = reactive('memory_gb'))
+  }
+  
+  shinyApp(ui, server)
 }
     
 ## To be copied in the UI

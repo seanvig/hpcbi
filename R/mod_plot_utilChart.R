@@ -20,7 +20,7 @@
 
 mod_plot_utilChart_output <- function(id, label="utilChart") {
   ns <- NS(id)
-  plotlyOutput(ns("utilization"))
+  plotlyOutput(ns("usage"))
 }
 
 #' utilChart Server Functions
@@ -42,19 +42,19 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
         data <- df()
       })
       
-      output$utilization <- renderPlotly({
+      output$usage <- renderPlotly({
         
         p <- ggplot(data())
         
         if(is.null(group()) | !group() %in% colnames(data())){
-          p <- p + geom_bar(aes(x=rundate, y=Utilization,
+          p <- p + geom_bar(aes(x=rundate, y=Usage,
                                 text = paste0("Date: ", rundate, "<br>",
-                                              "Utilization: ", format(Utilization, scientific=TRUE, digits=4))),
+                                              "Usage: ", format(Usage, scientific=TRUE, digits=4))),
                             stat='identity')
         } else {
-          p <- p + geom_bar(aes(x=rundate, y=Utilization, fill=.data[[group()]],
+          p <- p + geom_bar(aes(x=rundate, y=Usage, fill=.data[[group()]],
                             text = paste0("Date: ", rundate, "<br>",
-                                          "Utilization: ", format(Utilization, scientific=TRUE, digits=4), "<br>",
+                                          "Usage: ", format(Usage, scientific=TRUE, digits=4), "<br>",
                                           .data[[group()]])),
                             stat='identity')
                   }
@@ -78,6 +78,25 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
       
     }
   )
+}
+
+mod_plot_utilChart_app <- function() {
+  ui <- tagList(
+    mod_sub_selector_input('user', "User", min=core_date, start=today()-365),
+    mod_sub_selector_inputGroups('user', 'User'),
+    mod_plot_utilChart_output('test')
+  )
+  
+  server <- function(input, output, session){
+    selector <- mod_sub_selector_server('user')
+    usage <- reactive({
+      getUsage(start = selector$dates()[1], end=selector$dates()[2], usercode = selector$selection(), groups = selector$group())
+    })
+    
+    mod_plot_utilChart_server('test', df = usage, group = selector$group)
+  }
+  
+  shinyApp(ui, server)
 }
 
 ## To be copied in the UI

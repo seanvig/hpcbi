@@ -20,11 +20,10 @@ mod_plot_topChart_output <- function(id, label="topChart") {
 #' topChart Server Functions
 #'
 #' @noRd 
-mod_plot_topChart_server <- function(id, df, cols, line.color, point.color, tooltip, ...) {
+mod_plot_topChart_server <- function(id, df, cols, line.color="#7CAE00", point.color= "#00BE67", tooltip=NULL, ...) {
   stopifnot(is.reactive(df))
   stopifnot(is.reactive(cols))
-  
-  
+
   moduleServer(
     id,
     
@@ -53,6 +52,27 @@ mod_plot_topChart_server <- function(id, df, cols, line.color, point.color, tool
       })
     }
   )
+}
+
+mod_plot_topChart_app <- function(){
+  ui <- tagList(
+    mod_sub_selector_input('user', "User", min=core_date, start=today()-365),
+    mod_plot_topChart_output('test')
+  )
+  
+  server <- function(input, output, session){
+    selector <- mod_sub_selector_server('user')
+    projUtil <- reactive({
+      getProjectUsage(start = selector$dates()[1], end=selector$dates()[2],
+                      usercode=selector$selection()
+      )
+    })
+    
+    mod_plot_topChart_server('test', df=projUtil, cols=reactive(c("Project", "Usage")),
+                             tooltip = c("Project", "Usage"))
+  }
+  
+  shinyApp(ui, server)
 }
 
 ## To be copied in the UI

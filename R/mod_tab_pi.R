@@ -4,7 +4,7 @@
 #'     investigator tab
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#' @param date The start date for processing HPC utilization logs
+#' @param date The start date for processing HPC usage logs
 #' 
 #' @noRd 
 #'
@@ -18,7 +18,7 @@ mod_tab_pi_ui <- function(id, label = "Investigator", date){
   ns <- NS(id)
   
   fluidPage(
-    ## Total utilization --------
+    ## Total usage --------
     fluidRow(
       column(width = 3,
              fluidRow(   
@@ -62,7 +62,7 @@ mod_tab_pi_ui <- function(id, label = "Investigator", date){
       ),
       
       column(width = 9,
-             box(title = 'Total utilization', 
+             box(title = 'Total usage', 
                  status = 'primary',
                  solidHeader = TRUE, collapsible = TRUE,
                  width = NULL,
@@ -118,7 +118,7 @@ mod_tab_pi_server <- function(id, date, ...){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
-    ## Total utilization Chart---------------
+    ## Total usage Chart---------------
     ### Get project codes for investigator
     project_codes <- reactive({
       data <- getPIProjects(user = input$pi, start = input$dates[1], end = input$dates[2]) %>%
@@ -126,12 +126,12 @@ mod_tab_pi_server <- function(id, date, ...){
         pull()
     })
     
-    ### Total utilization query
-    utilization <- reactive({
-      getUtilization(start = input$dates[1], end = input$dates[2], projectcode = project_codes(), groups = input$group)
+    ### Total usage query
+    usage <- reactive({
+      getUsage(start = input$dates[1], end = input$dates[2], projectcode = project_codes(), groups = input$group)
     })
     
-    mod_plot_utilChart_server('util',df = utilization, group = reactive(input$group))
+    mod_plot_utilChart_server('util',df = usage, group = reactive(input$group))
     
     ## PI information box ------------
     userInfo <- reactive({
@@ -168,38 +168,38 @@ mod_tab_pi_server <- function(id, date, ...){
     
     ## Top Users ---------------
     userUtil <- reactive({
-      getUserUtilization(start = input$dates[1], end=input$dates[2], 
+      getUserUsage(start = input$dates[1], end=input$dates[2], 
                          projectcode=project_codes()
       )
     })
     
     
-    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Utilization", "user_email", "User", "Cost")),
+    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Usage", "user_email", "User", "Cost")),
                              line.color = "#7CAE00", point.color = "#00BE67",
-                             tooltip = c("label", "label2", "label3", "Utilization"))
+                             tooltip = c("label", "label2", "label3", "Usage"))
     
     
     ## Top Projects ---------------
     projUtil <- reactive({
-      getProjectUtilization(start = input$dates[1], end=input$dates[2], 
+      getProjectUsage(start = input$dates[1], end=input$dates[2], 
                             projectcode = project_codes()
       )
     })
     
     
-    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Utilization")),
+    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage")),
                              line.color = "#7CAE00", point.color = "#00BE67",
-                             tooltip = c("Project", "Utilization"))
+                             tooltip = c("Project", "Usage"))
     
     ## Top Queues and Charges  ---------------
     
     queueUtil <- reactive({
-      getQueueUtilization(start=input$dates[1], end=input$dates[2], projectcode = project_codes())
+      getQueueUsage(start=input$dates[1], end=input$dates[2], projectcode = project_codes())
     })
     
-    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Utilization", "Cost")),
+    mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Usage", "Cost")),
                              line.color = "#00BFC4", point.color = "#00A9FF",
-                             tooltip = c("label", "Utilization"))
+                             tooltip = c("label", "Usage"))
     
     
     

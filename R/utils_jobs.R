@@ -16,7 +16,7 @@
 #' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
 #' data <- getJobLogs(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
 
-getJobLogs <- function(start, end, usercode) {
+getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
   data <- hpclog %>% 
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>% 
@@ -28,8 +28,12 @@ getJobLogs <- function(start, end, usercode) {
     return(NULL)
   }
   
+  if(!is.null(projectcode)){
+    data %<>%
+      filter(project_code %in% projectcode)
+  }
+  
   if(!is.null(usercode)){
-    
     user <- users %>%
       filter(user_code == usercode) %>%
       select(username) %>%
@@ -42,7 +46,6 @@ getJobLogs <- function(start, end, usercode) {
   if(countRecords(data)==0){
     return(NULL)
   }
-  
   
   return (data)
 }
@@ -70,6 +73,8 @@ getMemoryUsage <- function(start, end, usercode) {
   data %<>% 
     select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, memory_gb, peak_memory_gb, avg_memory_gb) %>% 
     mutate(lying = memory_gb - peak_memory_gb) %>% 
+    arrange(desc(end_datetm)) %>%
+    head(5000) %>% 
     collect() %>% 
     rename(requested = memory_gb,
            peak = peak_memory_gb,
@@ -110,6 +115,8 @@ getCpuUsage <- function(start, end, usercode) {
     select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, ncpus, ngpus, peak_cpu_pct) %>% 
     rename(peak = peak_cpu_pct) %>% 
     mutate(lying = ncpus - peak) %>% 
+    arrange(desc(end_datetm)) %>%
+    head(5000) %>% 
     collect() %>% 
     rename(requested = ncpus) %>% 
     tidyr::pivot_longer(cols = c(requested, peak, ngpus, lying),
@@ -147,6 +154,8 @@ getTimeUsage <- function(start, end, usercode) {
   
   data %<>%
     select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, queue_datetm, duration_min) %>% 
+    arrange(desc(end_datetm)) %>%
+    head(5000) %>% 
     collect() %>% 
     mutate(queue = lubridate::time_length(start_datetm - queue_datetm, unit = "minute")) %>% 
     rename(execution = duration_min) %>% 

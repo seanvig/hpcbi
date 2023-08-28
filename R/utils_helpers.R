@@ -166,7 +166,8 @@ getTotalDepts <- function() {
 #' @return A named character vector of project codes
 #' @examples
 #' \dontrun{
-#' getProjectList()
+#' data <- getProjectList()
+#' data
 #' }
 
 getProjectList <- function(){
@@ -175,6 +176,9 @@ getProjectList <- function(){
     arrange(project_name) %>%
     collect() %>%
     tibble::deframe()
+  
+  names(data) <- paste0(names(data), " (", data, ")")
+  return(data)
 }
 
 
@@ -185,8 +189,10 @@ getProjectList <- function(){
 #' @return A named character vector of user codes
 #' @examples
 #' \dontrun{
-#' getUserList()
+#' data <- getUserList()
+#' data
 #' }
+#' @import stringr
 
 getUserList <- function(){
   data <- users %>%
@@ -195,10 +201,14 @@ getUserList <- function(){
     collect() 
   
   
-  user.name <- gsub("(.+)@.+", "\\1", data$user_email)
-  name <- paste0(data$username, " (", user.name, ")")
+  user.name <- gsub("(.+)\\.(.+)@.+", "\\2, \\1", data$user_email) %>%
+    stringr::str_to_title()
+  
+  name <- paste0(user.name, " (",  data$username, ")")
   usercode <- data$user_code
   names(usercode) <- name
+  
+  usercode <- usercode[sort(name)]
   
   return(usercode)
 }
@@ -248,11 +258,11 @@ getPIList <- function() {
 
 ## Parameterized queries ----------------
 
-#' Return utilization summary
+#' Return usage summary
 #' 
 #' @description 
-#' Returns summary of utilization between a specified start date and the
-#' present. Utilization is binned by month and tier. Additional filters can be
+#' Returns summary of usage between a specified start date and the
+#' present. Usage is binned by month and tier. Additional filters can be
 #' added using the projectcode and groups parameters. If a given query yields no
 #' records, a NULL result is returned. 
 #' 
@@ -276,13 +286,13 @@ getPIList <- function() {
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #' 
-#' data <- getUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
+#' data <- getUsage(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
 #' data
-#' data <- getUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
+#' data <- getUsage(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
 #' data
 
 
-getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups=NULL, threshold = 1000000){
+getUsage <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups=NULL, threshold = 1000000){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
@@ -350,21 +360,21 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
   
   data %<>%
     summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
-              Utilization = sum(units, na.rm = TRUE)) %>%
+              Usage = sum(units, na.rm = TRUE)) %>%
     arrange(rundate) %>% 
     collect() %>%
     mutate(rundate = as.Date(rundate))
 }
 
 
-#' Return utilization
+#' Return usage
 #'
-#' @description A finer grained version of `getUtilization`. This calculates
-#'   utilization per user, usually filtered by projectcode.If a given query
+#' @description A finer grained version of `getUsage`. This calculates
+#'   usage per user, usually filtered by projectcode.If a given query
 #'   yields no records, a NULL result is returned.
 #'
 #'   The output is usually further summarized and refined using
-#'   `getUserUtilization` or `getQueueUtilization`.
+#'   `getUserUsage` or `getQueueUsage`.
 #'
 #' @param start Start date
 #' @param end End date
@@ -379,10 +389,10 @@ getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' data <- filterUtilization(start='2022-06-20', end='2022-07-19', usercode=staylo, projectcode=RSC)
+#' data <- filterUsage(start='2022-06-20', end='2022-07-19', usercode=staylo, projectcode=RSC)
 #' data
 
-filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
+filterUsage <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
@@ -430,10 +440,10 @@ filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   
 }
 
-#' Summarize utilization by user
+#' Summarize usage by user
 #'
-#' @description Further refinement of `filterUtilization`. Summarizes
-#'   utilization and cost per user, usually for a given project. Used to produce
+#' @description Further refinement of `filterUsage`. Summarizes
+#'   usage and cost per user, usually for a given project. Used to produce
 #'   a top chart by user.
 #'
 #' @param start Start date
@@ -449,11 +459,11 @@ filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #' 
-#' data <- getUserUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, projectcode=RSC)
+#' data <- getUserUsage(start='2022-06-20', end='2022-07-20', usercode=staylo, projectcode=RSC)
 #' data
 #' 
-getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
-  data <- filterUtilization(start, end, usercode, projectcode)
+getUserUsage <- function(start, end, usercode=NULL, projectcode=NULL){
+  data <- filterUsage(start, end, usercode, projectcode)
   
   if(is.null(data)){
     return(NULL)
@@ -462,16 +472,16 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   
   data %<>%
     group_by(user_name, user_email) %>%
-    summarize(utilization = sum(units, na.rm=TRUE),
+    summarize(usage = sum(units, na.rm=TRUE),
               cost = sum(units, na.rm=TRUE) * 0.0002 ) %>%
-    select(user_name, user_email, utilization,cost )%>%
+    select(user_name, user_email, usage,cost )%>%
     collect() %>%
     ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(user_name = forcats::fct_reorder(user_name, utilization),
+    arrange(desc(usage)) %>%
+    mutate(user_name = forcats::fct_reorder(user_name, usage),
            cost = mycurrency(cost)) %>% 
     rename(User = user_name,
-           Utilization = utilization,
+           Usage = usage,
            Cost = cost)
 }
 
@@ -484,7 +494,7 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #'
 #' @param start Start date
 #' @param end End date
-#' @param threshold An integer value specifiying the monthly utilization threshold 
+#' @param threshold An integer value specifiying the monthly usage threshold 
 #'   over which a user is considered a power user.
 #'   
 #' @return A tibble or NULL
@@ -501,13 +511,13 @@ getActiveUsers <- function(start, end, threshold = 100000){
       rundate = date_trunc('month', end_datetm),
     ) %>%
     group_by(user_name, rundate) %>%
-    summarise(utilization = sum(units, na.rm=TRUE)) %>%
+    summarise(usage = sum(units, na.rm=TRUE)) %>%
     
     group_by(rundate) %>%
     mutate(
       usertype = case_when(
-        utilization >= threshold ~ "Power users",
-        utilization > 0 ~ "Regular users"
+        usage >= threshold ~ "Power users",
+        usage > 0 ~ "Regular users"
         )
       ) %>%
     
@@ -518,10 +528,10 @@ getActiveUsers <- function(start, end, threshold = 100000){
     mutate(rundate = as.Date(rundate))
   }
 
-#' Summarize utilization by queue
+#' Summarize usage by queue
 #'
-#' @description Further refinement of `filterUtilization`. Summarizes
-#'   utilization and cost per queue, usually for a given project.Used to produce
+#' @description Further refinement of `filterUsage`. Summarizes
+#'   usage and cost per queue, usually for a given project.Used to produce
 #'   a top chart by queue.
 #'
 #' @param start Start date
@@ -537,11 +547,11 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' data <- getQueueUtilization(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
+#' data <- getQueueUsage(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
 #' data
 #'
-getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
-  data <- filterUtilization(start, end, usercode, projectcode)
+getQueueUsage <- function(start, end, usercode=NULL, projectcode=NULL){
+  data <- filterUsage(start, end, usercode, projectcode)
   
   if(is.null(data)){
     return(NULL)
@@ -549,23 +559,23 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   
   data %<>%
     group_by(queue) %>%
-    summarize(utilization = sum(units, na.rm=TRUE),
+    summarize(usage = sum(units, na.rm=TRUE),
               cost = sum(units, na.rm=TRUE) * 0.0002) %>%
-    select(queue, utilization, cost )%>%
+    select(queue, usage, cost )%>%
     collect() %>%
     ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(queue = forcats::fct_reorder(queue, utilization),
+    arrange(desc(usage)) %>%
+    mutate(queue = forcats::fct_reorder(queue, usage),
            cost = mycurrency(cost)) %>% 
     rename(Queue = queue,
-           Utilization = utilization,
+           Usage = usage,
            Cost =cost)
   
 }
 
-#' Summarize utilization by project
+#' Summarize usage by project
 #'
-#' @description Summarizes utilization and cost per project, for a given date
+#' @description Summarizes usage and cost per project, for a given date
 #'   range. Used to produce a top chart by project.
 #'
 #' @param start Start date
@@ -579,15 +589,15 @@ getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #'
 #' @examples
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data <- getProjectUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
 #' data
 #' 
 #' projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
-#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', projectcode=projectcode)
+#' data <- getProjectUsage(start='2022-06-20', end='2022-07-20', projectcode=projectcode)
 #' data
 #' 
     
-getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
+getProjectUsage <- function(start, end, usercode=NULL, projectcode=NULL){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
@@ -625,25 +635,25 @@ getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
   data %<>%
     select(project_name, units, end_datetm) %>%
     group_by(project_name) %>%
-    summarize(utilization = sum(units, na.rm=TRUE),
+    summarize(usage = sum(units, na.rm=TRUE),
               cost = sum(units, na.rm=TRUE) * 0.0002) %>%
     collect() 
   
   data %<>%
     tidyr::replace_na(list(project_name="Unknown")) %>%
     ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(project_name = forcats::fct_reorder(project_name, utilization),
+    arrange(desc(usage)) %>%
+    mutate(project_name = forcats::fct_reorder(project_name, usage),
            cost = mycurrency(cost)) %>% 
     rename(Project = project_name,
-           Utilization = utilization,
+           Usage = usage,
            Cost = cost)
   
 }
 
-#' Summarize utilization by department
+#' Summarize usage by department
 #'
-#' @description Summarizes utilization and cost per department, for a given date
+#' @description Summarizes usage and cost per department, for a given date
 #'   range. Used to produce a top chart by department
 #'
 #' @param start Start date
@@ -652,11 +662,11 @@ getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' @return A tibble or NULL
 #'
 #' @examples
-#' data <- getDeptUtilization(start='2022-06-20', end='2022-07-20')
+#' data <- getDeptUsage(start='2022-06-20', end='2022-07-20')
 #' data
 #' 
     
-getDeptUtilization <- function(start, end){
+getDeptUsage <- function(start, end){
   data <- hpclog %>%
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
@@ -671,14 +681,14 @@ getDeptUtilization <- function(start, end){
     left_join(users, by=c("PI"="user_email")) %>%
     select(department, units, end_datetm, user_name) %>%
     group_by(department) %>%
-    summarize(utilization = sum(units, na.rm=TRUE)) %>%
+    summarize(usage = sum(units, na.rm=TRUE)) %>%
     collect() %>%
     mutate(department = replace(department, (department =="" | is.na(department)), "Unknown")) %>%
     ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(department = forcats::fct_reorder(department, utilization)) %>% 
+    arrange(desc(usage)) %>%
+    mutate(department = forcats::fct_reorder(department, usage)) %>% 
     rename(Department = department,
-           Utilization = utilization) 
+           Usage = usage) 
   
 }
 

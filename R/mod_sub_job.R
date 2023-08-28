@@ -53,6 +53,10 @@ mod_sub_job_ui <- function(id, label = "Job"){
     ),
     
     fluidRow(
+      p(class = "text-muted",
+        "*Note: Stats limited to the most recent 5000 jobs.",
+        style = "color:black"
+      ),
       box(title = "Job Information",
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = FALSE,
@@ -66,9 +70,10 @@ mod_sub_job_ui <- function(id, label = "Job"){
 #' sub_job Server Functions
 #'
 #' @noRd 
-mod_sub_job_server <- function(id, user, dates){
+mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), dates){
   stopifnot(is.reactive(user))
   stopifnot(is.reactive(dates))
+  stopifnot(is.reactive(project))
   
   moduleServer( id, function(input, output, session){
     ns <- session$ns
@@ -76,9 +81,10 @@ mod_sub_job_server <- function(id, user, dates){
     ## Get logs for jobs --------------------
     ### Get log table
     job_logs <- reactive({
-      getJobLogs(start = dates()[1], end = dates()[2], usercode = user()) %>% 
-        collect() %>%
-        arrange(event_jobid)
+      getJobLogs(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project()) %>% 
+        arrange(desc(end_datetm)) %>%
+        head(5000) %>% 
+        collect() 
     })
     
     output$logs <- DT::renderDT({
@@ -93,12 +99,9 @@ mod_sub_job_server <- function(id, user, dates){
     jobid <- reactive({
       job_logs()$event_jobid[input$logs_rows_selected]
     })
-    
-    
-    
+
     ## General job profile charts ------------------
     ### Get memory profile for jobs
-    
     memory_usage <- reactive({
       getMemoryUsage(start = dates()[1], end = dates()[2], usercode = user())
     })
@@ -106,7 +109,6 @@ mod_sub_job_server <- function(id, user, dates){
     mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=jobid)
     
     ### Get cpu profile for jobs
-    
     cpu_usage <- reactive({
       getCpuUsage(start = dates()[1], end = dates()[2], usercode = user())
     })
@@ -114,13 +116,11 @@ mod_sub_job_server <- function(id, user, dates){
     mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=jobid)
     
     ### Get time profile for jobs
-    
     time_usage <- reactive({
       getTimeUsage(start = dates()[1], end = dates()[2], usercode = user())
     })
     
     mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=jobid)
-    
 
   })
 }
@@ -131,13 +131,13 @@ mod_sub_job_server <- function(id, user, dates){
 #' @noRd
 mod_sub_job_app <- function(){
   ui <- tagList(
-    mod_sub_selector_input("user", selectionName = "User", min=core_date, start=today()-30),
+    mod_sub_selector_input("user", selectionName = "Project", min=core_date, start=today()-30),
     mod_sub_job_ui('test')
   )
   
   server <- function(input, output, session) {
     selector <- mod_sub_selector_server('user')
-    mod_sub_job_server('test', user=selector$selection, dates=selector$dates)
+    mod_sub_job_server('test', project=selector$selection, dates=selector$dates)
   }
   
   shinyApp(ui, server)
