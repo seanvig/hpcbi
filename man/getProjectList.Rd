@@ -14,6 +14,7 @@ Used to populate `selectInput` dropdown
 }
 \examples{
 \dontrun{
-getProjectList()
+data <- getProjectList()
+data
 }
 }

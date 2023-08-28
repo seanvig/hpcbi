@@ -14,6 +14,7 @@ Used to populate `selectInput` dropdown
 }
 \examples{
 \dontrun{
-getUserList()
+data <- getUserList()
+data
 }
 }

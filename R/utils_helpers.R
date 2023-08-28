@@ -166,7 +166,8 @@ getTotalDepts <- function() {
 #' @return A named character vector of project codes
 #' @examples
 #' \dontrun{
-#' getProjectList()
+#' data <- getProjectList()
+#' data
 #' }
 
 getProjectList <- function(){
@@ -175,6 +176,9 @@ getProjectList <- function(){
     arrange(project_name) %>%
     collect() %>%
     tibble::deframe()
+  
+  names(data) <- paste0(names(data), " (", data, ")")
+  return(data)
 }
 
 
@@ -185,8 +189,10 @@ getProjectList <- function(){
 #' @return A named character vector of user codes
 #' @examples
 #' \dontrun{
-#' getUserList()
+#' data <- getUserList()
+#' data
 #' }
+#' @import stringr
 
 getUserList <- function(){
   data <- users %>%
@@ -195,10 +201,14 @@ getUserList <- function(){
     collect() 
   
   
-  user.name <- gsub("(.+)@.+", "\\1", data$user_email)
-  name <- paste0(data$username, " (", user.name, ")")
+  user.name <- gsub("(.+)\\.(.+)@.+", "\\2, \\1", data$user_email) %>%
+    stringr::str_to_title()
+  
+  name <- paste0(user.name, " (",  data$username, ")")
   usercode <- data$user_code
   names(usercode) <- name
+  
+  usercode <- usercode[sort(name)]
   
   return(usercode)
 }
