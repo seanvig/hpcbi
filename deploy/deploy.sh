@@ -63,9 +63,8 @@ sshpass -f $SVC_NONSUDO_PASS ssh $DEPLOY_SERVER "rm -r $DEPLOY_PATH/*"
 # TEMPLATE_FILES=introToNGSData/*.template
 
 echo "deploy package artifacts"
-rsync -r $ART_DIR/* --exclude tests/ $DEPLOY_DIR_LOG/
-# sshpass -f $SVC_NONSUDO_PASS scp -r $ART_DIR/* $DEPLOY_SERVER:$DEPLOY_PATH/
-sshpass -f $SVC_NONSUDO_PASS rsync -r $ART_DIR/* --exclude tests/ $DEPLOY_SERVER:$DEPLOY_PATH/
+rsync -r $ART_DIR/* --exclude tests/ -f$DEPLOY_DIR_LOG/ || { echo 'package copy to log failed'; exit 1; }
+sshpass -f $SVC_NONSUDO_PASS rsync -r $ART_DIR/* --exclude tests/ $DEPLOY_SERVER:$DEPLOY_PATH/ || { echo 'package copy failed'; exit 1; }
 
 
 # cp -R $ART_DIR/$HTML_FILES $DEPLOY_DIR/$HTML_FILES
