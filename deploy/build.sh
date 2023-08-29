@@ -38,24 +38,13 @@ echo "build_server = $BUILD_SERVER"
 echo "svc_user = $SVC_USER"
 echo "svc_pass = $SVC_PASS"
 
-echo "create working dir on build machine"
-TEMP_DIR=$(sshpass -f $SVC_PASS ssh $SVC_USER@$BUILD_SERVER "mktemp -d -p /home/$SVC_USER/bamboo_tmp")
-echo "created $TEMP_DIR"
 
-echo "copy repo to build machine tmp"
-sshpass -f $SVC_PASS scp -r * $SVC_USER@$BUILD_SERVER:$TEMP_DIR
+echo "define artifacts directory"
+ART_DIR=./artifacts
+echo $ART_DIR
+mkdir $ART_DIR
+cp -R *.R *.md *.Rmd DESCRIPTION LICENSE NAMESPACE inst/ man/ R/ vignettes/ tests/ $ART_DIR/
 
-echo "schedule the build remotely"
-# sshpass -f $SVC_PASS ssh $SVC_USER@$BUILD_SERVER "$TEMP_DIR/deploy/pbs_remote.sh $TEMP_DIR/introToNGSData/introToNGSData.pbs $TEMP_DIR" &
-echo "remote job scheduled"
-wait # wait for pbs jobs to finish running
-
-echo "copy build output to bamboo machine"
-rm -rf results
-sshpass -f $SVC_PASS scp -r $SVC_USER@$BUILD_SERVER:$TEMP_DIR/results .
-
-echo "clean up build machine"
-sshpass -f $SVC_PASS ssh $SVC_USER@$BUILD_SERVER "rm -rf $TEMP_DIR"
 
 echo "FINISHED BUILD"
 exit

@@ -13,13 +13,13 @@ module use /depot/rhel/easybuild/modules/all/
 module load R/4.1.0-foss-2020b
 
 # bamboo automation assumes workingdir is environment variable TEMP_DIR passed in from qsub -v
-cd $TEMP_DIR
+cd $TEMP_DIR/artifacts
 
 # prepare deployment dir
-mkdir -p test-reports
+mkdir -p $TEMP_DIR/test-reports
 
 # execute test suite
 Rscript --vanilla -e 'options(testthat.output_file = "test-out.xml"); devtools::test(reporter="junit", load_helpers=TRUE)'
 
 # Move test output
-mv tests/testthat/test-out.xml test-reports/test-out.xml
+mv tests/testthat/test-out.xml $TEMP_DIR/test-reports/test-out.xml
