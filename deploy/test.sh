@@ -45,14 +45,6 @@ wait # wait for pbs job(s) to finish running
 echo "copy test output to bamboo machine"
 sshpass -f $SVC_PASS scp -r $SVC_USER@$TEST_SERVER:$TEMP_DIR/test-reports .
 
-# echo "define artifact and deployment dirs"
-# ART_DIR=./artifacts
-# echo $ART_DIR
-# 
-# echo "copy app files to artifact dir"
-# mkdir $ART_DIR
-# cp -R *.R *.md *.Rmd DESCRIPTION LICENSE NAMESPACE inst/ man/ R/ vignettes/ tests/ $ART_DIR/
-
 echo "clean up test machine"
 sshpass -f $SVC_PASS ssh $SVC_USER@$TEST_SERVER "rm -rf $TEMP_DIR"
 

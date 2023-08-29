@@ -52,34 +52,16 @@ echo $DEPLOY_SERVER
 echo $DEPLOY_PATH
 
 
-
 echo "clean out deploy_log_dir"
 rm -rf $DEPLOY_DIR_LOG/*
 
 echo "clean out deploy_dir"
 sshpass -f $SVC_NONSUDO_PASS ssh $DEPLOY_SERVER "rm -r $DEPLOY_PATH/*"
 
-# HTML_FILES=introToNGSData/*.html
-# TEMPLATE_FILES=introToNGSData/*.template
-
 echo "deploy package artifacts"
 rsync -r $ART_DIR/* --exclude tests/ $DEPLOY_DIR_LOG/ || { echo 'package copy to log failed'; exit 1; }
 sshpass -f $SVC_NONSUDO_PASS rsync -r $ART_DIR/* --exclude tests/ $DEPLOY_SERVER:$DEPLOY_PATH/ || { echo 'package copy failed'; exit 1; }
 
-
-# cp -R $ART_DIR/$HTML_FILES $DEPLOY_DIR/$HTML_FILES
-# cp -R $ART_DIR/$TEMPLATE_FILES $DEPLOY_DIR/$TEMPLATE_FILES
-
-# echo "change permissions and ownership of deployed files"
-# chmod 775 $DEPLOY_DIR_LOG/$HTML_FILES
-# chmod 775 $DEPLOY_DIR_LOG/$TEMPLATE_FILES
-# if we can change group owner, it would be cleaner to use this
-# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR_LOG/$HTML_FILES
-# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR_LOG/$TEMPLATE_FILES
-# chmod 775 $DEPLOY_DIR/$HTML_FILES
-# chmod 775 $DEPLOY_DIR/$TEMPLATE_FILES
-# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR/$HTML_FILES
-# chown $SVC_USER:rleQAS_SCRI-Sudo $DEPLOY_DIR/$TEMPLATE_FILES
 
 echo "FINISHED DEPLOYMENT"
 exit
