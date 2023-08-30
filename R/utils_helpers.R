@@ -4,8 +4,10 @@
 ## Initial variables ----------------
 service_date <- lubridate::parse_date_time('2017-09', "ym")
 core_date <- lubridate::parse_date_time('2020-08', "ym")
+cli_date <- as.Date('2022-04-29')
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+RSClan <- "c2ad554a-c32c-45b7-bd47-6b0e01c46e8e"
 
 milestones <- data.frame(
   date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
@@ -48,6 +50,29 @@ countRecords <- function(df){
 mycurrency <- function(x){
   return(paste("$", formatC(as.numeric(x), format="f", digits=2, big.mark=",")))
 }
+
+#' Generate choices for selectInput
+#'
+#' A helper function designed to be used with mod_sub_selector. As input, the
+#' function receives a character string corresponding to the specific tab that
+#' the selector is appearing in. It then generates an appropriate set of choices
+#' for the common set of selectInput boxes for that tab.
+#'
+#' @param x A character string indicating which tab to format the return values for.
+#' @return list with following components
+#' \describe{
+#'   \item{selectionChoices}{A named character vector of all valid values of the chosen parameter, 
+#'         e.g. users, projects, investigators, departments, etc.}
+#'   \item{selectionDefault}{The default value for selectionChoices.}
+#'   \item{groupChoices}{A named character vector of possible grouping variables for plotting.}
+#'   \item{groupDefault}{The default value for groupChoices.}
+#'   }
+#' @examples
+#' data <- selectChoices("User")
+#' data
+#' 
+#' data <- selectChoices("Project")
+#' data
 
 selectChoices <- function(x){
   
@@ -697,25 +722,26 @@ getDeptUsage <- function(start, end){
 #'
 #' @description Returns a data table detailing information relating to a given
 #'   LAN, including the LAN, accounting unit, iLab PI, iLab owner (if
-#'   different), expirate dates and effective dates.
+#'   different), and expiration dates.
 #'
-#' @param projectcode A character vector specifying the project code
-#'   to filter on.
+#' @param lancode A character vector specifying the lan codes
+#'   to filter on. Use `projectFilter` for intelligent ways to generate a list of
+#'   lan codes
 #'   
 #' @return A tibble
 #' 
 #' @examples 
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#' RSClan <- "c2ad554a-c32c-45b7-bd47-6b0e01c46e8e"
 #' 
-#' getLanInfo(projectcode = RSC)
+#' data <- getLanInfo(lancode = RSClan)
+#' data
 #' 
 
-getLanInfo <- function(projectcode){
-  data <- project_lan %>%
-    filter(project_code %in% projectcode) %>%
-    inner_join(lan, by = "lan_code") %>%
+getLanInfo <- function(lancode){
+  data <- lan %>% 
+    filter(lan_code %in% lancode) %>% 
     select(lan, accounting_unit, pi_email_or_group_id, owner_email,
-           expiration_date, effective_start_date, effective_end_date) %>%
+           expiration_date) %>%
     collect() %>% 
     unique()
   
@@ -735,7 +761,8 @@ getLanInfo <- function(projectcode){
 #' @examples
 #' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 #'
-#' getProjectInfo(projectcode = RSC)
+#' data <- getProjectInfo(projectcode = RSC)
+#' data
 #' 
 
 getProjectInfo <- function(projectcode){
@@ -816,7 +843,7 @@ getProjectUsers <- function(projectcode){
 #' @description Returns a data table detailing information relating to a given
 #'   user, including the user id, user email, department, and job title.
 #'
-#' @param usercode A character vector of length 1 specifying the user code
+#' @param usercode A character vector specifying the user code(s)
 #'   to filter on.
 #'   
 #' @return A tibble
@@ -830,8 +857,18 @@ getProjectUsers <- function(projectcode){
 
 getUserInfo <- function(usercode){
   data <- users %>%
-    filter(user_code==usercode) %>%
+    filter(user_code %in% usercode) %>%
     collect()
+  
+  uname <- gsub("(.+)\\.(.+)@.+", "\\2, \\1", data$user_email) %>%
+    stringr::str_to_title()
+  
+  data %<>%
+    mutate(user = uname) %>% 
+    relocate(user) %>% 
+    relocate(user_code, .after = job_title) %>% 
+    arrange(user)
+  
   return(data)
 }
 
@@ -923,4 +960,128 @@ getPIProjects <- function(user, start=core_date, end=today()-1){
     arrange(PI, project_name) 
   
   return(piLanInfo)
+}
+
+#' Generate a set of associated codes
+#'
+#' @description Returns a data table with a set of associated project, lan, pi
+#'   and department codes. The table can be filtered according to any of the
+#'   afore-mentioned fields in order to generate sets of related codes.
+#'   Additionally, will filter on effective project-lan association dates to
+#'   only show data valid during a specified time interval. This convenience
+#'   function is useful for passing in sets of codes to be used in other query
+#'   and filtering functions.
+#'
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,lancode,picode,departmentcode A vector of codes for
+#'   filtering the associations
+#'
+#' @return A tibble with several columns containing codes pertaining to the
+#'   defined associations
+#'
+#' @examples
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#'
+#' data <- projectFilter(picode=staylo)
+#' data
+#' 
+
+projectFilter <- function(start=core_date, 
+                          end=today(), 
+                          projectcode=NULL, 
+                          lancode=NULL, 
+                          picode=NULL, 
+                          departmentcode=NULL) {
+  data <- project_lan %>% 
+    filter(effective_end_date >= start &
+             effective_start_date < end
+    ) %>% 
+    select(project_code, lan_code)
+  
+  investigator <- lan %>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(PI, lan_code) %>% 
+    left_join(users, by=c("PI"="user_email")) %>% 
+    select(user_code, department, lan_code)
+  
+  data %<>%
+    left_join(investigator, by="lan_code")
+  
+  if(!is.null(projectcode)) {
+    data %<>%
+      filter(project_code %in% projectcode)
+  }
+  
+  if(!is.null(lancode)) {
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
+  
+  if(!is.null(picode)) {
+    data %<>%
+      filter(user_code %in% picode)
+  }
+  
+  if(!is.null(departmentcode)) {
+    data %<>%
+      filter(department %in% departmentcode)
+  }
+  
+  data %<>% collect()
+  return(data)
+}
+
+
+#' Generate a set of user codes
+#' 
+#' @description Returns a data table with a set of associated project and user
+#'   codes. The table can be filtered according to any of the afore-mentioned
+#'   fields in order to generate sets of related codes. Additionally, will
+#'   filter on effective project-user association dates to only show data valid
+#'   during a specified time interval. Note however, that the project-user
+#'   association table underlying this function was created on 2022-04-29, well
+#'   after the implementation of the HPC core and the use of project codes. Thus
+#'   the `create_datetm` field is not an exact proxy for an `effective_datetm`
+#'   stamp, which in many cases would extend back to 2020-08. Thus if a value is
+#'   supplied to `end` that is earlier than `cli_date`, the value for `end` will
+#'   be adjusted. This convenience function is useful for passing in sets of
+#'   codes to be used in other query and filtering functions.
+#'
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,usercode A vector of codes for filtering the associations
+#'
+#' @return A tibble with several columns containing codes pertaining to the
+#'   defined associations
+#'
+#' @examples
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#'
+#' data <- userFilter(projectcode=RSC)
+#' data
+#' 
+
+userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode=NULL) {
+  
+  if(end <= cli_date) {
+    end <- cli_date + 1
+  }
+
+  data <- project_user %>% 
+    filter(expiration_date >= start &
+             create_datetm < end
+    ) 
+  
+  if(!is.null(usercode)){
+    data %<>%
+      filter(user_code %in% usercode)
+  }
+  
+  if(!is.null(projectcode)){
+    data %<>% 
+      filter(project_code %in% projectcode) 
+  }
+  
+  data %<>% collect()
+  
+  return(data)
 }

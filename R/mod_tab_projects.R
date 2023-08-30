@@ -69,7 +69,7 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
                              mod_sub_job_ui(ns('jobs'))
                     ),
                     
-                    tabPanel(title = "Lans",
+                    tabPanel(title = "LANs",
                              box(title = "LAN Information",
                                  solidHeader = TRUE, 
                                  collapsible = TRUE, collapsed = FALSE,
@@ -114,8 +114,10 @@ mod_tab_projects_server <- function(id,...){
     output$info <- renderUI ({
       str1 <- paste0("<h4>Project Name:</h4> ",projectInfo()$project_name)
       str2 <- paste0("<h4>Project Code:</h4> ",projectInfo()$project_code)
+      str3 <- paste0("<h4>Date project created:</h4> ",projectInfo()$project_created_datetm)
+      str4 <- paste0("<h4>Date project modified:</h4> ",projectInfo()$project_updated_datetm)
       
-      HTML(paste(str1, str2, sep='<br/>'))
+      HTML(paste(str1, str2, str3, str4, sep='<br/>'))
     })
     
     
@@ -140,7 +142,8 @@ mod_tab_projects_server <- function(id,...){
     
     ### Top Queues and Charges
     queueUtil <- reactive({
-      getQueueUsage(start=selector$dates()[1], end=selector$dates()[2], projectcode = selector$selection())
+      getQueueUsage(start=selector$dates()[1], end=selector$dates()[2], 
+                    projectcode = selector$selection())
     })
     
     mod_plot_topChart_server('queues', df=queueUtil, cols=reactive(c("Queue", "Usage", "Cost")),
@@ -153,12 +156,19 @@ mod_tab_projects_server <- function(id,...){
     
     ## Lans ----------------
     output$lan <- DT::renderDT({
-      getLanInfo(projectcode=selector$selection())
+      records <- projectFilter(start = selector$dates()[1], 
+                               end=selector$dates()[2], 
+                               projectcode = selector$selection())
+      
+      getLanInfo(lancode=records$lan_code)
     })
     
     ##Users -----------------
     output$user <- DT::renderDT({
-      getProjectUsers(projectcode = selector$selection())
+      records <- userFilter(start = selector$dates()[1],
+                               end = selector$dates()[2],
+                               projectcode = selector$selection())
+      getUserInfo(usercode = records$user_code)
     })
     
   })

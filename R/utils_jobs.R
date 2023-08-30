@@ -65,8 +65,7 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' @examples 
 #' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
 #' data <- getMemoryUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
-
-
+#' 
 getMemoryUsage <- function(start, end, usercode) {
   data <- getJobLogs(start, end, usercode)
   
