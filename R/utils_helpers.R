@@ -742,7 +742,7 @@ getDeptUsage <- function(start, end){
 #' data
 #' 
 
-getLanInfo <- function(lancode){
+.getLanInfo <- function(lancode){
   data <- lan %>% 
     filter(lan_code %in% lancode) %>% 
     select(lan, accounting_unit, pi_email_or_group_id, owner_email,
@@ -770,7 +770,7 @@ getLanInfo <- function(lancode){
 #' data
 #' 
 
-getProjectInfo <- function(projectcode){
+.getProjectInfo <- function(projectcode){
   data <- project %>%
     filter(project_code %in% projectcode) %>%
     collect()
@@ -786,10 +786,11 @@ getProjectInfo <- function(projectcode){
 #'   associated with that project. Designed for use in the users tab to show
 #'   project-LAN associations that are available to the user.
 #'
-#' @param usercode A character vector  specifying the project code(s)
+#' @param projectcode A character vector  specifying the project code(s)
 #'   to filter on.
+#' @param nolan Boolean switch whether or not to include LAN associations   
 #'
-#' @return A tibble
+#' @return A tibble with meta data on projects along with (optionally) associated LANs
 #'
 #' @examples
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
@@ -798,34 +799,26 @@ getProjectInfo <- function(projectcode){
 #' data
 #'
 
-.getProjectLanInfo <- function(usercode){
-  data <- project_user %>%
-    filter(user_code %in% usercode) %>%
-    inner_join(project, by = "project_code") %>%
-    inner_join(project_lan, by = "project_code") %>%
-    inner_join(lan, by = "lan_code") %>%
-    select(project_code, project_name, lan, accounting_unit, pi_email_or_group_id, expiration_date.y) %>%
-    mutate(project_expiration=expiration_date.y,
-           PI = pi_email_or_group_id) %>%
-    select(-c(expiration_date.y, pi_email_or_group_id)) %>%
-    arrange(project_name) %>%
-    collect()
+getProjectLanInfo <- function(projectcode, nolan=FALSE){
   
-  return(data)
-}
+  data <- project %>% 
+    filter(project_code %in% projectcode) %>% 
+    select(project_code, project_name, project_created_datetm, project_updated_datetm) 
 
-getProjectLanInfo <- function(projectcode){
+  if(nolan){
+    return(data)
+  }
+  
   landata <- lan %>% 
     mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
     select(lan_code, lan, accounting_unit, PI, expiration_date)
     
-  data <- project %>% 
-    filter(project_code %in% projectcode) %>% 
-    select(project_code, project_name) %>% 
+  data %<>% 
     left_join(project_lan, by = "project_code") %>%
     left_join(landata, by = "lan_code") %>%
     select(project_code, project_name, lan, accounting_unit, PI, expiration_date,
-           effective_start_date, effective_end_date, create_datetm, update_datetm) %>%
+           effective_start_date, effective_end_date, create_datetm, update_datetm,
+           project_created_datetm, project_updated_datetm) %>%
     arrange(project_name) %>%
     collect()
   
@@ -961,7 +954,7 @@ getDeptProjects <- function(dept, start=core_date, end=today()-1){
 #' data
 #' 
 
-getPIProjects <- function(user, start=core_date, end=today()-1){
+.getPIProjects <- function(user, start=core_date, end=today()-1){
   
   stopifnot(user %in% getPIList()$user_code)
   

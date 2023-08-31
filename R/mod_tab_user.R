@@ -168,7 +168,6 @@ mod_tab_user_server <- function(id, ...){
                                end=selector$dates()[2], 
                                projectcode = userrecords$project_code)
       
-      # getLanInfo(lancode=records$lan_code)
       DT::datatable(getProjectLanInfo(projectcode = records$project_code), 
                     options = list(
                       autoWidth = TRUE,

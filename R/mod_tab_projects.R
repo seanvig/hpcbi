@@ -120,7 +120,7 @@ mod_tab_projects_server <- function(id,...){
     
     ## Project information ------------
     projectInfo <- reactive({
-      getProjectInfo(projectcode=selector$selection())
+      getProjectLanInfo(projectcode=selector$selection(), nolan=TRUE)
     })
     
     output$info <- renderUI ({

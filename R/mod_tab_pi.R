@@ -202,7 +202,6 @@ mod_tab_pi_server <- function(id, ...){
     ### Project & LANs associated with Investigator
     
     output$lan <- DT::renderDT({
-      # getLanInfo(lancode=records$lan_code)
       DT::datatable(getProjectLanInfo(projectcode = records()$project_code), 
                     options = list(
                       autoWidth = TRUE,
