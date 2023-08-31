@@ -144,7 +144,6 @@ mod_tab_pi_server <- function(id, ...){
 
     ## Total usage ---------------
     ### Get project codes for investigator
-
     records <- reactive({
       data <- projectFilter(start = selector$dates()[1], 
                             end = selector$dates()[2], 
@@ -200,7 +199,6 @@ mod_tab_pi_server <- function(id, ...){
     
     ## Projects/LANs --------------
     ### Project & LANs associated with Investigator
-    
     output$lan <- DT::renderDT({
       DT::datatable(getProjectLanInfo(projectcode = records()$project_code), 
                     options = list(

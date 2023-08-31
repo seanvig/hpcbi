@@ -660,8 +660,7 @@ getProjectUsage <- function(start, end, usercode=NULL, projectcode=NULL){
   if(countRecords(data)==0){
     return(NULL)
   }
-  
-  
+
   data %<>%
     select(project_name, units, end_datetm) %>%
     group_by(project_name) %>%
@@ -678,7 +677,6 @@ getProjectUsage <- function(start, end, usercode=NULL, projectcode=NULL){
     rename(Project = project_name,
            Usage = usage,
            Cost = cost)
-  
 }
 
 #' Summarize usage by department
@@ -909,7 +907,7 @@ getUserInfo <- function(usercode){
 #' data
 #' 
 
-getDeptProjects <- function(dept, start=core_date, end=today()-1){
+.getDeptProjects <- function(dept, start=core_date, end=today()-1){
   
   stopifnot(dept %in% getDeptList())
   
