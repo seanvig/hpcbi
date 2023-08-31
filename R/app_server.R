@@ -7,11 +7,11 @@
 app_server <- function(input, output, session) {
   mod_tab_usage_server('util', date=service_date)
   
-  mod_tab_projects_server('proj', date=core_date)
+  mod_tab_projects_server('proj')
   
   mod_tab_user_server('user')
   
-  mod_tab_pi_server('pi', date=core_date)
+  mod_tab_pi_server('pi')
   
   mod_tab_dept_server('dept', date=core_date)
   

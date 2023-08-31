@@ -81,7 +81,7 @@ selectChoices <- function(x){
   selectionChoices <- switch(x,
                              "User" =  getUserList(),
                              "Project" = getProjectList(),
-                             "Investigator" = setNames(getPIList()$user_code, getPIList()$PI.name),
+                             "Investigator" = getUserList(projectFilter()$user_code),
                              "Department" = getDeptList()
   )
   
@@ -219,17 +219,22 @@ getProjectList <- function(){
 #' }
 #' @import stringr
 
-getUserList <- function(){
+getUserList <- function(usercode=NULL){
   data <- users %>%
     select(user_code, username, user_email) %>%
     arrange(username) %>%
     collect() 
   
-  
+  if(!is.null(usercode)){
+    data %<>%
+      filter(user_code %in% usercode)
+  }
+
   user.name <- gsub("(.+)\\.(.+)@.+", "\\2, \\1", data$user_email) %>%
     stringr::str_to_title()
   
-  name <- paste0(user.name, " (",  data$username, ")")
+  name <- paste0(user.name, " (",  data$username, ") ", 
+                 "[", data$user_code, "]")
   usercode <- data$user_code
   names(usercode) <- name
   
@@ -269,7 +274,7 @@ getDeptList <- function(){
 #' getPIList()
 #' }
 
-getPIList <- function() {
+.getPIList <- function() {
   data <- lan %>%
     mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
     select(PI) %>%
@@ -767,7 +772,7 @@ getLanInfo <- function(lancode){
 
 getProjectInfo <- function(projectcode){
   data <- project %>%
-    filter(project_code==projectcode) %>%
+    filter(project_code %in% projectcode) %>%
     collect()
   return(data)
 }
@@ -781,7 +786,7 @@ getProjectInfo <- function(projectcode){
 #'   associated with that project. Designed for use in the users tab to show
 #'   project-LAN associations that are available to the user.
 #'
-#' @param usercode A character vector of length 1 specifying the user code
+#' @param usercode A character vector  specifying the project code(s)
 #'   to filter on.
 #'
 #' @return A tibble
@@ -789,11 +794,11 @@ getProjectInfo <- function(projectcode){
 #' @examples
 #' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' data <- getProjectLanInfo(usercode = staylo)
+#' data <- getProjectLanInfo(projectcode = staylo)
 #' data
 #'
 
-getProjectLanInfo <- function(usercode){
+.getProjectLanInfo <- function(usercode){
   data <- project_user %>%
     filter(user_code %in% usercode) %>%
     inner_join(project, by = "project_code") %>%
@@ -808,6 +813,25 @@ getProjectLanInfo <- function(usercode){
   
   return(data)
 }
+
+getProjectLanInfo <- function(projectcode){
+  landata <- lan %>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
+    select(lan_code, lan, accounting_unit, PI, expiration_date)
+    
+  data <- project %>% 
+    filter(project_code %in% projectcode) %>% 
+    select(project_code, project_name) %>% 
+    left_join(project_lan, by = "project_code") %>%
+    left_join(landata, by = "lan_code") %>%
+    select(project_code, project_name, lan, accounting_unit, PI, expiration_date,
+           effective_start_date, effective_end_date, create_datetm, update_datetm) %>%
+    arrange(project_name) %>%
+    collect()
+  
+  return(data)
+}
+
 
 #' Get list of authorized users
 #'
@@ -825,7 +849,7 @@ getProjectLanInfo <- function(usercode){
 #' getProjectUsers(projectcode = RSC)
 #' 
 
-getProjectUsers <- function(projectcode){
+.getProjectUsers <- function(projectcode){
   data <- project_user %>%
     filter(project_code %in% projectcode) %>%
     inner_join(users, by = "user_code") %>%
@@ -986,7 +1010,7 @@ getPIProjects <- function(user, start=core_date, end=today()-1){
 #' data
 #' 
 
-projectFilter <- function(start=core_date, 
+projectFilter <- function(start=service_date, 
                           end=today(), 
                           projectcode=NULL, 
                           lancode=NULL, 

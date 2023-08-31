@@ -18,77 +18,90 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
   ns <- NS(id)
   
   fluidPage(
-    ## Total usage --------
     fluidRow(
-      column(width = 3,
-             fluidRow(   
-               box(title = "Project selection", 
-                   solidHeader = TRUE, collapsible = TRUE,
-                   background = "light-blue",
-                   mod_sub_selector_input(ns("selector"), selectionName = "Project", min=date, start=today()%m-% months(6)),
-                   width = 12
-               )
-             ),
-             
-             fluidRow(
-               box(
-                 title = "Project info",
-                 solidHeader = TRUE, collapsible = TRUE,
-                 background = "purple",
-                 htmlOutput(ns("info")),
-                 width = 12
-               )
-             )
+      column(
+        width = 3,
+        fluidRow(   
+          box(
+            title = "Project selection", 
+            solidHeader = TRUE, collapsible = TRUE,
+            background = "light-blue",
+            mod_sub_selector_input(ns("selector"), selectionName = "Project", min=date, start=today()%m-% months(6)),
+            width = 12
+          )
+        ),
+        
+        fluidRow(
+          box(
+            title = "Project info",
+            solidHeader = TRUE, collapsible = TRUE,
+            background = "purple",
+            htmlOutput(ns("info")),
+            width = 12
+          )
+        )
       ),
       
-      column(width = 9,
-             tabBox(width = NULL,
-                    tabPanel(title = 'Total Usage',
-                             box(title = 'Total usage', 
-                                 status = 'primary',
-                                 solidHeader = TRUE, collapsible = FALSE,
-                                 width = NULL,
-                                 mod_sub_selector_inputGroups(ns("selector"), selectionName="Project", width='25%'),
-                                 withSpinner(mod_plot_utilChart_output(ns("util")))
-                             ),
-                             
-                             fluidRow(width = NULL,
-                                      box(title = "Top Users",
-                                          background = "purple",
-                                          mod_plot_topChart_output(ns('users')),
-                                          width = 6),
-                                      
-                                      box(title = "Top Queues and Charges",
-                                          background = "blue",
-                                          mod_plot_topChart_output(ns('queues')),
-                                          width = 6)
-                             )
-                    ),
-                    
-                    tabPanel(title = "Job Stats",
-                             mod_sub_job_ui(ns('jobs'))
-                    ),
-                    
-                    tabPanel(title = "LANs",
-                             box(title = "LAN Information",
-                                 solidHeader = TRUE, 
-                                 collapsible = TRUE, collapsed = FALSE,
-                                 status = "primary",
-                                 DT::DTOutput(ns("lan")),
-                                 width = NULL
-                             )
-                    ),
-                    
-                    tabPanel(title = "Users",
-                             box(title = "User Information",
-                                 solidHeader = TRUE, 
-                                 collapsible = TRUE, collapsed = FALSE,
-                                 status = "success",
-                                 DT::DTOutput(ns("user")),
-                                 width = NULL
-                             )
-                    )
-             )
+      column(
+        width = 9,
+        tabBox(
+          width = NULL,
+          tabPanel(
+            title = 'Total Usage',
+            box(
+              title = 'Total usage', 
+              status = 'primary',
+              solidHeader = TRUE, collapsible = FALSE,
+              width = NULL,
+              mod_sub_selector_inputGroups(ns("selector"), selectionName="Project", width='25%'),
+              withSpinner(mod_plot_utilChart_output(ns("util")))
+            ),
+            
+            fluidRow(
+              width = NULL,
+              box(
+                title = "Top Users",
+                background = "purple",
+                mod_plot_topChart_output(ns('users')),
+                width = 6),
+              
+              box(
+                title = "Top Queues and Charges",
+                background = "blue",
+                mod_plot_topChart_output(ns('queues')),
+                width = 6)
+            )
+          ),
+          
+          tabPanel(
+            title = "Job Stats",
+            mod_sub_job_ui(ns('jobs'))
+          ),
+          
+          tabPanel(
+            title = "LANs",
+            box(
+              title = "LAN Information",
+              solidHeader = TRUE, 
+              collapsible = TRUE, collapsed = FALSE,
+              status = "primary",
+              DT::DTOutput(ns("lan")),
+              width = NULL
+            )
+          ),
+          
+          tabPanel(
+            title = "Users",
+            box(
+              title = "User Information",
+              solidHeader = TRUE, 
+              collapsible = TRUE, collapsed = FALSE,
+              status = "success",
+              DT::DTOutput(ns("user")),
+              width = NULL
+            )
+          )
+        )
       )
     )
   )
@@ -100,7 +113,6 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
 mod_tab_projects_server <- function(id,...){
   
   moduleServer(id, function(input, output, session) {
-    
     ns <- session$ns
     
     ## Selector inputs ------------
@@ -127,7 +139,7 @@ mod_tab_projects_server <- function(id,...){
       getUsage(start = selector$dates()[1], end = selector$dates()[2], projectcode = selector$selection(), groups = selector$group())
     })
     
-    mod_plot_utilChart_server('util',df = usage, group = selector$group)
+    mod_plot_utilChart_server('util', df = usage, group = selector$group)
     
     ### Top Users
     userUtil <- reactive({
@@ -154,13 +166,18 @@ mod_tab_projects_server <- function(id,...){
     ## Job statistics ----------------------
     mod_sub_job_server('jobs', project=selector$selection, dates=selector$dates)
     
-    ## Lans ----------------
+    ## LANSs ----------------
     output$lan <- DT::renderDT({
       records <- projectFilter(start = selector$dates()[1], 
                                end=selector$dates()[2], 
                                projectcode = selector$selection())
       
-      getLanInfo(lancode=records$lan_code)
+      DT::datatable(getProjectLanInfo(projectcode = records$project_code), 
+                    options = list(
+                      autoWidth = TRUE,
+                      scrollX = TRUE
+                    ))
+      
     })
     
     ##Users -----------------
@@ -168,9 +185,13 @@ mod_tab_projects_server <- function(id,...){
       records <- userFilter(start = selector$dates()[1],
                                end = selector$dates()[2],
                                projectcode = selector$selection())
-      getUserInfo(usercode = records$user_code)
+      
+      DT::datatable(getUserInfo(usercode = records$user_code), 
+                    options = list(
+                      autoWidth = TRUE,
+                      scrollX = TRUE
+                    ))
     })
-    
   })
 }
 
