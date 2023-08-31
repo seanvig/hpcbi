@@ -806,6 +806,7 @@ getProjectLanInfo <- function(projectcode, nolan=FALSE){
     select(project_code, project_name, project_created_datetm, project_updated_datetm) 
 
   if(nolan){
+    data %<>% collect()
     return(data)
   }
   
