@@ -55,7 +55,7 @@ mod_tab_user_ui <- function(id, label="User", date){
               status = 'primary',
               solidHeader = TRUE, collapsible = FALSE,
               width = NULL,
-              mod_sub_selector_inputGroups(ns("user"), selectionName="User", width='25%'),
+              mod_sub_selector_inputGroups(ns("selector"), selectionName="User", width='25%'),
               withSpinner(mod_plot_utilChart_output(ns("util")))
             ),
             
