@@ -81,13 +81,23 @@ mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), 
     ## Get logs for jobs --------------------
     ### Get log table
     job_logs <- reactive({
-      getJobLogs(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project()) %>% 
+      data <- getJobLogs(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
+      
+      if(is.null(data)) {
+        return(NULL)
+      }
+      
+      data %<>% 
         arrange(desc(end_datetm)) %>%
         head(5000) %>% 
         collect() 
     })
     
     output$logs <- DT::renderDT({
+      if(is.null(job_logs())){
+        validate("No usage during specified period")
+      }
+      
       DT::datatable(job_logs(), 
                     options = list(
                       autoWidth = TRUE,
@@ -103,21 +113,21 @@ mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), 
     ## General job profile charts ------------------
     ### Get memory profile for jobs
     memory_usage <- reactive({
-      getMemoryUsage(start = dates()[1], end = dates()[2], usercode = user())
+      getMemoryUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
     })
     
     mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=jobid)
     
     ### Get cpu profile for jobs
     cpu_usage <- reactive({
-      getCpuUsage(start = dates()[1], end = dates()[2], usercode = user())
+      getCpuUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
     })
     
     mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=jobid)
     
     ### Get time profile for jobs
     time_usage <- reactive({
-      getTimeUsage(start = dates()[1], end = dates()[2], usercode = user())
+      getTimeUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
     })
     
     mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=jobid)
