@@ -120,9 +120,22 @@ getIlabBillingInfo <- function(url=consulting_url, start=core_date, end=today())
       cart_price = .x$ilab_response$charges[[1]]$cart_price,
       status = .x$ilab_response$charges[[1]]$status,
       billing_status = .x$ilab_response$charges[[1]]$billingstatus,
-      lan = .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$n1,
-      au = .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$n2,
-      description = .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$description,
+      payment_method = .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_options,
+      lan = tryCatch(
+        .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$n1, 
+        error=function(cond) {
+          return(.x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number)
+        }),
+      au = tryCatch(
+        .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$n2,
+        error=function(cond) {
+          return(NA)
+        }),
+      description = tryCatch(
+        .x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number$description,
+        error=function(cond) {
+          return(.x$ilab_response$charges[[1]]$cost_allocations[[1]]$payment_number)
+        }),
       note = .x$ilab_response$charges[[1]]$note[[1]]
     )
   })

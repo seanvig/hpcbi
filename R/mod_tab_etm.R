@@ -153,6 +153,22 @@ mod_tab_etm_server <- function(id){
     })
 }
 
+mod_tab_etm_app <- function() {
+  ui <- dashboardPage(
+    dashboardHeader(),
+    dashboardSidebar(),
+    dashboardBody(
+      mod_tab_etm_ui('test')
+    )
+  )
+  
+  server <- function(input, output, session) {
+    mod_tab_etm_server('test')
+  }
+  
+  shinyApp(ui, server)
+}
+
 ## To be copied in the UI
 # mod_tab_etm_ui("etm_1")
     
