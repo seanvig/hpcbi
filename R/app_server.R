@@ -13,11 +13,6 @@ app_server <- function(input, output, session) {
   
   mod_tab_pi_server('pi')
   
-  mod_tab_dept_server('dept', date=core_date)
-  
-  mod_tab_etm_server('etm')
-  
-  # mod_tab_job_server('jobs')
-  
+  mod_tab_dept_server('dept')
 }
 

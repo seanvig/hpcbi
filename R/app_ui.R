@@ -16,9 +16,7 @@ app_ui <- function(request) {
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("Investigator", tabName='pi', icon=icon("flask")),
       menuItem("Department", tabName='dept', icon=icon("building")),
-      
-      menuItem("Cost Recovery", tabName='etm', icon=icon("file-invoice-dollar", lib = "font-awesome")),
-      
+
       tags$footer(title="Your footer here", align = "right", style = "
                   position:absolute;
                   bottom:0;
@@ -49,6 +47,7 @@ app_ui <- function(request) {
       tabItem(tabName='util',
               mod_tab_usage_ui('util', date=service_date)
       ),
+      
       # Project tab content
       tabItem(tabName='proj',
               mod_tab_projects_ui('proj', date=core_date)
@@ -64,24 +63,12 @@ app_ui <- function(request) {
               mod_tab_pi_ui('pi', date=core_date)
       ),
       
-      
       # Department tab content
       tabItem(tabName='dept',
               mod_tab_dept_ui('dept', date=core_date)
-      ),
-      
-      # Cost recovery tab content
-      tabItem(tabName='etm',
-              mod_tab_etm_ui('etm')
       )
-      
-      # Jobs tab content
-      # tabItem(tabName='jobs',
-      #         mod_tab_job_ui('jobs')
-      # )
     )
   )
-  
   
   tagList(
     # Leave this function for adding external resources
@@ -93,7 +80,6 @@ app_ui <- function(request) {
       body
     )
   )
-
 }
 
 #' Add external Resources to the Application
