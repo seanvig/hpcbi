@@ -7,7 +7,7 @@
 getUserInfo(usercode)
 }
 \arguments{
-\item{usercode}{A character vector of length 1 specifying the user code
+\item{usercode}{A character vector specifying the user code(s)
 to filter on.}
 }
 \value{

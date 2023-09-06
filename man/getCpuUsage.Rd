@@ -4,7 +4,7 @@
 \alias{getCpuUsage}
 \title{Return cpu usage}
 \usage{
-getCpuUsage(start, end, usercode)
+getCpuUsage(start, end, usercode, projectcode)
 }
 \arguments{
 \item{start}{Start date}

@@ -4,7 +4,7 @@
 \alias{getTimeUsage}
 \title{Return time usage}
 \usage{
-getTimeUsage(start, end, usercode)
+getTimeUsage(start, end, usercode, projectcode)
 }
 \arguments{
 \item{start}{Start date}
