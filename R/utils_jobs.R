@@ -13,8 +13,8 @@
 #' @return A tbl or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getJobLogs(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
+#' data <- getJobLogs(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data   
 
 getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
   data <- hpclog %>% 
@@ -63,10 +63,10 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' @return A tibble or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getMemoryUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
+#' data <- getMemoryUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data   
 #' 
-getMemoryUsage <- function(start, end, usercode, projectcode) {
+getMemoryUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
   data <- getJobLogs(start, end, usercode, projectcode)
   
   if(is.null(data)){
@@ -107,11 +107,11 @@ getMemoryUsage <- function(start, end, usercode, projectcode) {
 #' @return A tibble or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getCpuUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)
+#' data <- getCpuUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data
 #' 
 
-getCpuUsage <- function(start, end, usercode, projectcode) {
+getCpuUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
   data <- getJobLogs(start, end, usercode, projectcode)
   
   if(is.null(data)){
@@ -152,11 +152,11 @@ getCpuUsage <- function(start, end, usercode, projectcode) {
 #' @return A tibble or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getTimeUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)
+#' data <- getTimeUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data
 #' 
 
-getTimeUsage <- function(start, end, usercode, projectcode) {
+getTimeUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
   data <- getJobLogs(start, end, usercode, projectcode)
 
     if(is.null(data)){

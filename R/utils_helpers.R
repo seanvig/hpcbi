@@ -713,9 +713,8 @@ getDeptUsage <- function(start, end){
 #' @return A tibble with meta data on projects along with (optionally) associated LANs
 #'
 #' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' data <- getProjectLanInfo(projectcode = staylo)
+#' data <- getProjectLanInfo(projectcode = RSC)
 #' data
 #'
 
@@ -798,9 +797,7 @@ getUserInfo <- function(usercode){
 #'   defined associations
 #'
 #' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#'
-#' data <- projectFilter(picode=staylo)
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
 #' data
 #' 
 
@@ -872,9 +869,7 @@ projectFilter <- function(start=service_date,
 #'   defined associations
 #'
 #' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#'
-#' data <- userFilter(projectcode=RSC)
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
 #' data
 #' 
 
