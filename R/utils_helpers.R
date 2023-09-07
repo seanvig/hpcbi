@@ -4,8 +4,10 @@
 ## Initial variables ----------------
 service_date <- lubridate::parse_date_time('2017-09', "ym")
 core_date <- lubridate::parse_date_time('2020-08', "ym")
+cli_date <- as.Date('2022-04-29')
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+RSClan <- "c2ad554a-c32c-45b7-bd47-6b0e01c46e8e"
 
 milestones <- data.frame(
   date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
@@ -49,6 +51,29 @@ mycurrency <- function(x){
   return(paste("$", formatC(as.numeric(x), format="f", digits=2, big.mark=",")))
 }
 
+#' Generate choices for selectInput
+#'
+#' A helper function designed to be used with mod_sub_selector. As input, the
+#' function receives a character string corresponding to the specific tab that
+#' the selector is appearing in. It then generates an appropriate set of choices
+#' for the common set of selectInput boxes for that tab.
+#'
+#' @param x A character string indicating which tab to format the return values for.
+#' @return list with following components
+#' \describe{
+#'   \item{selectionChoices}{A named character vector of all valid values of the chosen parameter, 
+#'         e.g. users, projects, investigators, departments, etc.}
+#'   \item{selectionDefault}{The default value for selectionChoices.}
+#'   \item{groupChoices}{A named character vector of possible grouping variables for plotting.}
+#'   \item{groupDefault}{The default value for groupChoices.}
+#'   }
+#' @examples
+#' data <- selectChoices("User")
+#' data
+#' 
+#' data <- selectChoices("Project")
+#' data
+
 selectChoices <- function(x){
   
   stopifnot(x %in% c("User", "Project", "Investigator", "Department"))
@@ -56,7 +81,7 @@ selectChoices <- function(x){
   selectionChoices <- switch(x,
                              "User" =  getUserList(),
                              "Project" = getProjectList(),
-                             "Investigator" = setNames(getPIList()$user_code, getPIList()$PI.name),
+                             "Investigator" = getUserList(projectFilter()$user_code),
                              "Department" = getDeptList()
   )
   
@@ -194,17 +219,22 @@ getProjectList <- function(){
 #' }
 #' @import stringr
 
-getUserList <- function(){
+getUserList <- function(usercode=NULL){
   data <- users %>%
     select(user_code, username, user_email) %>%
     arrange(username) %>%
     collect() 
   
-  
+  if(!is.null(usercode)){
+    data %<>%
+      filter(user_code %in% usercode)
+  }
+
   user.name <- gsub("(.+)\\.(.+)@.+", "\\2, \\1", data$user_email) %>%
     stringr::str_to_title()
   
-  name <- paste0(user.name, " (",  data$username, ")")
+  name <- paste0(user.name, " (",  data$username, ") ", 
+                 "[", data$user_code, "]")
   usercode <- data$user_code
   names(usercode) <- name
   
@@ -234,27 +264,6 @@ getDeptList <- function(){
   
 }
 
-#' List all the PIs associated with any project
-#'
-#' Used to populate `selectInput` dropdown
-#'
-#' @return A dataframe of PI names, codes, departments, etc
-#' @examples
-#' \dontrun{
-#' getPIList()
-#' }
-
-getPIList <- function() {
-  data <- lan %>%
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(PI) %>%
-    distinct() %>%
-    left_join(users, by=c("PI"="user_email")) %>%
-    filter(!is.na(user_code)) %>% 
-    collect() %>%
-    mutate(PI.name = gsub("(.+)@.+", "\\1", PI)) %>% 
-    arrange(PI)
-}
 
 ## Parameterized queries ----------------
 
@@ -630,8 +639,7 @@ getProjectUsage <- function(start, end, usercode=NULL, projectcode=NULL){
   if(countRecords(data)==0){
     return(NULL)
   }
-  
-  
+
   data %<>%
     select(project_name, units, end_datetm) %>%
     group_by(project_name) %>%
@@ -648,7 +656,6 @@ getProjectUsage <- function(start, end, usercode=NULL, projectcode=NULL){
     rename(Project = project_name,
            Usage = usage,
            Cost = cost)
-  
 }
 
 #' Summarize usage by department
@@ -692,61 +699,6 @@ getDeptUsage <- function(start, end){
   
 }
 
-
-#' Get summary information describing a given LAN
-#'
-#' @description Returns a data table detailing information relating to a given
-#'   LAN, including the LAN, accounting unit, iLab PI, iLab owner (if
-#'   different), expirate dates and effective dates.
-#'
-#' @param projectcode A character vector specifying the project code
-#'   to filter on.
-#'   
-#' @return A tibble
-#' 
-#' @examples 
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' 
-#' getLanInfo(projectcode = RSC)
-#' 
-
-getLanInfo <- function(projectcode){
-  data <- project_lan %>%
-    filter(project_code %in% projectcode) %>%
-    inner_join(lan, by = "lan_code") %>%
-    select(lan, accounting_unit, pi_email_or_group_id, owner_email,
-           expiration_date, effective_start_date, effective_end_date) %>%
-    collect() %>% 
-    unique()
-  
-  return(data)
-}
-
-#' Get project metadata
-#'
-#' @description Returns a data table containing the record of the specified
-#'   project from project table in registry.
-#'
-#' @param projectcode A character vector of length 1 specifying the project code
-#'   to filter on.
-#'
-#' @return A tibble
-#'
-#' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#'
-#' getProjectInfo(projectcode = RSC)
-#' 
-
-getProjectInfo <- function(projectcode){
-  data <- project %>%
-    filter(project_code==projectcode) %>%
-    collect()
-  return(data)
-}
-
-
-
 #' Get data on projects and their corresponding LANs
 #'
 #' @description Returns a data table containing the record of the specified
@@ -754,69 +706,51 @@ getProjectInfo <- function(projectcode){
 #'   associated with that project. Designed for use in the users tab to show
 #'   project-LAN associations that are available to the user.
 #'
-#' @param usercode A character vector of length 1 specifying the user code
+#' @param projectcode A character vector  specifying the project code(s)
 #'   to filter on.
+#' @param nolan Boolean switch whether or not to include LAN associations   
 #'
-#' @return A tibble
+#' @return A tibble with meta data on projects along with (optionally) associated LANs
 #'
 #' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' data <- getProjectLanInfo(usercode = staylo)
+#' data <- getProjectLanInfo(projectcode = RSC)
 #' data
 #'
 
-getProjectLanInfo <- function(usercode){
-  data <- project_user %>%
-    filter(user_code %in% usercode) %>%
-    inner_join(project, by = "project_code") %>%
-    inner_join(project_lan, by = "project_code") %>%
-    inner_join(lan, by = "lan_code") %>%
-    select(project_code, project_name, lan, accounting_unit, pi_email_or_group_id, expiration_date.y) %>%
-    mutate(project_expiration=expiration_date.y,
-           PI = pi_email_or_group_id) %>%
-    select(-c(expiration_date.y, pi_email_or_group_id)) %>%
+getProjectLanInfo <- function(projectcode, nolan=FALSE){
+  
+  data <- project %>% 
+    filter(project_code %in% projectcode) %>% 
+    select(project_code, project_name, project_created_datetm, project_updated_datetm) 
+
+  if(nolan){
+    data %<>% collect()
+    return(data)
+  }
+  
+  landata <- lan %>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
+    select(lan_code, lan, accounting_unit, PI, expiration_date)
+    
+  data %<>% 
+    left_join(project_lan, by = "project_code") %>%
+    left_join(landata, by = "lan_code") %>%
+    select(project_code, project_name, lan, accounting_unit, PI, expiration_date,
+           effective_start_date, effective_end_date, create_datetm, update_datetm,
+           project_created_datetm, project_updated_datetm) %>%
     arrange(project_name) %>%
     collect()
   
   return(data)
 }
 
-#' Get list of authorized users
-#'
-#' @description Returns a data table detailing information on the authorized
-#'   users for a given project.
-#'
-#' @param projectcode A character vector of length 1 specifying the project code
-#'   to filter on.
-#'
-#' @return A tibble
-#'
-#' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#'
-#' getProjectUsers(projectcode = RSC)
-#' 
-
-getProjectUsers <- function(projectcode){
-  data <- project_user %>%
-    filter(project_code %in% projectcode) %>%
-    inner_join(users, by = "user_code") %>%
-    select(username, user_email, department, job_title) %>%
-    collect() %>% 
-    unique() %>% 
-    arrange(username)
-  
-  return(data)
-}
-
-
 #' Get summary information describing a given user
 #'
 #' @description Returns a data table detailing information relating to a given
 #'   user, including the user id, user email, department, and job title.
 #'
-#' @param usercode A character vector of length 1 specifying the user code
+#' @param usercode A character vector specifying the user code(s)
 #'   to filter on.
 #'   
 #' @return A tibble
@@ -830,97 +764,137 @@ getProjectUsers <- function(projectcode){
 
 getUserInfo <- function(usercode){
   data <- users %>%
-    filter(user_code==usercode) %>%
+    filter(user_code %in% usercode) %>%
     collect()
+  
+  uname <- gsub("(.+)\\.(.+)@.+", "\\2, \\1", data$user_email) %>%
+    stringr::str_to_title()
+  
+  data %<>%
+    mutate(user = uname) %>% 
+    relocate(user) %>% 
+    relocate(user_code, .after = job_title) %>% 
+    arrange(user)
+  
   return(data)
 }
 
-#' Get summary information describing project codes for a department
+#' Generate a set of associated codes
 #'
-#' @description Returns a data table detailing information relating to all
-#'   project codes where the PI is affiliated with a specified department.
+#' @description Returns a data table with a set of associated project, lan, pi
+#'   and department codes. The table can be filtered according to any of the
+#'   afore-mentioned fields in order to generate sets of related codes.
+#'   Additionally, will filter on effective project-lan association dates to
+#'   only show data valid during a specified time interval. This convenience
+#'   function is useful for passing in sets of codes to be used in other query
+#'   and filtering functions.
 #'
-#' @param dept A character vector specifying the departments to
-#'   filter on. Must be a value(s) returned by `getDeptList`.
-#' @param start Start date
-#' @param end End date
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,lancode,picode,departmentcode A vector of codes for
+#'   filtering the associations
 #'
-#' @return A tibble
+#' @return A tibble with several columns containing codes pertaining to the
+#'   defined associations
 #'
 #' @examples
-#' dept <- "Global Infectious Disease"
-#'
-#' data <- getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20')
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
 #' data
 #' 
 
-getDeptProjects <- function(dept, start=core_date, end=today()-1){
-  
-  stopifnot(dept %in% getDeptList())
-  
-  deptLanInfo <- users %>%
-    filter(department %in% dept) %>%
-    select(user_email) %>%
-    inner_join(
-      (lan %>%
-         mutate(PI = coalesce(owner_email, pi_email_or_group_id))
-      ), 
-      by=c('user_email'='PI')) 
-  
-  deptLanInfo %<>% 
-    inner_join(project_lan, by="lan_code") %>%
-    inner_join(project, by="project_code") %>%
+projectFilter <- function(start=service_date, 
+                          end=today(), 
+                          projectcode=NULL, 
+                          lancode=NULL, 
+                          picode=NULL, 
+                          departmentcode=NULL) {
+  data <- project_lan %>% 
     filter(effective_end_date >= start &
              effective_start_date < end
     ) %>% 
-    rename(PI = user_email) %>%
-    select(PI, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
-    collect() %>% 
-    arrange(PI, project_name) 
+    select(project_code, lan_code)
   
-  return(deptLanInfo)
+  investigator <- lan %>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(PI, lan_code) %>% 
+    left_join(users, by=c("PI"="user_email")) %>% 
+    select(user_code, department, lan_code)
+  
+  data %<>%
+    left_join(investigator, by="lan_code")
+  
+  if(!is.null(projectcode)) {
+    data %<>%
+      filter(project_code %in% projectcode)
+  }
+  
+  if(!is.null(lancode)) {
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
+  
+  if(!is.null(picode)) {
+    data %<>%
+      filter(user_code %in% picode)
+  }
+  
+  if(!is.null(departmentcode)) {
+    data %<>%
+      filter(department %in% departmentcode)
+  }
+  
+  data %<>% collect()
+  return(data)
 }
 
-#' Get summary information describing project codes for a PI
+
+#' Generate a set of user codes
+#' 
+#' @description Returns a data table with a set of associated project and user
+#'   codes. The table can be filtered according to any of the afore-mentioned
+#'   fields in order to generate sets of related codes. Additionally, will
+#'   filter on effective project-user association dates to only show data valid
+#'   during a specified time interval. Note however, that the project-user
+#'   association table underlying this function was created on 2022-04-29, well
+#'   after the implementation of the HPC core and the use of project codes. Thus
+#'   the `create_datetm` field is not an exact proxy for an `effective_datetm`
+#'   stamp, which in many cases would extend back to 2020-08. Thus if a value is
+#'   supplied to `end` that is earlier than `cli_date`, the value for `end` will
+#'   be adjusted. This convenience function is useful for passing in sets of
+#'   codes to be used in other query and filtering functions.
 #'
-#' @description Returns a data table detailing information relating to all
-#'   project codes for a PI
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,usercode A vector of codes for filtering the associations
 #'
-#' @param dept A character vector specifying the PI user_code to
-#'   filter on. Must be a usercode value(s) returned by `getPIList`.
-#' @param start Start date
-#' @param end End date
-#'
-#' @return A tibble
+#' @return A tibble with several columns containing codes pertaining to the
+#'   defined associations
 #'
 #' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#'
-#' data <- getPIProjects(user = staylo, start='2022-06-20', end='2022-07-20')
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
 #' data
 #' 
 
-getPIProjects <- function(user, start=core_date, end=today()-1){
+userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode=NULL) {
   
-  stopifnot(user %in% getPIList()$user_code)
+  if(end <= cli_date) {
+    end <- cli_date + 1
+  }
+
+  data <- project_user %>% 
+    filter(expiration_date >= start &
+             create_datetm < end
+    ) 
   
-  pi_lans <- lan %>%
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(PI, lan_code, lan, accounting_unit) %>%
-    distinct() %>%
-    left_join(users, by=c("PI"="user_email")) %>%
-    select(user_code, username, PI, lan_code, lan, accounting_unit) %>%
-    filter(user_code == user)
+  if(!is.null(usercode)){
+    data %<>%
+      filter(user_code %in% usercode)
+  }
   
-  piLanInfo<- pi_lans %>%
-    inner_join(project_lan, by="lan_code") %>%
-    inner_join(project, by="project_code") %>%
-    filter(effective_end_date >= start &
-             effective_start_date < end
-    ) %>%
-    select(PI, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
-    collect() %>% 
-    arrange(PI, project_name) 
+  if(!is.null(projectcode)){
+    data %<>% 
+      filter(project_code %in% projectcode) 
+  }
   
-  return(piLanInfo)
+  data %<>% collect()
+  
+  return(data)
 }

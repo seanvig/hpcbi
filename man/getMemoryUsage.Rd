@@ -4,7 +4,7 @@
 \alias{getMemoryUsage}
 \title{Return memory usage}
 \usage{
-getMemoryUsage(start, end, usercode)
+getMemoryUsage(start, end, usercode, projectcode)
 }
 \arguments{
 \item{start}{Start date}
@@ -23,4 +23,5 @@ Utility function that returns memory profile for specified jobs.
 \examples{
 mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
 data <- getMemoryUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
+
 }

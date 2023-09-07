@@ -337,6 +337,26 @@ ggplotly(p)
 
 ```
 
+# LANs
+
+## View LANS by expiration date
+
+```{r}
+getLan <- function(start, end){
+  data <- lan %>% 
+    filter(expiration_date <= end & expiration_date > start)
+}
+```
+
+```{r}
+data <- getLan(end="2023-07-31", start="2023-07-01") %>% collect()
+
+data2 <- getProjectLanInfo(projectcode = projectFilter(lancode=data$lan_code)$project_code)
+
+# write.csv(data2, file="/active/taylor_s/people/staylo/billing/lan_expired_2023-09_2.csv")
+
+```
+
 
 # ETM data
 

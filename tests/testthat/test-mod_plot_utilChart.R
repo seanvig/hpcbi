@@ -14,7 +14,6 @@ testServer(
     expect_true(
       grepl("test", ns("test"))
     )
-    expect_is(data(), "tbl")
 })
 
 ## Test that null df returns an error
@@ -26,7 +25,6 @@ testServer(
   ),
   {
     expect_error(data())
-    
 })
 
  

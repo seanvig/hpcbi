@@ -4,14 +4,16 @@
 \alias{getProjectLanInfo}
 \title{Get data on projects and their corresponding LANs}
 \usage{
-getProjectLanInfo(usercode)
+getProjectLanInfo(projectcode, nolan = FALSE)
 }
 \arguments{
-\item{usercode}{A character vector of length 1 specifying the user code
+\item{projectcode}{A character vector  specifying the project code(s)
 to filter on.}
+
+\item{nolan}{Boolean switch whether or not to include LAN associations}
 }
 \value{
-A tibble
+A tibble with meta data on projects along with (optionally) associated LANs
 }
 \description{
 Returns a data table containing the record of the specified
@@ -22,7 +24,7 @@ Returns a data table containing the record of the specified
 \examples{
 staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 
-data <- getProjectLanInfo(usercode = staylo)
+data <- getProjectLanInfo(projectcode = staylo)
 data
 
 }

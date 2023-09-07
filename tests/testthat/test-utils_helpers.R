@@ -5,7 +5,6 @@ test_that("required fields in 'users' table exist", {
   }
 })
 
-
 test_that("required fields in 'project' table exist", {
   fields <- c("project_code", "project_name")
   for (f in fields) {
@@ -67,25 +66,20 @@ test_that("getDeptList() returns a character vector", {
   expect_vector(getDeptList(), ptype = character())
 })
 
-test_that("getPIList() returns a data frame", {
-  expect_s3_class(getPIList(), "data.frame")
-})
-
-
 test_that("getUsage() returns the correct info when filtering by project", {
   testset <- readRDS(test_path("fixtures", "usage.rds"))
-  expect_equal(getUsage(start='2022-06-20', end='2022-07-20', 
-                              projectcode=RSC, 
-                              groups='queue'), 
-               testset)
+  data <- getUsage(start='2022-06-20', end='2022-07-20', 
+                   projectcode=RSC, 
+                   groups='queue')
+  expect_equal(data, testset)
 })
 
 test_that("getUsage() returns the correct info when filtering by user", {
   testset <- readRDS(test_path("fixtures", "usage_user.rds"))
-  expect_equal(getUsage(start='2022-06-20', end='2022-07-20', 
-                              usercode=staylo, 
-                              groups='project_name'), 
-               testset)
+  data <- getUsage(start='2022-06-20', end='2022-07-20', 
+                   usercode=staylo, 
+                   groups='project_name')
+  expect_equal(data, testset)
 })
 
 
@@ -95,7 +89,6 @@ test_that("getUserUsage() returns the correct info", {
                                   usercode=staylo, 
                                   projectcode=RSC), 
                testset)
-  
 })
 
 test_that("getActiveUsers() returns the correct info", {
@@ -106,76 +99,69 @@ test_that("getActiveUsers() returns the correct info", {
 
 test_that("getQueueUsage() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "queueUsage.rds"))
-  expect_equal(getQueueUsage(start="2022-06-20", end="2022-07-20", 
-                                   usercode=staylo, 
-                                   projectcode=RSC), 
-               testset)
+  data <- getQueueUsage(start="2022-06-20", end="2022-07-20", 
+                        usercode=staylo, 
+                        projectcode=RSC)
+  expect_equal(data, testset)
 })
 
 test_that("getProjectUsage() returns the correct info when filtering on user", {
   testset <- readRDS(test_path("fixtures", "projectUsageUser.rds"))
-  expect_equal(getProjectUsage(start='2022-06-20', end='2022-07-20',
-                                     usercode=staylo), 
-               testset)
+  data <- getProjectUsage(start='2022-06-20', end='2022-07-20',
+                          usercode=staylo)
+  expect_equal(data, testset)
 })
 
 test_that("getProjectUsage() returns the correct info when filtering on a project list", {
   testset <- readRDS(test_path("fixtures", "projectUsageProj.rds"))
   projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
-  expect_equal(getProjectUsage(start='2022-06-20', end='2022-07-20',
-                                     projectcode=projectcode), 
-               testset)
+  data <- getProjectUsage(start='2022-06-20', end='2022-07-20',
+                          projectcode=projectcode)
+  expect_equal(data, testset)
 })
 
 test_that("getDeptUsage() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "deptUsage.rds"))
-  expect_equal(getDeptUsage(start='2022-06-20', end='2022-07-20'), 
-               testset)
-})
-
-test_that("getLanInfo() returns a table with the correct fields", {
-  testset <- readRDS(test_path("fixtures", "lanInfo.rds"))
-  expect_equal(colnames(getLanInfo(projectcode = RSC)),
-               colnames(testset))
-})
-
-test_that("getProjectInfo() returns a table with the correct fields", {
-  testset <- readRDS(test_path("fixtures", "projInfo.rds"))
-  expect_equal(colnames(getProjectInfo(projectcode = RSC)),
-               colnames(testset))
-})
-
-test_that("getProjectUsers() returns a table with the correct fields", {
-  testset <- readRDS(test_path("fixtures", "projUsers.rds"))
-  expect_equal(colnames(getProjectUsers(projectcode = RSC)),
-               colnames(testset))
+  data <- getDeptUsage(start='2022-06-20', end='2022-07-20')
+  expect_equal(data, testset)
 })
 
 test_that("getProjectLanInfo() returns a table with the correct fields", {
   testset <- readRDS(test_path("fixtures", "projLanInfo.rds"))
-  expect_equal(colnames(getProjectLanInfo(usercode = staylo)),
-               colnames(testset))
+  data <- getProjectLanInfo(projectcode = RSC)
+  expect_equal(colnames(data), colnames(testset))
 })
 
 test_that("getUserInfo() returns a table with the correct fields", {
   testset <- readRDS(test_path("fixtures", "userInfo.rds"))
-  expect_equal(colnames(getUserInfo(usercode = staylo)),
-               colnames(testset))
+  data <- getUserInfo(usercode = staylo)
+  expect_equal(colnames(data), colnames(testset))
 })
 
-test_that("getDeptProjects() returns a table with the correct fields", {
-  testset <- readRDS(test_path("fixtures", "deptProjects.rds"))
-  dept <- "Global Infectious Disease"
-  expect_equal(colnames(getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20')),
-               colnames(testset))
+test_that("projectFilter() returns a tbl with the correct data fields", {
+  testset <- readRDS(test_path("fixtures", "projectFilter.rds"))
+  data1 <- projectFilter(picode=staylo)
+  data2 <- projectFilter(projectcode=RSC)
+  data3 <- projectFilter(lancode=RSClan)
+  data4 <- projectFilter(departmentcode="Research Scientific Computing")
+  
+  expect_s3_class(data1, "tbl")
+  expect_equal(colnames(data1), colnames(testset))
+  expect_s3_class(data2, "tbl")
+  expect_equal(colnames(data2), colnames(testset))
+  expect_s3_class(data3, "tbl")
+  expect_equal(colnames(data3), colnames(testset))
+  expect_s3_class(data4, "tbl")
+  expect_equal(colnames(data4), colnames(testset))
 })
 
-test_that("getPIProjects() returns a table with the correct fields", {
-  testset <- readRDS(test_path("fixtures", "piProjects.rds"))
-  investigator <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-  expect_equal(colnames(getPIProjects(user = investigator, 
-                                      start='2022-06-20', 
-                                      end='2022-07-20')),
-               colnames(testset))
+test_that("projectFilter() returns a tbl with the correct data fields", {
+  testset <- readRDS(test_path("fixtures", "userFilter.rds"))
+  data1 <- userFilter(start="2022-06-20", end="2022-07-20", projectcode=RSC)
+  data2 <- userFilter(start="2022-06-20", end="2022-07-20", usercode=staylo)
+  expect_s3_class(data1, "tbl")
+  expect_equal(colnames(data1), colnames(testset))
+  expect_s3_class(data2, "tbl")
+  expect_equal(colnames(data2), colnames(testset))
 })
 

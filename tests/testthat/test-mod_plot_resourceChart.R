@@ -1,7 +1,10 @@
 testServer(
   mod_plot_resourceChart_server,
   # Add here your module params
-  args = list()
+  args = list(
+    df=reactive({readRDS(test_path("fixtures", "memoryUsage.rds"))}),
+    cols = reactive('memory_gb')
+  )
   , {
     ns <- session$ns
     expect_true(

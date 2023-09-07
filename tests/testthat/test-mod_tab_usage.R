@@ -1,5 +1,5 @@
 testServer(
-  mod_tab_etm_server,
+  mod_tab_usage_server,
   # Add here your module params
   args = list()
   , {
@@ -13,10 +13,6 @@ testServer(
     expect_true(
       grepl("test", ns("test"))
     )
-    
-    session$setInputs(startdate='2019-06-01')
-    print(class(input$startdate))
-    
     # Here are some examples of tests you can
     # run on your module
     # - Testing the setting of inputs
@@ -31,10 +27,10 @@ testServer(
 })
  
 test_that("module ui works", {
-  ui <- mod_tab_etm_ui(id = "test")
+  ui <- mod_tab_usage_ui(id = "test", date= (today()%m+% months(-1)))
   golem::expect_shinytaglist(ui)
   # Check that formals have not been removed
-  fmls <- formals(mod_tab_etm_ui)
+  fmls <- formals(mod_tab_usage_ui)
   for (i in c("id")){
     expect_true(i %in% names(fmls))
   }

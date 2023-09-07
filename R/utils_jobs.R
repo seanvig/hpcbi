@@ -13,8 +13,8 @@
 #' @return A tbl or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getJobLogs(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
+#' data <- getJobLogs(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data   
 
 getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
   data <- hpclog %>% 
@@ -35,12 +35,12 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
   
   if(!is.null(usercode)){
     user <- users %>%
-      filter(user_code == usercode) %>%
+      filter(user_code %in% usercode) %>%
       select(username) %>%
       pull()
     
     data %<>%
-      filter(user_name == user)
+      filter(user_name %in% user)
   }
   
   if(countRecords(data)==0){
@@ -63,12 +63,15 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' @return A tibble or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getMemoryUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
-
-
-getMemoryUsage <- function(start, end, usercode) {
-  data <- getJobLogs(start, end, usercode)
+#' data <- getMemoryUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data   
+#' 
+getMemoryUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
+  data <- getJobLogs(start, end, usercode, projectcode)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
   
   data %<>% 
     select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, memory_gb, peak_memory_gb, avg_memory_gb) %>% 
@@ -104,12 +107,16 @@ getMemoryUsage <- function(start, end, usercode) {
 #' @return A tibble or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getCpuUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)
+#' data <- getCpuUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data
 #' 
 
-getCpuUsage <- function(start, end, usercode) {
-  data <- getJobLogs(start, end, usercode)
+getCpuUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
+  data <- getJobLogs(start, end, usercode, projectcode)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
   
   data %<>% 
     select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, ncpus, ngpus, peak_cpu_pct) %>% 
@@ -145,12 +152,16 @@ getCpuUsage <- function(start, end, usercode) {
 #' @return A tibble or NULL
 #' 
 #' @examples 
-#' mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-#' data <- getTimeUsage(start='2023-06-01', end='2023-07-17', usercode=mneal1)
+#' data <- getTimeUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
+#' data
 #' 
 
-getTimeUsage <- function(start, end, usercode) {
-  data <- getJobLogs(start, end, usercode)
+getTimeUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
+  data <- getJobLogs(start, end, usercode, projectcode)
+
+    if(is.null(data)){
+    return(NULL)
+  }
   
   data %<>%
     select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, queue_datetm, duration_min) %>% 
