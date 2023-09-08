@@ -76,20 +76,23 @@ mycurrency <- function(x){
 
 selectChoices <- function(x){
   
-  stopifnot(x %in% c("User", "Project", "Investigator", "Department"))
+  stopifnot(x %in% c("User", "Project", "Investigator", "Department", "Usage"))
   
   selectionChoices <- switch(x,
                              "User" =  getUserList(),
                              "Project" = getProjectList(),
                              "Investigator" = getUserList(projectFilter()$user_code),
-                             "Department" = getDeptList()
+                             "Department" = getDeptList(),
+                             NULL
   )
   
   selectionDefault <- switch(x,
                              "User" =  staylo,
                              "Project" = RSC,
                              "Investigator" = staylo,
-                             "Department" = 'Research Scientific Computing'
+                             "Department" = 'Research Scientific Computing',
+                             NULL
+                             
   )
   
   groupChoices <- switch(x,
@@ -110,14 +113,23 @@ selectChoices <- function(x){
                                     Tier="tier", 
                                     User="user_name", 
                                     Project = "project_name",
-                                    None = "none")
+                                    None = "none"),
+                         "Usage" = c(Tier = "tier", 
+                                     Queue="queue", 
+                                     User = "user_name",
+                                     Project = "project_name",
+                                     Department = "department",
+                                     None = 'none'),
+                         NULL
   )
   
   groupDefault <- switch(x,
                          "User" =  "project_name",
                          "Project" = "queue",
                          "Investigator" = "project_name",
-                         "Department" = "project_name"
+                         "Department" = "project_name",
+                         "Usage" = "department",
+                         NULL
   )
   
   return(
@@ -125,6 +137,25 @@ selectChoices <- function(x){
       selectionChoices, selectionDefault, groupChoices, groupDefault
     )
   )
+}
+
+#' Filter milestones data table
+#' 
+#' @description 
+#' Simple helper function to filter the milestones data table on a date range.
+#' 
+#' @param start,end The start and end dates to filter on
+#' 
+#' @param return A tibble
+#' 
+#' @examples 
+#' data <- filterMilestones(start=core_date, end = '2022-09-30')
+#' data
+
+filterMilestones <- function (start=service_date, end=today()) {
+  data <- milestones %>%
+    filter(date>=start & date<=end)
+  return(data)
 }
 
 
@@ -266,6 +297,8 @@ getDeptList <- function(){
 
 
 ## Parameterized queries ----------------
+
+
 
 #' Return usage summary
 #' 

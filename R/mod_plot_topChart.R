@@ -56,7 +56,8 @@ mod_plot_topChart_server <- function(id, df, cols, line.color="#7CAE00", point.c
 
 mod_plot_topChart_app <- function(){
   ui <- tagList(
-    mod_sub_selector_input('user', "User", min=core_date, start=today()-365),
+    mod_sub_selector_inputSelector('user', "User"),
+    mod_sub_selector_inputDates('user', min=core_date, start=today()-365),
     mod_plot_topChart_output('test')
   )
   

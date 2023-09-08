@@ -19,200 +19,231 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
   ns <- NS(id)
   
   fluidPage(
-    
-    ## Total usage --------
     fluidRow(
-      tabBox(
-        tabPanel(title = 'Total usage',
-                 fluidRow(
-                   column(width = 3,
-                          box(title = "Usage Chart Options",
-                              solidHeader = TRUE, collapsible = FALSE,
-                              background = 'blue', width = NULL,
-                              dateRangeInput(ns("dates"), "Usage date range:",
-                                             min = date,
-                                             start = today() %m-% months(12),
-                                             end = today(),
-                                             format = "yyyy-mm-dd"),
-                              selectInput(ns("group"), "Group",
-                                          choices = c(Tier = "tier", 
-                                                      Queue="queue", 
-                                                      User = "user_name",
-                                                      Project = "project_name",
-                                                      Department = "department",
-                                                      None = 'none'),
-                                          selected = 'department'),
-                              
-                              checkboxInput(ns("milestones"), 
-                                            label = paste('Show Milestones'), 
-                                            value = FALSE),
-                              p(class = "text-muted",
-                                "Tip: Hover over barchart to reveal labels. For milestone markers, hover over the top or bottom.",
-                                style = "color:white"
-                              )
-                          )
-                   ),
-                   column(width = 9,
-                          withSpinner(mod_plot_utilChart_output(ns("util"))),
-                   ),
-                 ),
-                 status = 'primary',
-                 solidHeader = TRUE),
-        
-        tabPanel(title = 'Active Users', 
-                 fluidRow(
-                   column(width = 3,
-                          box(title = "Active User Chart Options",
-                              solidHeader = TRUE, collapsible=FALSE,
-                              collapsed = FALSE,
-                              background = 'green', width = NULL,
-                              dateRangeInput(ns('activeuserdates'), "Active user date range:",
-                                             min = date,
-                                             start = service_date,
-                                             end=today(),
-                                             format = "yyyy-mm-dd"),
-                              numericInput(ns("threshold"), "Units Threshold",
-                                           value=1000000,
-                                           step=500000
-                              )
-                          )
-                   ),
-                   column(width = 9,
-                          withSpinner(mod_plot_activeChart_ui(ns('activeuser'))),
-                   )
-                 ),
-                 solidHeader = TRUE,
-                 status = 'success'),
-        width = NULL
-        
-      )
-    ),
-    
-    
-    ## Info cards -----------
-    fluidRow(
-      valueBoxOutput(ns("activeUsers"), width = 2),
-      infoBox(getTotalUsers(), 
-              title = "Total Users", 
-              icon=icon("user"), 
-              color="green", width =2),
+      column(
+        width = 3,
+        fluidRow(   
+          box(
+            title = "Date selection", 
+            solidHeader = TRUE, collapsible = TRUE,
+            background = "light-blue",
+            mod_sub_selector_inputDates(ns("selector"), min=date, start=today()%m-% months(12)),
+            width = 12
+          )
+        ),
+      ),
       
-      valueBoxOutput(ns("activeProjects"), width = 2),
-      infoBox(getTotalProjects(), 
-              title = "Total Projects", 
-              icon=icon("file"), 
-              color="light-blue", width=2),
+      column(
+        width = 9,
+        tabBox(
+          width = NULL,
+          tabPanel(
+            title = 'Total Usage',
+            
+            ## Usage chart ------------
+            box(
+              title = 'Total usage', 
+              status = 'primary',
+              solidHeader = TRUE, collapsible = FALSE,
+              width = NULL,
+              mod_sub_selector_inputGroups(ns("selector"), selectionName="Usage", width='25%'),
+              checkboxInput(ns("milestones"), 
+                            label = paste('Show Milestones'), 
+                            value = FALSE),
+              withSpinner(mod_plot_utilChart_output(ns("util"))),
+              p(class = "text-muted",
+                "Tip: Hover over barchart to reveal labels. For milestone markers, hover over the top or bottom.",
+                style = "color:red"
+              )
+              
+            ),
+          ),
+          
+          tabPanel(
+            title = 'Active Users', 
+            box(
+              title = 'Active Users', 
+              status = 'success',
+              solidHeader = TRUE, collapsible = FALSE,
+              width = NULL,
+              numericInput(ns("threshold"), "Units Threshold", 
+                           value=1000000,
+                           step=500000,
+                           width='25%'
+              ),
+              withSpinner(mod_plot_activeChart_ui(ns('activeuser'))),
+            )
+          )
+        )
+      ),
       
-      valueBoxOutput(ns("activeDepts"), width = 2),
-      infoBox(getTotalDepts(), 
-              title = "Total Departments", 
-              icon=icon("building"), 
-              color="purple", width=2)
-    ),
-    
-    ## Top plots -----------
-    fluidRow(
-      box(title = "Top Users",
+      ## Info cards -----------
+      fluidRow(
+        valueBoxOutput(ns("activeUsers"), width = 2),
+        infoBox(
+          getTotalUsers(), 
+          title = "Total Users", 
+          icon=icon("user"), 
+          color="green", width =2
+        ),
+        
+        valueBoxOutput(ns("activeProjects"), width = 2),
+        infoBox(
+          getTotalProjects(), 
+          title = "Total Projects", 
+          icon=icon("file"), 
+          color="light-blue", width=2
+        ),
+        
+        valueBoxOutput(ns("activeDepts"), width = 2),
+        infoBox(
+          getTotalDepts(), 
+          title = "Total Departments", 
+          icon=icon("building"), 
+          color="purple", width=2
+        )
+      ),
+      
+      ## Top plots -----------
+      fluidRow(
+        box(
+          title = "Top Users",
           background = "green",
           mod_plot_topChart_output(ns('users')),
-          width = 4),
-      box(title = "Top Projects",
+          width = 4
+        ),
+        box(
+          title = "Top Projects",
           background = "light-blue",
           mod_plot_topChart_output(ns('projects')),
-          width = 4),
-      box(title = "Top Departments",
+          width = 4
+        ),
+        box(
+          title = "Top Departments",
           background = "purple",
           mod_plot_topChart_output(ns('depts')),
-          width = 4)
+          width = 4
+        )
+      )
     )
   )
 }
-    
+
+  
+
 #' usage Server Functions
 #'
 #' @noRd 
 mod_tab_usage_server <- function(id,...) {
-  moduleServer(
-    id,
+  moduleServer(id, function(input, output, session) {
+    ns <- session$ns
     
-    function(input, output, session) {
-      
-      ## Total usage ---------------
-      usage <- reactive({
-        getUsage(start = input$dates[1], end=input$dates[2], groups = input$group)
-      })
-      
-      markers <- reactive({
-        milestones %>%
-        filter(date>=input$dates[1] & date<=input$dates[2])
-      })
-      
-      ### plot overall usage
-      mod_plot_utilChart_server('util', df = usage, group = reactive(input$group), markers=markers, showMilestones = reactive(input$milestones))
-      
-      
-      ## Active users -------------------
-      activeusers <- reactive({
-        getActiveUsers(start=input$activeuserdates[1], end=input$activeuserdates[2], threshold=input$threshold)
-      })
-      
-      ### plot active and power users
-      mod_plot_activeChart_server('activeuser', df=activeusers, group=reactive('usertype'))
-      
-      ## Top Users ---------------
-      ### Query to pull top users
-      userUtil <- reactive({
-        getUserUsage(start = input$dates[1], end=input$dates[2])
-        
-      })
-      
-      ### Total users value box
-      output$activeUsers <- renderValueBox({
-        valueBox(subtitle = "Active Users", countRecords(userUtil()), icon=icon("user"), color="green", width = NULL)
-      })
-      
-      ### plot top users
-      mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Usage", "user_email", "User")),
-                     line.color = "#7CAE00", point.color = "#00BE67",
-                     tooltip = c("label", "label2", "Usage"))
-      
-      ## Top Projects -----------------
-      ### Query to pull top projects
-      projUtil <- reactive({
-        getProjectUsage(start=input$dates[1], end=input$dates[2])
-      })
-      
-      ### Total projects value box
-      output$activeProjects <- renderValueBox({
-        valueBox(subtitle = "Active Projects", countRecords(projUtil()), icon=icon("file"), color="light-blue", width = NULL)
-      })
-      
-      ### plot top projects
-      mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage", "Project")),
-                     line.color = "#00BFC4", point.color = "#00A9FF",
-                     tooltip = c("label", "Usage"))
-      
-      
-      
-      ## Top Departments -----------
-      ### Query to pull top departments
-      deptUtil <- reactive({
-        getDeptUsage(start=input$dates[1], end=input$dates[2]) 
-      })
-      
-      ### Total departments value box
-      output$activeDepts <- renderValueBox({
-        valueBox(subtitle = "Active Depts", countRecords(deptUtil()), icon=icon("building"), color="purple", width = NULL)
-      })
-      
-      ### plot top departments
-      mod_plot_topChart_server('depts', df=deptUtil, cols=reactive(c("Department", "Usage", "Department")),
-                     line.color = "#FF61CC", point.color = "#C77CFF", 
-                     tooltip = c("label", "Usage"))
-      
-    }
-  )
-  
+    ## Selector inputs ------------
+    selector <- mod_sub_selector_server('selector')
+    
+    
+    ## Total usage ---------------
+    usage <- reactive({
+      getUsage(start = selector$dates()[1], end=selector$dates()[2], groups = selector$group())
+    })
+    
+    markers <- reactive({
+      # milestones %>%
+      #   filter(date>=selector$dates()[1] & date<=selector$dates()[2])
+      filterMilestones(start = selector$dates()[1], end = selector$dates()[2])
+    })
+    
+    ### plot overall usage
+    mod_plot_utilChart_server('util', df = usage, group = selector$group, markers=markers, showMilestones = reactive(input$milestones))
+    
+    
+    ## Active users -------------------
+    activeusers <- reactive({
+      getActiveUsers(start = selector$dates()[1], end=selector$dates()[2], threshold=input$threshold)
+    })
+    
+    ### plot active and power users
+    mod_plot_activeChart_server('activeuser', df=activeusers, group=reactive('usertype'))
+    
+    ## Top Users ---------------
+    ### Query to pull top users
+    userUtil <- reactive({
+      getUserUsage(start = selector$dates()[1], end=selector$dates()[2])
+    })
+    
+    ### Total users value box
+    output$activeUsers <- renderValueBox({
+      valueBox(
+        subtitle = "Active Users", 
+        countRecords(userUtil()), 
+        icon=icon("user"), 
+        color="green", 
+        width = NULL
+      )
+    })
+    
+    ### plot top users
+    mod_plot_topChart_server(
+      'users', 
+      df=userUtil, cols=reactive(c("User", "Usage", "user_email", "User")),
+      line.color = "#7CAE00", 
+      point.color = "#00BE67",
+      tooltip = c("label", "label2", "Usage")
+    )
+    
+    ## Top Projects -----------------
+    ### Query to pull top projects
+    projUtil <- reactive({
+      getProjectUsage(start=selector$dates()[1], end=selector$dates()[2])
+    })
+    
+    ### Total projects value box
+    output$activeProjects <- renderValueBox({
+      valueBox(
+        subtitle = "Active Projects", 
+        countRecords(projUtil()), 
+        icon=icon("file"), 
+        color="light-blue", width = NULL
+      )
+    })
+    
+    ### plot top projects
+    mod_plot_topChart_server(
+      'projects',
+      df=projUtil, 
+      cols=reactive(c("Project", "Usage", "Project")),
+      line.color = "#00BFC4", 
+      point.color = "#00A9FF",
+      tooltip = c("label", "Usage")
+    )
+    
+    ## Top Departments -----------
+    ### Query to pull top departments
+    deptUtil <- reactive({
+      getDeptUsage(start=selector$dates()[1], end=selector$dates()[2]) 
+    })
+    
+    ### Total departments value box
+    output$activeDepts <- renderValueBox({
+      valueBox(
+        subtitle = "Active Depts", 
+        countRecords(deptUtil()), 
+        icon=icon("building"), 
+        color="purple", 
+        width = NULL
+      )
+    })
+    
+    ### plot top departments
+    mod_plot_topChart_server(
+      'depts', 
+      df=deptUtil, 
+      cols=reactive(c("Department", "Usage", "Department")),
+      line.color = "#FF61CC", 
+      point.color = "#C77CFF", 
+      tooltip = c("label", "Usage")
+    )
+  })
 }
 
 mod_tab_usage_app <- function(date = service_date) {
@@ -227,7 +258,6 @@ mod_tab_usage_app <- function(date = service_date) {
   server <- function(input, output, session) {
     mod_tab_usage_server('test')
   }
-  
   
   shinyApp(ui, server)
 }

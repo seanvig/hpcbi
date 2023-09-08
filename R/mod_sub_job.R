@@ -141,7 +141,8 @@ mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), 
 #' @noRd
 mod_sub_job_app <- function(){
   ui <- tagList(
-    mod_sub_selector_input("user", selectionName = "Project", min=core_date, start=today()-30),
+    mod_sub_selector_inputSelection("user", selectionName = "Project"),
+    mod_sub_selector_input("user", selectionName = "Project"),
     mod_sub_job_ui('test')
   )
   

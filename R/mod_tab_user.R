@@ -28,7 +28,8 @@ mod_tab_user_ui <- function(id, label="User", date){
             title = "User selection", 
             solidHeader = TRUE, collapsible = TRUE,
             background = "light-blue",
-            mod_sub_selector_input(ns("selector"), selectionName = "User", min=date, start=today() %m-% months(6)),
+            mod_sub_selector_inputSelection(ns("selector"), selectionName = "User"),
+            mod_sub_selector_inputDates(ns("selector"), min=date, start=today() %m-% months(6)),
             width = 12
           )
         ),
@@ -181,7 +182,7 @@ mod_tab_user_server <- function(id, ...){
 #' Test app to ensure components work properly
 #' 
 #' @noRd
-mod_tab_user_app <- function(date=core_date){
+mod_tab_user_app <- function(date=service_date){
  ui <- dashboardPage(
     dashboardHeader(),
     dashboardSidebar(),

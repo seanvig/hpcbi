@@ -50,22 +50,22 @@ app_ui <- function(request) {
       
       # Project tab content
       tabItem(tabName='proj',
-              mod_tab_projects_ui('proj', date=core_date)
+              mod_tab_projects_ui('proj', date=service_date)
       ),
       
       # User tab content
       tabItem(tabName='user',
-              mod_tab_user_ui('user', date=core_date)
+              mod_tab_user_ui('user', date=service_date)
       ),
       
       # Investigator tab content
       tabItem(tabName='pi',
-              mod_tab_pi_ui('pi', date=core_date)
+              mod_tab_pi_ui('pi', date=service_date)
       ),
       
       # Department tab content
       tabItem(tabName='dept',
-              mod_tab_dept_ui('dept', date=core_date)
+              mod_tab_dept_ui('dept', date=service_date)
       )
     )
   )

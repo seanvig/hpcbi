@@ -58,7 +58,8 @@ mod_plot_resourceChart_server <- function(id, df, cols, index=reactive(NULL)){
 
 mod_plot_resourceChart_app <- function(){
   ui <- tagList(
-    mod_sub_selector_input('user', "User", min=core_date, start=today()-30),
+    mod_sub_selector_inputSelection('user', "User"),
+    mod_sub_selector_inputDates('user', min=core_date, start=today()-30),
     mod_plot_resourceChart_ui('test')
   )
   
