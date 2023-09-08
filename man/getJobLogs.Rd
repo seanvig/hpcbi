@@ -21,6 +21,6 @@ A tbl or NULL
 Utility function that returns job log data for the specified jobs.
 }
 \examples{
-mneal1 <- "51dba0dc-f35c-4ab0-a4ad-d68db0cb2d4e"
-data <- getJobLogs(start='2023-06-01', end='2023-07-17', usercode=mneal1)   
+data <- getJobLogs(start='2022-06-20', end='2022-07-20', usercode=staylo)
+data   
 }

@@ -25,7 +25,8 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
             title = "Department selection", 
             solidHeader = TRUE, collapsible = TRUE,
             background = "light-blue",
-            mod_sub_selector_input(ns("selector"), selectionName = "Department", min=date, start=today()%m-% months(6)),
+            mod_sub_selector_inputSelection(ns("selector"), selectionName = "Department"),
+            mod_sub_selector_inputDates(ns("selector"), min=date, start=today()%m-% months(6)),
             width = 12
           )
         )
@@ -212,7 +213,7 @@ mod_tab_dept_server <- function(id, ...){
 #' Test app to ensure components work properly
 #' 
 #' @noRd
-mod_tab_dept_app <- function(date=core_date){
+mod_tab_dept_app <- function(date=service_date){
   ui <- dashboardPage(
     dashboardHeader(),
     dashboardSidebar(),

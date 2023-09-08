@@ -11,26 +11,22 @@
 #' @importFrom shiny NS tagList 
 #' @importFrom zeallot "%<-%"
 #' 
-mod_sub_selector_input <- function(id, selectionName, min, start){
-  stopifnot(!is.reactive(selectionName))
+mod_sub_selector_inputDates <- function(id, min, start){
   stopifnot(!is.reactive(min))
   stopifnot(!is.reactive(start))
-
-  c(selectionChoices, selectionDefault) %<-% selectChoices(selectionName)[1:2]
-
+  
+  
   ns <- NS(id)
   tagList(
-        selectInput(ns("selection"), selectionName,
-                    choices = selectionChoices,
-                    selected = selectionDefault),
-        dateRangeInput(ns("dates"), "Date range:",
-                       min = min,
-                       start = start,
-                       format = "yyyy-mm-dd"),
-        actionButton(ns('month'), 'Last month' ),
-        actionButton(ns('year'), 'Last year' ),
-        actionButton(ns('alldates'), "All dates")
-    )
+    dateRangeInput(ns("dates"), "Date range:",
+                   min = min,
+                   start = start,
+                   format = "yyyy-mm-dd"),
+    actionButton(ns('month'), 'Last month' ),
+    actionButton(ns('year'), 'Last year' ),
+    actionButton(ns('coredates'), "Core dates"),
+    actionButton(ns('alldates'), "All dates")
+  )
 }
 
 mod_sub_selector_inputGroups <- function(id, selectionName,...){
@@ -44,10 +40,24 @@ mod_sub_selector_inputGroups <- function(id, selectionName,...){
                 choices = groupChoices,
                 selected = groupDefault,
                 ...
-                ),
+    ),
   )
-    
 }
+
+mod_sub_selector_inputSelection <- function(id, selectionName,...){
+  stopifnot(!is.reactive(selectionName))
+  
+  c(selectionChoices, selectionDefault) %<-% selectChoices(selectionName)[1:2]
+  
+  ns <- NS(id)
+  tagList(
+    selectInput(ns("selection"), selectionName,
+                choices = selectionChoices,
+                selected = selectionDefault
+    )
+  )
+}
+
   
     
 #' sub_selector Server Functions
@@ -74,8 +84,13 @@ mod_sub_selector_server <- function(id){
       })
     
     observeEvent(
-      input$alldates, {
+      input$coredates, {
         updateDateRangeInput(session, "dates", start = core_date, end=today())
+      })
+    
+    observeEvent(
+      input$alldates, {
+        updateDateRangeInput(session, "dates", start = service_date, end=today())
       })
     
     list(
@@ -91,7 +106,8 @@ mod_sub_selector_server <- function(id){
 #' @noRd
 mod_sub_selector_app <- function(){
   ui <- fluidPage(
-    mod_sub_selector_input('test', 'User', min=service_date, start = core_date),
+    mod_sub_selector_inputSelection('test', 'User'),
+    mod_sub_selector_inputDates('test', min=service_date, start = core_date),
     mod_sub_selector_inputGroups('test', 'User'),
     verbatimTextOutput("user"),
     verbatimTextOutput("group"),

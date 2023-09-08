@@ -26,9 +26,11 @@ mod_plot_utilChart_output <- function(id, label="utilChart") {
 #' utilChart Server Functions
 #'
 #' @noRd 
-mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMilestones=reactive(FALSE)) {
+mod_plot_utilChart_server <- function(id, df, group, markers=reactive(milestones), showMilestones=reactive(FALSE)) {
   stopifnot(is.reactive(df))
   stopifnot(is.reactive(group))
+  stopifnot(is.reactive(markers))
+  stopifnot(is.reactive(showMilestones))
 
   moduleServer(
     id,
@@ -63,14 +65,12 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
           scale_x_date(date_labels = "%b %Y") +
           scale_y_continuous(labels = scales::label_scientific())
         
-        if(showMilestones()){
-          
+        if(showMilestones() & nrow(markers())){
           p <- p + 
             geom_vline(data=markers(), aes(xintercept=as.numeric(date), 
                                            text = paste0("Date: ", date, "<br>",
                                                          "Event: ", event)), 
                        linetype="dotted") 
-          
         } 
         
         ggplotly(p, tooltip = "text")
@@ -82,8 +82,13 @@ mod_plot_utilChart_server <- function(id, df, group, markers=milestones, showMil
 
 mod_plot_utilChart_app <- function() {
   ui <- tagList(
-    mod_sub_selector_input('user', "User", min=core_date, start=today()-365),
+    mod_sub_selector_inputDates('user', min=core_date, start=today()-365),
+    mod_sub_selector_inputSelection('user', 'User'),
     mod_sub_selector_inputGroups('user', 'User'),
+    checkboxInput("milestones", 
+                  label = paste('Show Milestones'), 
+                  value = FALSE),
+    
     mod_plot_utilChart_output('test')
   )
   
@@ -93,7 +98,11 @@ mod_plot_utilChart_app <- function() {
       getUsage(start = selector$dates()[1], end=selector$dates()[2], usercode = selector$selection(), groups = selector$group())
     })
     
-    mod_plot_utilChart_server('test', df = usage, group = selector$group)
+    markers <- reactive({
+      filterMilestones(start = selector$dates()[1], end = selector$dates()[2])
+    })
+    
+    mod_plot_utilChart_server('test', df = usage, group = selector$group, markers = markers, showMilestones = reactive(input$milestones))
   }
   
   shinyApp(ui, server)

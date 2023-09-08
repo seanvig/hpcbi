@@ -35,9 +35,7 @@ Returns a data table with a set of associated project and user
   codes to be used in other query and filtering functions.
 }
 \examples{
-staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-
-data <- userFilter(projectcode=RSC)
+data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
 data
 
 }

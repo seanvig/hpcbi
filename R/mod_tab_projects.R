@@ -26,7 +26,8 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
             title = "Project selection", 
             solidHeader = TRUE, collapsible = TRUE,
             background = "light-blue",
-            mod_sub_selector_input(ns("selector"), selectionName = "Project", min=date, start=today()%m-% months(6)),
+            mod_sub_selector_inputSelection(ns("selector"), selectionName = "Project"),
+            mod_sub_selector_inputDates(ns("selector"),  min=date, start=today()%m-% months(6)),
             width = 12
           )
         ),
@@ -195,7 +196,7 @@ mod_tab_projects_server <- function(id,...){
   })
 }
 
-mod_tab_projects_app <- function(date=core_date) {
+mod_tab_projects_app <- function(date=service_date) {
   ui <- dashboardPage(
     dashboardHeader(),
     dashboardSidebar(),

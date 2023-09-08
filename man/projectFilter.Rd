@@ -33,9 +33,7 @@ Returns a data table with a set of associated project, lan, pi
   and filtering functions.
 }
 \examples{
-staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-
-data <- projectFilter(picode=staylo)
+data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
 data
 
 }

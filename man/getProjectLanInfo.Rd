@@ -22,9 +22,8 @@ Returns a data table containing the record of the specified
   project-LAN associations that are available to the user.
 }
 \examples{
-staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 
-data <- getProjectLanInfo(projectcode = staylo)
+data <- getProjectLanInfo(projectcode = RSC)
 data
 
 }
