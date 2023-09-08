@@ -27,10 +27,10 @@ testServer(
 })
  
 test_that("module ui works", {
-  ui <- mod_sub_selector_input(id = "test", selectionName = "User", min=core_date, start=today()-30)
+  ui <- mod_sub_selector_inputDates(id = "test", min=core_date, start=today()-30)
   golem::expect_shinytaglist(ui)
   # Check that formals have not been removed
-  fmls <- formals(mod_sub_selector_input)
+  fmls <- formals(mod_sub_selector_inputDates)
   for (i in c("id")){
     expect_true(i %in% names(fmls))
   }
