@@ -13,6 +13,8 @@ app_server <- function(input, output, session) {
   
   mod_tab_pi_server('pi')
   
+  mod_tab_lan_server('lan')
+  
   mod_tab_dept_server('dept')
 }
 

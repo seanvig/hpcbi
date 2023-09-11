@@ -52,21 +52,21 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
               box(
                 title = "Top Users",
                 background = "green",
-                mod_plot_topChart_output(ns('users')),
+                withSpinner(mod_plot_topChart_output(ns('users'))),
                 width = 4
               ),
               
               box(
                 title = "Top Projects",
                 background = "blue",
-                mod_plot_topChart_output(ns('projects')),
+                withSpinner(mod_plot_topChart_output(ns('projects'))),
                 width = 4
               ),
               
               box(
                 title = "Top Queues and Charges",
                 background = "purple",
-                mod_plot_topChart_output(ns('queues')),
+                withSpinner(mod_plot_topChart_output(ns('queues'))),
                 width = 4
               )
             )
@@ -84,7 +84,7 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
               solidHeader = TRUE,
               collapsible = TRUE, collapsed = FALSE,
               status = 'primary',
-              DT::DTOutput(ns("lan")),
+              withSpinner(DT::DTOutput(ns("lan"))),
               width = NULL
             )
           ),
@@ -96,7 +96,7 @@ mod_tab_dept_ui <- function(id, label = "Department", date){
               solidHeader = TRUE, 
               collapsible = TRUE, collapsed = FALSE,
               status = "success",
-              DT::DTOutput(ns("user")),
+              withSpinner(DT::DTOutput(ns("user"))),
               width = NULL
             )
           )  
@@ -125,13 +125,6 @@ mod_tab_dept_server <- function(id, ...){
                             departmentcode = selector$selection()
       )
     })
-    
-    ### Total usage query
-    # deptProjCodes <- reactive({
-    #   getDeptProjects(input$dept) %>% 
-    #     select(project_code) %>% 
-    #     pull()
-    # })
     
     ### Total usage query
     usage <- reactive({

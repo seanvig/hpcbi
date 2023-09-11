@@ -54,6 +54,7 @@ golem::add_module(name = "plot_resourceChart", with_test = TRUE) # Name of the m
 golem::add_module(name = "tab_user", with_test = TRUE)
 golem::add_module(name = "tab_dept", with_test = TRUE)
 golem::add_module(name = "tab_pi", with_test = TRUE)
+golem::add_module(name = "tab_lan", with_test = TRUE)
 golem::add_module(name = "sub_job", with_test = TRUE)
 golem::add_module(name = "sub_selector", with_test = TRUE)
 

@@ -15,6 +15,7 @@ app_ui <- function(request) {
       menuItem("User", tabName='user', icon=icon("user")),      
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("Investigator", tabName='pi', icon=icon("flask")),
+      menuItem("LAN", tabName='lan', icon=icon("sack-dollar")),
       menuItem("Department", tabName='dept', icon=icon("building")),
 
       tags$footer(title="Your footer here", align = "right", style = "
@@ -63,6 +64,10 @@ app_ui <- function(request) {
               mod_tab_pi_ui('pi', date=service_date)
       ),
       
+      # Investigator tab content
+      tabItem(tabName='lan',
+              mod_tab_lan_ui('lan', date=service_date)
+      ),
       # Department tab content
       tabItem(tabName='dept',
               mod_tab_dept_ui('dept', date=service_date)

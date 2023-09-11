@@ -39,7 +39,7 @@ mod_tab_user_ui <- function(id, label="User", date){
             title = "User info",
             solidHeader = TRUE, collapsible = TRUE,
             background = "purple",
-            htmlOutput(ns("info")),
+            withSpinner(htmlOutput(ns("info"))),
             width = 12
           )
         )
@@ -89,7 +89,7 @@ mod_tab_user_ui <- function(id, label="User", date){
               solidHeader = TRUE,
               collapsible = TRUE, collapsed = FALSE,
               status = 'primary',
-              DT::DTOutput(ns("lan")),
+              withSpinner(DT::DTOutput(ns("lan"))),
               width = NULL
             )
           )
