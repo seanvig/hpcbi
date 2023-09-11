@@ -61,7 +61,7 @@ mod_sub_job_ui <- function(id, label = "Job"){
           solidHeader = TRUE, 
           collapsible = TRUE, collapsed = FALSE,
           status = 'primary',
-          DT::DTOutput(ns("logs")),
+          withSpinner(DT::DTOutput(ns("logs"))),
           width = 12)
     ),
   )

@@ -76,13 +76,14 @@ mycurrency <- function(x){
 
 selectChoices <- function(x){
   
-  stopifnot(x %in% c("User", "Project", "Investigator", "Department", "Usage"))
+  stopifnot(x %in% c("User", "Project", "Investigator", "Department", "Usage", "LAN"))
   
   selectionChoices <- switch(x,
                              "User" =  getUserList(),
                              "Project" = getProjectList(),
                              "Investigator" = getUserList(projectFilter()$user_code),
                              "Department" = getDeptList(),
+                             "LAN" = getLanList(),
                              NULL
   )
   
@@ -91,35 +92,41 @@ selectChoices <- function(x){
                              "Project" = RSC,
                              "Investigator" = staylo,
                              "Department" = 'Research Scientific Computing',
+                             "LAN" = RSClan,
                              NULL
                              
   )
   
   groupChoices <- switch(x,
-                         "User" =  c(Queue = "queue", 
-                                     Tier = "tier", 
+                         "User" =  c(Queue = "queue",
+                                     Tier = "tier",
                                      Project = "project_name",
                                      None = "none"),
-                         "Project" = c(Queue="queue", 
-                                       Tier="tier", 
+                         "Project" = c(Queue="queue",
+                                       Tier="tier",
                                        User="user_name",
                                        None = "none"),
-                         "Investigator" = c(Queue="queue", 
-                                  Tier="tier", 
-                                  User="user_name", 
-                                  Project = "project_name",
-                                  None = "none"),
-                         "Department" = c(Queue="queue", 
-                                    Tier="tier", 
-                                    User="user_name", 
-                                    Project = "project_name",
-                                    None = "none"),
-                         "Usage" = c(Tier = "tier", 
-                                     Queue="queue", 
+                         "Investigator" = c(Queue="queue",
+                                            Tier="tier",
+                                            User="user_name",
+                                            Project = "project_name",
+                                            None = "none"),
+                         "Department" = c(Queue="queue",
+                                          Tier="tier",
+                                          User="user_name",
+                                          Project = "project_name",
+                                          None = "none"),
+                         "Usage" = c(Tier = "tier",
+                                     Queue="queue",
                                      User = "user_name",
                                      Project = "project_name",
                                      Department = "department",
                                      None = 'none'),
+                         "LAN" = c(Queue="queue",
+                                   Tier="tier",
+                                   User="user_name",
+                                   Project = "project_name",
+                                   None = "none"),
                          NULL
   )
   
@@ -129,6 +136,7 @@ selectChoices <- function(x){
                          "Investigator" = "project_name",
                          "Department" = "project_name",
                          "Usage" = "department",
+                         "LAN" = "project_name",
                          NULL
   )
   
@@ -293,6 +301,28 @@ getDeptList <- function(){
   
   return(data)
   
+}
+
+#' List all the lans in the project registry
+#'
+#' Used to populate `selectInput` dropdown
+#'
+#' @return A named character vector of lan codes
+#' @examples
+#' \dontrun{
+#' data <- getLanList()
+#' data
+#' }
+
+getLanList <- function(){
+  data <- lan %>%
+    select(lan, accounting_unit, lan_code) %>%
+    arrange(lan) %>%
+    collect()
+  
+  lans <- data$lan_code
+  names(lans) <- paste0(data$lan, " ", data$accounting_unit, " (", data$lan_code, ")")
+  return(lans)
 }
 
 
@@ -762,9 +792,7 @@ getProjectLanInfo <- function(projectcode, nolan=FALSE){
     return(data)
   }
   
-  landata <- lan %>% 
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
-    select(lan_code, lan, accounting_unit, PI, expiration_date)
+  landata <- getLanInfo()
     
   data %<>% 
     left_join(project_lan, by = "project_code") %>%
@@ -808,6 +836,36 @@ getUserInfo <- function(usercode){
     relocate(user) %>% 
     relocate(user_code, .after = job_title) %>% 
     arrange(user)
+  
+  return(data)
+}
+
+#' Get summary information describing a given LAN
+#'
+#' @description Returns a data table detailing information relating to a given
+#'   LAN, including the LAN, accounting unit, PI, and expiration.
+#'
+#' @param lancode A character vector specifying the lan code(s)
+#'   to filter on.
+#'   
+#' @return A tibble
+#' 
+#' @examples 
+#' data <- getLanInfo(lancode = RSClan)
+#' data
+#' 
+
+getLanInfo <- function(lancode=NULL){
+  data <- lan 
+  
+  if(!is.null(lancode)){
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
+  
+  data %<>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
+    select(lan_code, lan, accounting_unit, PI, expiration_date) 
   
   return(data)
 }

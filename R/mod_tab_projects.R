@@ -37,7 +37,7 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
             title = "Project info",
             solidHeader = TRUE, collapsible = TRUE,
             background = "purple",
-            htmlOutput(ns("info")),
+            withSpinner(htmlOutput(ns("info"))),
             width = 12
           )
         )
@@ -63,13 +63,13 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
               box(
                 title = "Top Users",
                 background = "purple",
-                mod_plot_topChart_output(ns('users')),
+                withSpinner(mod_plot_topChart_output(ns('users'))),
                 width = 6),
               
               box(
                 title = "Top Queues and Charges",
                 background = "blue",
-                mod_plot_topChart_output(ns('queues')),
+                withSpinner(mod_plot_topChart_output(ns('queues'))),
                 width = 6)
             )
           ),
@@ -86,7 +86,7 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
               solidHeader = TRUE, 
               collapsible = TRUE, collapsed = FALSE,
               status = "primary",
-              DT::DTOutput(ns("lan")),
+              withSpinner(DT::DTOutput(ns("lan"))),
               width = NULL
             )
           ),
@@ -98,7 +98,7 @@ mod_tab_projects_ui <- function(id, label = "Projects", date){
               solidHeader = TRUE, 
               collapsible = TRUE, collapsed = FALSE,
               status = "success",
-              DT::DTOutput(ns("user")),
+              withSpinner(DT::DTOutput(ns("user"))),
               width = NULL
             )
           )

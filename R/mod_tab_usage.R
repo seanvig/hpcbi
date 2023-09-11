@@ -37,42 +37,30 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
         width = 9,
         tabBox(
           width = NULL,
+          ## Usage chart ------------
           tabPanel(
             title = 'Total Usage',
             
-            ## Usage chart ------------
-            box(
-              title = 'Total usage', 
-              status = 'primary',
-              solidHeader = TRUE, collapsible = FALSE,
-              width = NULL,
-              mod_sub_selector_inputGroups(ns("selector"), selectionName="Usage", width='25%'),
-              checkboxInput(ns("milestones"), 
-                            label = paste('Show Milestones'), 
-                            value = FALSE),
-              withSpinner(mod_plot_utilChart_output(ns("util"))),
-              p(class = "text-muted",
-                "Tip: Hover over barchart to reveal labels. For milestone markers, hover over the top or bottom.",
-                style = "color:red"
-              )
-              
-            ),
+            mod_sub_selector_inputGroups(ns("selector"), selectionName="Usage", width='25%'),
+            checkboxInput(ns("milestones"), 
+                          label = paste('Show Milestones'), 
+                          value = FALSE),
+            withSpinner(mod_plot_utilChart_output(ns("util"))),
+            p(class = "text-muted",
+              "Tip: Hover over barchart to reveal labels. For milestone markers, hover over the top or bottom.",
+              style = "color:red"
+            )
           ),
           
+          ## Active Users
           tabPanel(
             title = 'Active Users', 
-            box(
-              title = 'Active Users', 
-              status = 'success',
-              solidHeader = TRUE, collapsible = FALSE,
-              width = NULL,
-              numericInput(ns("threshold"), "Units Threshold", 
-                           value=1000000,
-                           step=500000,
-                           width='25%'
-              ),
-              withSpinner(mod_plot_activeChart_ui(ns('activeuser'))),
-            )
+            numericInput(ns("threshold"), "Units Threshold", 
+                         value=1000000,
+                         step=500000,
+                         width='25%'
+            ),
+            withSpinner(mod_plot_activeChart_ui(ns('activeuser'))),
           )
         )
       ),
@@ -109,19 +97,19 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
         box(
           title = "Top Users",
           background = "green",
-          mod_plot_topChart_output(ns('users')),
+          withSpinner(mod_plot_topChart_output(ns('users'))),
           width = 4
         ),
         box(
           title = "Top Projects",
           background = "light-blue",
-          mod_plot_topChart_output(ns('projects')),
+          withSpinner(mod_plot_topChart_output(ns('projects'))),
           width = 4
         ),
         box(
           title = "Top Departments",
           background = "purple",
-          mod_plot_topChart_output(ns('depts')),
+          withSpinner(mod_plot_topChart_output(ns('depts'))),
           width = 4
         )
       )
