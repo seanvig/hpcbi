@@ -70,10 +70,11 @@ mod_sub_job_ui <- function(id, label = "Job"){
 #' sub_job Server Functions
 #'
 #' @noRd 
-mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), dates){
+mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), queue=reactive(NULL), dates){
   stopifnot(is.reactive(user))
   stopifnot(is.reactive(dates))
   stopifnot(is.reactive(project))
+  stopifnot(is.reactive(queue))
   
   moduleServer( id, function(input, output, session){
     ns <- session$ns
@@ -81,7 +82,9 @@ mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), 
     ## Get logs for jobs --------------------
     ### Get log table
     job_logs <- reactive({
-      data <- getJobLogs(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
+      data <- getJobLogs(start = dates()[1], end = dates()[2], usercode = user(), 
+                         projectcode = project(), queuename=queue()
+      )
       
       if(is.null(data)) {
         return(NULL)

@@ -5,18 +5,17 @@
 #' 
 #' @description Utility function that returns job log data for the specified jobs.
 #' 
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code to
+#' @param start,end Start and end date
+#' @param usercode,projectcode,queuename A character vector specifying the user code, project code, or queue to
 #'   filter on.
 #'   
-#' @return A tbl or NULL
+#' @return A tbl_Pool object or NULL
 #' 
 #' @examples 
 #' data <- getJobLogs(start='2022-06-20', end='2022-07-20', usercode=staylo)
 #' data   
 
-getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
+getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL, queuename=NULL) {
   data <- hpclog %>% 
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>% 
@@ -31,6 +30,11 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
   if(!is.null(projectcode)){
     data %<>%
       filter(project_code %in% projectcode)
+  }
+  
+  if(!is.null(queuename)){
+    data %<>%
+      filter(queue %in% queuename)
   }
   
   if(!is.null(usercode)){
@@ -55,10 +59,7 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' 
 #' @description Utility function that returns memory profile for specified jobs.
 #' 
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code to
-#'   filter on.
+#' @param ... Paramters to pass on to `getJobLogs`
 #'   
 #' @return A tibble or NULL
 #' 
@@ -66,8 +67,8 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' data <- getMemoryUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
 #' data   
 #' 
-getMemoryUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
-  data <- getJobLogs(start, end, usercode, projectcode)
+getMemoryUsage <- function(...) {
+  data <- getJobLogs(...)
   
   if(is.null(data)){
     return(NULL)
@@ -99,10 +100,7 @@ getMemoryUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' 
 #' @description Utility function that returns cpu profile for specified jobs.
 #' 
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code to
-#'   filter on.
+#' @param ... Paramters to pass on to `getJobLogs`
 #'   
 #' @return A tibble or NULL
 #' 
@@ -111,8 +109,8 @@ getMemoryUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' data
 #' 
 
-getCpuUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
-  data <- getJobLogs(start, end, usercode, projectcode)
+getCpuUsage <- function(...) {
+  data <- getJobLogs(...)
   
   if(is.null(data)){
     return(NULL)
@@ -144,10 +142,7 @@ getCpuUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' 
 #' @description Utility function that returns time profile for specified jobs.
 #' 
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code to
-#'   filter on.
+#' @param ... Paramters to pass on to `getJobLogs`
 #'   
 #' @return A tibble or NULL
 #' 
@@ -156,8 +151,8 @@ getCpuUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
 #' data
 #' 
 
-getTimeUsage <- function(start, end, usercode=NULL, projectcode=NULL) {
-  data <- getJobLogs(start, end, usercode, projectcode)
+getTimeUsage <- function(...) {
+  data <- getJobLogs(...)
 
     if(is.null(data)){
     return(NULL)

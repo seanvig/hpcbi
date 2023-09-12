@@ -36,11 +36,6 @@ usethis::use_package("tidyr")
 usethis::use_package("tibble")
 usethis::use_package("fontawesome")
 usethis::use_package("scales")
-# usethis::use_package("httr")
-# usethis::use_package("jsonlite")
-# usethis::use_package("purrr")
-# usethis::use_package("RJDBC")
-
 
 
 ## Add modules ----
@@ -55,6 +50,7 @@ golem::add_module(name = "tab_user", with_test = TRUE)
 golem::add_module(name = "tab_dept", with_test = TRUE)
 golem::add_module(name = "tab_pi", with_test = TRUE)
 golem::add_module(name = "tab_lan", with_test = TRUE)
+golem::add_module(name = "tab_queue", with_test = TRUE)
 golem::add_module(name = "sub_job", with_test = TRUE)
 golem::add_module(name = "sub_selector", with_test = TRUE)
 
