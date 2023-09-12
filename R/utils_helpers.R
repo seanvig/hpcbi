@@ -497,10 +497,10 @@ getQueueList <- function(){
 }
 
 
-getUsage <- function(start, end=today()+1, groups=NULL, ...){
-  data <- annotateLogs(start, end, ...)
+getUsage <- function(start, end=today()+1, groups=NULL, interval='month', ...){
+  data <- annotateLogs(start, end, interval, ...)
   
-  if(countRecords(data)==0){
+  if(is.null(data)){
     return(NULL)
   }
   
@@ -563,7 +563,7 @@ getUsage <- function(start, end=today()+1, groups=NULL, ...){
 summarizeUsage <- function(start, end, groups, ...){
   data <- annotateLogs(start, end, ...)
   
-  if(countRecords(data)==0){
+  if(is.null(data)){
     return(NULL)
   }
   
@@ -573,8 +573,6 @@ summarizeUsage <- function(start, end, groups, ...){
     group_by(.data[[groups]]) %>% 
     summarize(Usage = sum(units, na.rm=TRUE),
               Cost = mycurrency(sum(units, na.rm=TRUE) * 0.0002 )) %>%
-    # select(.data[[groups]], Usage, Cost )%>%
-    # ungroup() %>%
     arrange(desc(Usage))
   
   data[[groups]] <- forcats::fct_reorder(data[[groups]], data$Usage)
@@ -594,7 +592,11 @@ summarizeUsage <- function(start, end, groups, ...){
 #' data <- annotateLogs(start='2022-06-20', end='2022-07-20', projectcode=RSC)
 #' data
 annotateLogs <- function(start, end, interval='month', ...) {
-  data <- filterLogs(start, end, ...) 
+  data <- filterLogs(start, end, ...)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
   
   ## Tier metadata
   data %<>%

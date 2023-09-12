@@ -116,21 +116,21 @@ mod_sub_job_server <- function(id, user=reactive(NULL), project=reactive(NULL), 
     ## General job profile charts ------------------
     ### Get memory profile for jobs
     memory_usage <- reactive({
-      getMemoryUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
+      getMemoryUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project(), queuename=queue())
     })
     
     mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=jobid)
     
     ### Get cpu profile for jobs
     cpu_usage <- reactive({
-      getCpuUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
+      getCpuUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project(), queuename=queue())
     })
     
     mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=jobid)
     
     ### Get time profile for jobs
     time_usage <- reactive({
-      getTimeUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project())
+      getTimeUsage(start = dates()[1], end = dates()[2], usercode = user(), projectcode = project(), queuename=queue())
     })
     
     mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=jobid)

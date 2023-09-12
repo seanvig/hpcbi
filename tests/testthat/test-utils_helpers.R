@@ -68,27 +68,37 @@ test_that("getDeptList() returns a character vector", {
 
 test_that("getUsage() returns the correct info when filtering by project", {
   testset <- readRDS(test_path("fixtures", "usage.rds"))
+  # data <- getUsage(start='2022-06-20', end='2022-07-20', 
+  #                  projectcode=RSC, 
+  #                  groups='queue')
   data <- getUsage(start='2022-06-20', end='2022-07-20', 
                    projectcode=RSC, 
-                   groups='queue')
+                   groups='Queue')
+  
   expect_equal(data, testset)
 })
 
 test_that("getUsage() returns the correct info when filtering by user", {
   testset <- readRDS(test_path("fixtures", "usage_user.rds"))
+  # data <- getUsage(start='2022-06-20', end='2022-07-20', 
+  #                  usercode=staylo, 
+  #                  groups='project_name')
   data <- getUsage(start='2022-06-20', end='2022-07-20', 
                    usercode=staylo, 
-                   groups='project_name')
+                   groups='Project')
   expect_equal(data, testset)
 })
 
 
 test_that("getUserUsage() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "userUsage.rds"))
-  expect_equal(getUserUsage(start='2022-06-20', end='2022-07-20', 
-                                  usercode=staylo, 
-                                  projectcode=RSC), 
-               testset)
+  data <- summarizeUsage(start='2022-06-20', end='2022-07-20',
+                         usercode=staylo, projectcode=RSC,
+                         groups="User")
+  # data <- getUserUsage(start='2022-06-20', end='2022-07-20', 
+  #                      usercode=staylo, 
+  #                      projectcode=RSC)
+  expect_equal(data, testset)
 })
 
 test_that("getActiveUsers() returns the correct info", {
@@ -99,30 +109,43 @@ test_that("getActiveUsers() returns the correct info", {
 
 test_that("getQueueUsage() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "queueUsage.rds"))
-  data <- getQueueUsage(start="2022-06-20", end="2022-07-20", 
-                        usercode=staylo, 
-                        projectcode=RSC)
+  data <- summarizeUsage(start='2022-06-20', end='2022-07-20',
+                         usercode=staylo, projectcode=RSC,
+                         groups="Queue")
+  # data <- getQueueUsage(start="2022-06-20", end="2022-07-20", 
+  #                       usercode=staylo, 
+  #                       projectcode=RSC)
   expect_equal(data, testset)
 })
 
 test_that("getProjectUsage() returns the correct info when filtering on user", {
   testset <- readRDS(test_path("fixtures", "projectUsageUser.rds"))
-  data <- getProjectUsage(start='2022-06-20', end='2022-07-20',
-                          usercode=staylo)
+  data <- summarizeUsage(start='2022-06-20', end='2022-07-20',
+                         usercode=staylo,
+                         groups="Project")
+  
+  # data <- getProjectUsage(start='2022-06-20', end='2022-07-20',
+  #                         usercode=staylo)
   expect_equal(data, testset)
 })
 
 test_that("getProjectUsage() returns the correct info when filtering on a project list", {
   testset <- readRDS(test_path("fixtures", "projectUsageProj.rds"))
   projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
-  data <- getProjectUsage(start='2022-06-20', end='2022-07-20',
-                          projectcode=projectcode)
+  data <- summarizeUsage(start='2022-06-20', end='2022-07-20',
+                         projectcode=projectcode,
+                         groups="Project")
+  
+  # data <- getProjectUsage(start='2022-06-20', end='2022-07-20',
+  #                         projectcode=projectcode)
   expect_equal(data, testset)
 })
 
 test_that("getDeptUsage() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "deptUsage.rds"))
-  data <- getDeptUsage(start='2022-06-20', end='2022-07-20')
+  data <- summarizeUsage(start='2022-06-20', end='2022-07-20',
+                         groups="Department")
+  # data <- getDeptUsage(start='2022-06-20', end='2022-07-20')
   expect_equal(data, testset)
 })
 

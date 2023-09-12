@@ -38,37 +38,42 @@ mod_tab_queue_ui <- function(id, label = "Queue", date){
           width = NULL,
           tabPanel(
             title = 'Total Usage',
-            box(
-              title = 'Total usage', 
-              status = 'primary',
-              solidHeader = TRUE, collapsible = FALSE,
+            fluidRow(
               width = NULL,
-              mod_sub_selector_inputGroups(ns("selector"), selectionName="Queue", width='25%'),
-              withSpinner(mod_plot_utilChart_output(ns("util")))
+              box(
+                title = 'Total usage', 
+                status = 'primary',
+                solidHeader = TRUE, collapsible = FALSE,
+                width = 12,
+                mod_sub_selector_inputGroups(ns("selector"), selectionName="Queue", width='25%'),
+                mod_sub_selector_inputInterval(ns("selector"), width='25%'),
+                withSpinner(mod_plot_utilChart_output(ns("util")))
+              ),
             ),
             
             fluidRow(
               width = NULL,
               box(
                 title = "Top Users",
-                background = "green",
+                status = 'success',
+                solidHeader = TRUE, collapsible = FALSE,
+                width = 12,
                 withSpinner(mod_plot_topChart_output(ns('users'))),
-                width = 4
               ),
 
-              box(
-                title = "Top Projects",
-                background = "blue",
-                withSpinner(mod_plot_topChart_output(ns('projects'))),
-                width = 4
-              ),
-
-              box(
-                title = "Top Departments",
-                background = "purple",
-                withSpinner(mod_plot_topChart_output(ns('depts'))),
-                width = 4
-              )
+              # box(
+              #   title = "Top Projects",
+              #   background = "blue",
+              #   withSpinner(mod_plot_topChart_output(ns('projects'))),
+              #   width = 4
+              # ),
+              # 
+              # box(
+              #   title = "Top Departments",
+              #   background = "purple",
+              #   withSpinner(mod_plot_topChart_output(ns('depts'))),
+              #   width = 4
+              # )
             )
           ),
           
@@ -144,50 +149,56 @@ mod_tab_queue_server <- function(id){
     
     ## Total usage ---------------
     ### Total usage query
-    usage <- reactive({
-      getUsage(start = selector$dates()[1], end = selector$dates()[2], 
-               queuename = selector$selection(), groups = selector$group()
-      )
-    })
+    # usage <- reactive({
+    #   getUsage(start = selector$dates()[1], end = selector$dates()[2], 
+    #            queuename = selector$selection(), groups = selector$group()
+    #   )
+    # })
+    # 
+    # mod_plot_utilChart_server('util', df = usage, group = selector$group)
+    mod_plot_utilChart_server('util', start = reactive(selector$dates()[1]), end=reactive(selector$dates()[2]),
+                              queuename=selector$selection, groups=selector$group, interval=reactive(selector$interval()))
     
-    mod_plot_utilChart_server('util', df = usage, group = selector$group)
+    mod_plot_topChart_server('users', start = reactive(selector$dates()[1]), end=reactive(selector$dates()[2]),
+                             queuename=selector$selection, groups=selector$group)
+    
     
     ### Top Users
-    userUtil <- reactive({
-      summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
-                     queuename=selector$selection(), groups="User"
-      )
-    })
+    # userUtil <- reactive({
+    #   summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
+    #                  queuename=selector$selection(), groups="User"
+    #   )
+    # })
 
-    mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Usage", "User", "Cost")),
-                             line.color = "#7CAE00", point.color = "#00BE67",
-                             tooltip = c("label", "label2", "Usage")
-    )
+    # mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Usage", "User", "Cost")),
+    #                          line.color = "#7CAE00", point.color = "#00BE67",
+    #                          tooltip = c("label", "label2", "Usage")
+    # )
 
-    ### Top Projects
-    projUtil <- reactive({
-      summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
-                     queuename=selector$selection(), groups="Project"
-      )
-      
-    })
-
-    mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage", "Project", "Cost")),
-                             line.color = "#7CAE00", point.color = "#00BE67",
-                             tooltip = c("label", "label2", "Usage")
-    )
-  
-    ### Top Departments
-    deptUtil <- reactive({
-      summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
-                     queuename=selector$selection(), groups="Department"
-      )
-    })
-
-    mod_plot_topChart_server('depts', df=deptUtil,cols=reactive(c("Department", "Usage", "Department", "Cost")),
-      line.color = "#FF61CC", point.color = "#C77CFF",
-      tooltip = c("label", "label2", "Usage")
-    )
+    # ### Top Projects
+    # projUtil <- reactive({
+    #   summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
+    #                  queuename=selector$selection(), groups="Project"
+    #   )
+    #   
+    # })
+    # 
+    # mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage", "Project", "Cost")),
+    #                          line.color = "#7CAE00", point.color = "#00BE67",
+    #                          tooltip = c("label", "label2", "Usage")
+    # )
+    # 
+    # ### Top Departments
+    # deptUtil <- reactive({
+    #   summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
+    #                  queuename=selector$selection(), groups="Department"
+    #   )
+    # })
+    # 
+    # mod_plot_topChart_server('depts', df=deptUtil,cols=reactive(c("Department", "Usage", "Department", "Cost")),
+    #   line.color = "#FF61CC", point.color = "#C77CFF",
+    #   tooltip = c("label", "label2", "Usage")
+    # )
     
     ## Job statistics ----------------------
     
@@ -219,7 +230,7 @@ mod_tab_queue_server <- function(id){
     ### Investigators associated with Department
     output$pi <- DT::renderDT({
 
-      DT::datatable(getUserInfo(usercode = projectrecords()$user_code), 
+      DT::datatable(getUserInfo(usercode = projectrecords()$pi_code), 
                     options = list(
                       autoWidth = TRUE,
                       scrollX = TRUE

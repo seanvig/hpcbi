@@ -58,6 +58,17 @@ mod_sub_selector_inputSelection <- function(id, selectionName,...){
   )
 }
 
+mod_sub_selector_inputInterval <- function(id, ...){
+  ns <- NS(id)
+  tagList(
+    selectInput(ns("interval"), "Interval",
+                choices = c("Week", "Month", "Year"),
+                selected = "Month"
+    )
+  )
+}
+
+
   
     
 #' sub_selector Server Functions
@@ -96,7 +107,8 @@ mod_sub_selector_server <- function(id){
     list(
       selection = reactive(input$selection),
       group = reactive(input$group),
-      dates = reactive(input$dates)
+      dates = reactive(input$dates),
+      interval = reactive(input$interval)
     )
   })
 }
@@ -109,9 +121,11 @@ mod_sub_selector_app <- function(){
     mod_sub_selector_inputSelection('test', 'User'),
     mod_sub_selector_inputDates('test', min=service_date, start = core_date),
     mod_sub_selector_inputGroups('test', 'User'),
+    mod_sub_selector_inputInterval('test'),
     verbatimTextOutput("user"),
     verbatimTextOutput("group"),
-    verbatimTextOutput("dates")
+    verbatimTextOutput("dates"),
+    verbatimTextOutput("interval")
   )
   
   server <- function(input, output, session) {
@@ -119,6 +133,7 @@ mod_sub_selector_app <- function(){
    output$user <- renderPrint(selector$selection())
    output$group <- renderPrint(selector$group())
    output$dates <- renderPrint(selector$dates())
+   output$interval <- renderPrint(selector$interval())
   }
   
   shinyApp(ui, server)

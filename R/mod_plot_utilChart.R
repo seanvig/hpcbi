@@ -26,12 +26,84 @@ mod_plot_utilChart_output <- function(id, label="utilChart") {
 #' utilChart Server Functions
 #'
 #' @noRd 
-mod_plot_utilChart_server <- function(id, df, group, markers=reactive(milestones), showMilestones=reactive(FALSE)) {
+mod_plot_utilChart_server <- function(id, start, end, projectcode=reactive(NULL), usercode=reactive(NULL), 
+                                      queuename=reactive(NULL), groups=reactive(NULL), interval=reactive('month'),
+                                      markers=reactive(milestones), showMilestones=reactive(FALSE)) {
+  stopifnot(
+    is.reactive(start),
+    is.reactive(end),
+    is.reactive(projectcode),
+    is.reactive(usercode),
+    is.reactive(queuename),
+    is.reactive(groups),
+    is.reactive(interval),
+    is.reactive(markers),
+    is.reactive(showMilestones)
+  )
+  
+
+  moduleServer(
+    id,
+    function(input, output, session) {
+      
+      data <- reactive({
+        df<- getUsage(start = start(), end=end(),
+                      projectcode=projectcode(),
+                      usercode=usercode(),
+                      queuename=queuename(), 
+                      groups=groups(),
+                      interval=interval()
+        )
+        
+        if(is.null(df)){
+          validate("No usage during specified period")
+        }
+        
+        return(df)
+      })
+      
+      output$usage <- renderPlotly({
+        
+        p <- ggplot(data())
+        
+        if(is.null(groups()) | !groups() %in% colnames(data())){
+          p <- p + geom_bar(aes(x=rundate, y=Usage,
+                                text = paste0("Date: ", rundate, "<br>",
+                                              "Usage: ", format(Usage, scientific=TRUE, digits=4))),
+                            stat='identity')
+        } else {
+          p <- p + geom_bar(aes(x=rundate, y=Usage, fill=.data[[groups()]],
+                            text = paste0("Date: ", rundate, "<br>",
+                                          "Usage: ", format(Usage, scientific=TRUE, digits=4), "<br>",
+                                          .data[[groups()]])),
+                            stat='identity')
+                  }
+        
+        p<- p +
+          scale_x_date(date_labels = "%b %Y") +
+          scale_y_continuous(labels = scales::label_scientific())
+        
+        if(showMilestones() & nrow(markers())){
+          p <- p + 
+            geom_vline(data=markers(), aes(xintercept=as.numeric(date), 
+                                           text = paste0("Date: ", date, "<br>",
+                                                         "Event: ", event)), 
+                       linetype="dotted") 
+        } 
+        
+        ggplotly(p, tooltip = "text")
+      })
+      
+    }
+  )
+}
+
+.mod_plot_utilChart_server <- function(id, df, group, markers=reactive(milestones), showMilestones=reactive(FALSE)) {
   stopifnot(is.reactive(df))
   stopifnot(is.reactive(group))
   stopifnot(is.reactive(markers))
   stopifnot(is.reactive(showMilestones))
-
+  
   moduleServer(
     id,
     function(input, output, session) {
@@ -55,11 +127,11 @@ mod_plot_utilChart_server <- function(id, df, group, markers=reactive(milestones
                             stat='identity')
         } else {
           p <- p + geom_bar(aes(x=rundate, y=Usage, fill=.data[[group()]],
-                            text = paste0("Date: ", rundate, "<br>",
-                                          "Usage: ", format(Usage, scientific=TRUE, digits=4), "<br>",
-                                          .data[[group()]])),
+                                text = paste0("Date: ", rundate, "<br>",
+                                              "Usage: ", format(Usage, scientific=TRUE, digits=4), "<br>",
+                                              .data[[group()]])),
                             stat='identity')
-                  }
+        }
         
         p<- p +
           scale_x_date(date_labels = "%b %Y") +
