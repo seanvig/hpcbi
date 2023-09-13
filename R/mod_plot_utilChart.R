@@ -1,22 +1,10 @@
 #' plot_utilChart output Function
 #'
-#' @description A shiny Module.
-#'
-#' @param id,input,output,session Internal parameters for {shiny}.
-#' @param data a data frame containing the data to be plotted
-#' @param group The grouping variable for the plot
-#' @param markers A dataframe containing milestones to be plotted on the chart
-#' @param showMilestones A reactive input that toggles markers for important date
-#'     milestones
-#'
+#' @description A sub-module used to plot usage charts
+#' 
+#' @param id,label Internal parameters for {shiny}.#'
 #' @noRd 
 #'
-#' @importFrom shiny NS tagList 
-#' @importFrom plotly plotlyOutput renderPlotly ggplotly
-#' @importFrom ggrepel geom_label_repel
-#' @import ggplot2
-#' @import lubridate
-#' @importFrom scales label_scientific
 
 mod_plot_utilChart_output <- function(id, label="utilChart") {
   ns <- NS(id)
@@ -24,7 +12,21 @@ mod_plot_utilChart_output <- function(id, label="utilChart") {
 }
 
 #' utilChart Server Functions
+#' 
+#' @importFrom shiny NS tagList 
+#' @importFrom plotly plotlyOutput renderPlotly ggplotly
+#' @importFrom ggrepel geom_label_repel
+#' @import ggplot2
+#' @import lubridate
+#' @importFrom scales label_scientific
 #'
+#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param start,end Start and end dates to filter logs
+#' @param projectcode,usercode,queuename Character vectors passed to subfunctions to filter hpc logs. See `filterLog()`
+#' @groups Character vector, usually of length 1, for aggregating and summarizing the data. See `summarizeUsage()` and `getUsage()`
+#' @param markers A dataframe containing milestones to be plotted on the chart
+#' @param showMilestones A reactive input that toggles markers for important date
+#'     milestones
 #' @noRd 
 mod_plot_utilChart_server <- function(id, start, end, projectcode=reactive(NULL), usercode=reactive(NULL), 
                                       queuename=reactive(NULL), groups=reactive(NULL), interval=reactive('month'),
@@ -46,6 +48,7 @@ mod_plot_utilChart_server <- function(id, start, end, projectcode=reactive(NULL)
     id,
     function(input, output, session) {
       
+      ## Get filtered, summarized usage data
       data <- reactive({
         df<- getUsage(start = start(), end=end(),
                       projectcode=projectcode(),
@@ -62,10 +65,11 @@ mod_plot_utilChart_server <- function(id, start, end, projectcode=reactive(NULL)
         return(df)
       })
       
+      ## Plot usage
       output$usage <- renderPlotly({
-        
         p <- ggplot(data())
         
+        ## If groups variable is null or not present, do not perform grouping
         if(is.null(groups()) | !groups() %in% colnames(data())){
           p <- p + geom_bar(aes(x=rundate, y=Usage,
                                 text = paste0("Date: ", rundate, "<br>",
@@ -83,6 +87,7 @@ mod_plot_utilChart_server <- function(id, start, end, projectcode=reactive(NULL)
           scale_x_date(date_labels = "%b %Y") +
           scale_y_continuous(labels = scales::label_scientific())
         
+        ## If Milestones box is checked, display markers on the plot
         if(showMilestones() & nrow(markers())){
           p <- p + 
             geom_vline(data=markers(), aes(xintercept=as.numeric(date), 
@@ -91,6 +96,7 @@ mod_plot_utilChart_server <- function(id, start, end, projectcode=reactive(NULL)
                        linetype="dotted") 
         } 
         
+        ## Return the plot.
         ggplotly(p, tooltip = "text")
       })
       
@@ -152,6 +158,9 @@ mod_plot_utilChart_server <- function(id, start, end, projectcode=reactive(NULL)
   )
 }
 
+#' Test app to ensure components work properly
+#' 
+#' @noRd
 mod_plot_utilChart_app <- function() {
   ui <- tagList(
     mod_sub_selector_inputDates('user', min=core_date, start=today()-365),

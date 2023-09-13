@@ -64,8 +64,6 @@ mycurrency <- function(x){
 #'   \item{selectionChoices}{A named character vector of all valid values of the chosen parameter, 
 #'         e.g. users, projects, investigators, departments, etc.}
 #'   \item{selectionDefault}{The default value for selectionChoices.}
-#'   \item{groupChoices}{A named character vector of possible grouping variables for plotting.}
-#'   \item{groupDefault}{The default value for groupChoices.}
 #'   }
 #' @examples
 #' data <- selectChoices("User")
@@ -78,81 +76,32 @@ selectChoices <- function(x){
   
   stopifnot(x %in% c("User", "Project", "Investigator", "Department", "Usage", "LAN", "Queue"))
   
-  selectionChoices <- switch(x,
-                             "User" =  getUserList(),
-                             "Project" = getProjectList(),
-                             "Investigator" = getUserList(projectFilter()$user_code),
-                             "Department" = getDeptList(),
-                             "LAN" = getLanList(),
-                             "Queue" = getQueueList(),
-                             NULL
+  selectionChoices <- switch(
+    x,
+    "User" =  getUserList(),
+    "Project" = getProjectList(),
+    "Investigator" = getUserList(projectFilter()$user_code),
+    "Department" = getDeptList(),
+    "LAN" = getLanList(),
+    "Queue" = getQueueList(),
+    NULL
   )
   
-  selectionDefault <- switch(x,
-                             "User" =  staylo,
-                             "Project" = RSC,
-                             "Investigator" = staylo,
-                             "Department" = 'Research Scientific Computing',
-                             "LAN" = RSClan,
-                             "Queue" = "sceaq",
-                             NULL
-                             
-  )
-  
-  groupChoices <- switch(x,
-                         "User" =  c(Queue = "queue",
-                                     Tier = "tier",
-                                     Project = "project_name",
-                                     None = "none"),
-                         "Project" = c(Queue="queue",
-                                       Tier="tier",
-                                       User="user_name",
-                                       None = "none"),
-                         "Investigator" = c(Queue="queue",
-                                            Tier="tier",
-                                            User="user_name",
-                                            Project = "project_name",
-                                            None = "none"),
-                         "Department" = c(Queue="queue",
-                                          Tier="tier",
-                                          User="user_name",
-                                          Project = "project_name",
-                                          None = "none"),
-                         "Usage" = c(Tier = "tier",
-                                     Queue="queue",
-                                     User = "user_name",
-                                     Project = "project_name",
-                                     Department = "department",
-                                     None = 'none'),
-                         "LAN" = c(Queue="queue",
-                                   Tier="tier",
-                                   User="user_name",
-                                   Project = "project_name",
-                                   None = "none"),
-                         "Queue" = c(User="User",
-                                   Project = "Project",
-                                   Department = "Department",
-                                   PI = "PI",
-                                   Queue = "Queue",
-                                   Tier = "Tier",
-                                   None = "none"),
-                         NULL
-  )
-  
-  groupDefault <- switch(x,
-                         "User" =  "project_name",
-                         "Project" = "queue",
-                         "Investigator" = "project_name",
-                         "Department" = "project_name",
-                         "Usage" = "department",
-                         "LAN" = "project_name",
-                         "Queue" = "Project",
-                         NULL
+  selectionDefault <- switch(
+    x,
+    "User" =  staylo,
+    "Project" = RSC,
+    "Investigator" = staylo,
+    "Department" = 'Research Scientific Computing',
+    "LAN" = RSClan,
+    "Queue" = "sceaq",
+    NULL
   )
   
   return(
     list(
-      selectionChoices, selectionDefault, groupChoices, groupDefault
+      selectionChoices, 
+      selectionDefault
     )
   )
 }
@@ -378,275 +327,152 @@ getQueueList <- function(){
 
 
 ## Parameterized queries ----------------
-
-#' Return usage summary
-#' 
-#' @description 
-#' Returns summary of usage between a specified start date and the
-#' present. Usage is binned by month and tier. Additional filters can be
-#' added using the projectcode and groups parameters. If a given query yields no
-#' records, a NULL result is returned. 
-#' 
-#' This function is mostly used in conjunction with `utilChartServer` to
-#' generate the total utilzation plots.
+#' Generate a set of associated codes
 #'
-#' @param start,end The start date and end dates to filter on. Jobs are filtered
-#'   on end_datetm (i.e. when the job completes, not when it was queued or
-#'   started.) Lan information is also mapped to the end_datetm field.
-#' @param groups A character vector specifying one field to group by for
-#'   summarizing, usually queue or tier
-#'   
-#' @return A tibble or NULL
+#' @description Returns a data table with a set of associated project, lan, pi
+#'   and department codes. The table can be filtered according to any of the
+#'   afore-mentioned fields in order to generate sets of related codes.
+#'   Additionally, will filter on effective project-lan association dates to
+#'   only show data valid during a specified time interval. This convenience
+#'   function is useful for passing in sets of codes to be used in other query
+#'   and filtering functions.
+#'
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,lancode,picode,departmentcode A vector of codes for
+#'   filtering the associations
+#'
+#' @return A tibble with several columns containing codes pertaining to the
+#'   defined associations
 #'
 #' @examples
-#' service_date <- lubridate::parse_date_time('2017-09', "ym")
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' 
-#' data <- getUsage(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
 #' data
-#' data <- getUsage(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="sceaq")
 #' data
 #' 
-#' data1 <- .getUsage(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
-#' data1
 
-#' ## Get usage for a queue, grouped by project
-#' data <- getUsage(start='2022-06-20', end='2022-07-20', queuename='sceaq', groups='Project')
-#' data
-#' ## Get usage for a queue, no grouping
-#' data <- getUsage(start='2022-06-20', end='2022-07-20', queuename='sceaq')
-#' data
-
-.getUsage <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, queuename=NULL, groups=NULL, threshold = 1000000){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    mutate(
-      rundate = date_trunc('month', end_datetm),
-      tier = case_when(
-        queue == 'freeq' ~ 'Tier 1',
-        queue == 'paidq' ~ 'Tier 2',
-        queue == 'longq' ~ 'LongQ',
-        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-        TRUE ~ 'Tier 3'
-      )
-    ) %>%
-    
-    select(event_jobid, queue, ncpus, duration_min, start_datetm, end_datetm,
-           units, rundate, tier, project_code, user_name)
+projectFilter <- function(start=service_date, 
+                          end=today(), 
+                          projectcode=NULL, 
+                          lancode=NULL, 
+                          picode=NULL, 
+                          departmentcode=NULL,
+                          queuename=NULL) {
+  data <- project_lan %>% 
+    filter(effective_end_date >= start &
+             effective_start_date < end
+    ) %>% 
+    select(project_code, lan_code)
   
-  if(countRecords(data)==0){
-    return(NULL)
-  }
+  investigator <- lan %>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(PI, lan_code) %>% 
+    left_join(users, by=c("PI"="user_email")) %>% 
+    select(user_code, department, lan_code) %>% 
+    rename(pi_code = user_code)
   
   data %<>%
-    left_join((project %>%
-                  select(project_code, project_name)), 
-               by="project_code")
+    left_join(investigator, by="lan_code")
   
-  data %<>%
-    left_join((project_lan %>% 
-                 select(project_code, lan_code)), 
-              by = "project_code") %>%
-    left_join((lan %>% 
-                 mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
-                 select(lan_code, PI)), 
-              by = "lan_code") %>% 
-    left_join((users %>% 
-                 select(user_email, department)), 
-              by=c("PI"="user_email"))
-  
-  if(!is.null(projectcode)){
+  if(!is.null(projectcode)) {
     data %<>%
       filter(project_code %in% projectcode)
   }
   
-  if(!is.null(usercode)){
-    
-    user <- users %>%
-      filter(user_code == usercode) %>%
-      select(username) %>%
-      pull()
-    
+  if(!is.null(lancode)) {
     data %<>%
-      filter(user_name == user)
+      filter(lan_code %in% lancode)
+  }
+  
+  if(!is.null(picode)) {
+    data %<>%
+      filter(pi_code %in% picode)
+  }
+  
+  if(!is.null(departmentcode)) {
+    data %<>%
+      filter(department %in% departmentcode)
   }
   
   if(!is.null(queuename)){
+    queuedata <- hpclog %>% 
+      filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
+               end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+      filter(queue %in% queuename) %>% 
+      select(project_code) %>% 
+      distinct() %>% 
+      pull()
+    
     data %<>%
-      filter(queue %in% queuename)
-  }
-
-  if(countRecords(data)==0){
-    return(NULL)
+      filter(project_code %in% queuedata)
   }
   
-  if(is.null(groups) | !groups%in%colnames(data)) {
-    data %<>% group_by(rundate)
-  } else {
-    data %<>% group_by(rundate, .data[[groups]])
-  }
-  
-  data %<>%
-    summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
-              Usage = sum(units, na.rm = TRUE)) %>%
-    arrange(rundate) %>% 
-    collect() %>%
-    mutate(rundate = as.Date(rundate))
-}
-
-
-getUsage <- function(start, end=today()+1, groups=NULL, interval='month', ...){
-  data <- annotateLogs(start, end, interval, ...)
-  
-  if(is.null(data)){
-    return(NULL)
-  }
-  
-  if(!is.null(groups) & !groups%in%colnames(data)) {
-    message("groups is not in colnames(data)")
-  } 
-
-  if(is.null(groups) | !groups%in%colnames(data)) {
-    data %<>% group_by(rundate)
-  } else {
-    data %<>% group_by(rundate, .data[[groups]])
-  }
-  
-  data %<>%
-    summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
-              Usage = sum(units, na.rm = TRUE)) %>%
-    arrange(rundate) %>% 
-    collect() %>%
-    mutate(rundate = as.Date(rundate))
-  
+  data %<>% collect()
   return(data)
 }
 
-#' Summarize usage
+#' Generate a set of user codes
 #' 
-#' @description Create a summary table of usage, grouped by a given field. Used to produce
-#'   a top chart
+#' @description Returns a data table with a set of associated project and user
+#'   codes. The table can be filtered according to any of the afore-mentioned
+#'   fields in order to generate sets of related codes. Additionally, will
+#'   filter on effective project-user association dates to only show data valid
+#'   during a specified time interval. Note however, that the project-user
+#'   association table underlying this function was created on 2022-04-29, well
+#'   after the implementation of the HPC core and the use of project codes. Thus
+#'   the `create_datetm` field is not an exact proxy for an `effective_datetm`
+#'   stamp, which in many cases would extend back to 2020-08. Thus if a value is
+#'   supplied to `end` that is earlier than `cli_date`, the value for `end` will
+#'   be adjusted. This convenience function is useful for passing in sets of
+#'   codes to be used in other query and filtering functions.
 #'
-#' @param start,end The start date and end dates to filter on. Jobs are filtered
-#'   on end_datetm (i.e. when the job completes, not when it was queued or
-#'   started.) Lan information is also mapped to the end_datetm field.
-#' @param ... Parameters to be passed to annotateLogs
-#' 
-#' @return A tbl or NULL
-#' 
-#' @examples 
-#' ## Summarize by user, no filter
-#' data <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="User")
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,usercode A vector of codes for filtering the associations
+#'
+#' @return A tibble with several columns containing codes pertaining to the
+#'   defined associations
+#'
+#' @examples
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
 #' data
-#' 
-#' ## Summarize by user, filter on project
-#' data1 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="User", projectcode=RSC)
-#' data1
-#' 
-#' ## Summarize by queue, filter on project
-#' data2 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="Queue", projectcode=RSC)
-#' data2
-#' 
-#' ## Summarize by project, filter on user
-#' data3 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="Project", usercode=staylo)
-#' data3
-#' 
-#' ## Summarize by Department
-#' data4 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="Department")
-#' data4
-#' 
-#' ## No grouping
-#' data5 <- summarizeUsage(start='2022-06-20', end='2022-07-20', queuename="sceaq", groups="User")
-#' data5
-summarizeUsage <- function(start, end, groups, ...){
-  data <- annotateLogs(start, end, ...)
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="staylo")
+#' data
+
+userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode=NULL, userid=NULL) {
   
-  if(is.null(data)){
-    return(NULL)
+  if(end <= cli_date) {
+    end <- cli_date + 1
   }
   
-  stopifnot(groups%in%colnames(data)) 
-
-  data %<>%
-    group_by(.data[[groups]]) %>% 
-    summarize(Usage = sum(units, na.rm=TRUE),
-              Cost = mycurrency(sum(units, na.rm=TRUE) * 0.0002 )) %>%
-    arrange(desc(Usage))
+  data <- project_user %>% 
+    filter(expiration_date >= start &
+             create_datetm < end
+    ) 
   
-  data[[groups]] <- forcats::fct_reorder(data[[groups]], data$Usage)
+  if(!is.null(usercode)){
+    data %<>%
+      filter(user_code %in% usercode)
+  }
+  
+  if(!is.null(projectcode)){
+    data %<>% 
+      filter(project_code %in% projectcode) 
+  }
+  
+  if(!is.null(userid)){
+    userdata <- users %>% 
+      filter(username %in% userid) %>% 
+      select(user_code) %>% 
+      pull()
+    
+    data %<>%
+      filter(user_code %in% userdata)
+  }
+  
+  data %<>% collect()
   
   return(data)
 }
-
-#' Annotate logs
-#' 
-#' @description Annotate hpc logs with human readable metadata
-#' 
-#' @param ... Parameters to passed to filterLogs
-#' 
-#' @return A tbl or NULL
-#' 
-#' @examples 
-#' data <- annotateLogs(start='2022-06-20', end='2022-07-20', projectcode=RSC)
-#' data
-annotateLogs <- function(start, end, interval='month', ...) {
-  data <- filterLogs(start, end, ...)
-  
-  if(is.null(data)){
-    return(NULL)
-  }
-  
-  ## Tier metadata
-  data %<>%
-    mutate(
-      rundate = date_trunc(interval, end_datetm),
-      Tier = case_when(
-        queue == 'freeq' ~ 'Tier 1',
-        queue == 'paidq' ~ 'Tier 2',
-        queue == 'longq' ~ 'LongQ',
-        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-        TRUE ~ 'Tier 3'
-      )
-    ) %>% 
-    rename("Queue"="queue")
-  
-  ## project name
-  data %<>%
-    left_join((project %>%
-                 select(project_code, project_name)), 
-              by="project_code") %>%
-    rename("Project"="project_name")
-  
-  ## user_code and user name
-  data %<>%
-    left_join((users %>%
-                 select(user_code, username, user_email)), 
-              by=c("user_name"="username")
-    ) %>% 
-    collect() %>% 
-    mutate(User = parseEmail(.data$user_email)) %>% 
-    mutate(User = stringr::str_to_title(User))
-  
-  
-  ## PI and department
-  data %<>%
-    collect() %>% 
-    left_join((projectFilter(start=start, end=end)), by = "project_code") %>% 
-    left_join((users %>% 
-                 select(user_code, user_email) %>% 
-                 rename("pi_email"="user_email") %>% 
-                 collect()),
-              by=c("pi_code"="user_code")
-    ) %>% 
-    mutate(department = replace(department, (department =="" | is.na(department)), "Unknown"),
-           pi_email = parseEmail(pi_email)) %>% 
-    rename("PI"="pi_email",
-           "Department"='department')
-  
-}
-
 
 #' Return filtered, annotated hpc logs
 #'
@@ -707,134 +533,200 @@ filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, qu
   return(data)
 }
 
-
-#' Return usage
+#' Annotate logs
 #'
-#' @description A finer grained version of `getUsage`. This calculates
-#'   usage per user, usually filtered by projectcode.If a given query
-#'   yields no records, a NULL result is returned.
+#' @description Annotate hpc logs with human readable metadata
 #'
-#'   The output is usually further summarized and refined using
-#'   `getUserUsage` or `getQueueUsage`.
+#' @param start,end The start date and end dates to filter on. Jobs are filtered
+#'   on end_datetm (i.e. when the job completes, not when it was queued or
+#'   started.) Lan information is also mapped to the end_datetm field.
+#' @param interval A character string with value of either `week`, `month`, or
+#'   `year`. Used to determine the time interval to aggregate and summarize
+#'   logs.
+#' @param ... Parameters to passed to filterLogs
 #'
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code to
-#'   filter on.
-#' @param projectcode A character vector specifying the project codes
-#'   to filter on
-#' @param queuename A character vector specifying one or more queue names
-#'   to filter on
-#'
-#' @return A tbl_Pool object or NULL
+#' @return A tbl or NULL
 #'
 #' @examples
-#' data <- filterUsage(start='2022-06-20', end='2022-07-19', usercode=staylo, projectcode=RSC)
-#' data
-#' 
-#' data <- filterUsage(start='2022-06-20', end='2022-07-19', projectcode=RSC, queuename = "paidq")
-#' data
-
-.filterUsage <- function(start, end, usercode=NULL, projectcode=NULL, queuename = NULL){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    select(queue, units, user_name, project_code)
-  
-  
-  if(!is.null(projectcode)){
-    data %<>%
-      filter(project_code %in% projectcode)
-  }
-  
-  if(!is.null(queuename)){
-    data %<>%
-      filter(queue %in% queuename)
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  if(is.null(usercode)){
-    data %<>%
-      left_join(
-        (users %>%
-           select(username, user_email)
-        ), 
-        by=c("user_name"="username"))
-  } else {
-    username <- users %>% 
-      filter(user_code %in% usercode) %>% 
-      select(username) %>% 
-      pull() %>% 
-      unique ()
-    
-    data %<>%
-      filter(user_name %in% username) %>% 
-      left_join(
-        (users %>%
-           select(username, user_email, user_code) %>%
-           filter(user_code %in% usercode)
-        ), 
-        by=c("user_name"="username"))
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  return(data)
-  
-}
-
-#' Summarize usage by user
-#'
-#' @description Further refinement of `filterUsage`. Summarizes
-#'   usage and cost per user, usually for a given project. Used to produce
-#'   a top chart by user.
-#'
-#' @param start Start date
-#' @param end End date
-#' @param usernames A character vector specifying one or more usernames to
-#'   filter on.
-#' @param projectcode A character vector specifying one or more project codes
-#'   to filter on
-#' @param queuename A character vector specifying one or more queue names
-#'   to filter on
-#'
-#' @return A tibble or NULL
-#'
-#' @examples
-#'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' 
-#' data <- getUserUsage(start='2022-06-20', end='2022-07-20', usercode=staylo, projectcode=RSC)
-#' data
-#' 
-.getUserUsage <- function(start, end, usercode=NULL, projectcode=NULL, queuename=NULL){
-  data <- .filterUsage(start, end, usercode, projectcode, queuename)
+#' data1 <- annotateLogs(start='2022-06-20', end='2022-06-21', projectcode=RSC)
+#' data1
+#' data2 <- annotateLogs(start='2022-06-20', end='2022-06-21', projectcode=RSC, interval='year')
+#' data2
+annotateLogs <- function(start, end, interval='month', ...) {
+  data <- filterLogs(start, end, ...)
   
   if(is.null(data)){
     return(NULL)
   }
   
-  
+  ## Tier metadata
   data %<>%
-    group_by(user_name, user_email) %>%
-    summarize(usage = sum(units, na.rm=TRUE),
-              cost = sum(units, na.rm=TRUE) * 0.0002 ) %>%
-    select(user_name, user_email, usage,cost )%>%
-    collect() %>%
-    ungroup() %>%
-    arrange(desc(usage)) %>%
-    mutate(user_name = forcats::fct_reorder(user_name, usage),
-           cost = mycurrency(cost)) %>% 
-    rename(User = user_name,
-           Usage = usage,
-           Cost = cost)
+    mutate(
+      rundate = date_trunc(interval, end_datetm),
+      Tier = case_when(
+        queue == 'freeq' ~ 'Tier 1',
+        queue == 'paidq' ~ 'Tier 2',
+        queue == 'longq' ~ 'LongQ',
+        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+        TRUE ~ 'Tier 3'
+      )
+    ) %>% 
+    rename("Queue"="queue")
+  
+  ## project name
+  data %<>%
+    left_join((project %>%
+                 select(project_code, project_name)), 
+              by="project_code") %>%
+    rename("Project"="project_name")
+  
+  ## user_code and user name
+  data %<>%
+    left_join((users %>%
+                 select(user_code, username, user_email)), 
+              by=c("user_name"="username")
+    ) %>% 
+    collect() %>% 
+    mutate(User = parseEmail(.data$user_email)) %>% 
+    mutate(User = stringr::str_to_title(User))
+  
+  
+  ## PI and department
+  data %<>%
+    collect() %>% 
+    left_join((projectFilter(start=start, end=end)), by = "project_code") %>% 
+    left_join((users %>% 
+                 select(user_code, user_email) %>% 
+                 rename("pi_email"="user_email") %>% 
+                 collect()),
+              by=c("pi_code"="user_code")
+    ) %>% 
+    mutate(department = replace(department, (department =="" | is.na(department)), "Unknown"),
+           pi_email = parseEmail(pi_email)) %>% 
+    rename("PI"="pi_email",
+           "Department"='department')
+  
+  return(data)
 }
 
+
+#' Return usage summary
+#' 
+#' @description 
+#' Returns summary of usage between a specified start date and the
+#' present. Usage is binned by month and tier. Additional filters can be
+#' added using the projectcode and groups parameters. If a given query yields no
+#' records, a NULL result is returned. 
+#' 
+#' This function is mostly used in conjunction with `utilChartServer` to
+#' generate the total utilzation plots.
+#'
+#' @param start,end The start date and end dates to filter on. Jobs are filtered
+#'   on end_datetm (i.e. when the job completes, not when it was queued or
+#'   started.) Lan information is also mapped to the end_datetm field.
+#' @param groups A character vector specifying one field to group by for
+#'   summarizing, usually queue or tier
+#' @param interval Value passed to `annotateLogs` A character string with value of either `week`, `month`, or
+#'   `year`. Used to determine the time interval to aggregate and summarize
+#'   logs.
+#'   
+#' @return A tibble or NULL
+#'
+#' @examples
+#' service_date <- lubridate::parse_date_time('2017-09', "ym")
+#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
+#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+#' 
+#' data <- getUsage(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='Queue')
+#' data
+#' data <- getUsage(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='Project')
+#' data
+#' 
+
+getUsage <- function(start, end=today()+1, groups=NULL, interval='month', ...){
+  data <- annotateLogs(start, end, interval, ...)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
+  
+  if(!is.null(groups) & !groups%in%colnames(data)) {
+    message("groups is not in colnames(data)")
+  } 
+
+  if(is.null(groups) | !groups%in%colnames(data)) {
+    data %<>% group_by(rundate)
+  } else {
+    data %<>% group_by(rundate, .data[[groups]])
+  }
+  
+  data %<>%
+    summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
+              Usage = sum(units, na.rm = TRUE)) %>%
+    arrange(rundate) %>% 
+    collect() %>%
+    mutate(rundate = as.Date(rundate))
+  
+  return(data)
+}
+
+#' Summarize usage
+#' 
+#' @description Create a summary table of usage, grouped by a given field. Used to produce
+#'   a top chart
+#'
+#' @param start,end The start date and end dates to filter on. Jobs are filtered
+#'   on end_datetm (i.e. when the job completes, not when it was queued or
+#'   started.) Lan information is also mapped to the end_datetm field.
+#' @param groups A character vector specifying one field to group by for
+#'   summarizing, usually queue or tier
+#' @param ... Parameters to be passed to annotateLogs
+#' 
+#' @return A tbl or NULL
+#' 
+#' @examples 
+#' ## Summarize by user, no filter
+#' data <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="User")
+#' data
+#' 
+#' ## Summarize by user, filter on project
+#' data1 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="User", projectcode=RSC)
+#' data1
+#' 
+#' ## Summarize by queue, filter on project
+#' data2 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="Queue", projectcode=RSC)
+#' data2
+#' 
+#' ## Summarize by project, filter on user
+#' data3 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="Project", usercode=staylo)
+#' data3
+#' 
+#' ## Summarize by Department
+#' data4 <- summarizeUsage(start='2022-06-20', end='2022-07-20', groups="Department")
+#' data4
+#' 
+#' ## No grouping
+#' data5 <- summarizeUsage(start='2022-06-20', end='2022-07-20', queuename="sceaq", groups="User")
+#' data5
+summarizeUsage <- function(start, end, groups, ...){
+  data <- annotateLogs(start, end, ...)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
+  
+  stopifnot(groups%in%colnames(data)) 
+
+  data %<>%
+    group_by(.data[[groups]]) %>% 
+    summarize(Usage = sum(units, na.rm=TRUE),
+              Cost = mycurrency(sum(units, na.rm=TRUE) * 0.0002 )) %>%
+    arrange(desc(Usage))
+  
+  data[[groups]] <- forcats::fct_reorder(data[[groups]], data$Usage)
+  
+  return(data)
+}
 
 #' Count the active users
 #'
@@ -878,217 +770,6 @@ getActiveUsers <- function(start, end, threshold = 100000){
     mutate(rundate = as.Date(rundate))
   }
 
-#' Summarize usage by queue
-#'
-#' @description Further refinement of `filterUsage`. Summarizes
-#'   usage and cost per queue, usually for a given project.Used to produce
-#'   a top chart by queue.
-#'
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 the user code to
-#'   filter on.
-#' @param projectcode A character vector specifying the project codes
-#'   to filter on
-#' @param queuename A character vector specifying one or more queue names
-#'   to filter on
-#'
-#' @return A tibble or NULL
-#'
-#' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#'
-#' data <- getQueueUsage(start="2022-06-20", end="2022-07-20", projectcode=RSC)
-#' data
-#'
-.getQueueUsage <- function(start, end, usercode=NULL, projectcode=NULL, queuename=NULL){
-  data <- .filterUsage(start, end, usercode, projectcode, queuename)
-  
-  if(is.null(data)){
-    return(NULL)
-  }
-  
-  data %<>%
-    group_by(queue) %>%
-    summarize(usage = sum(units, na.rm=TRUE),
-              cost = sum(units, na.rm=TRUE) * 0.0002) %>%
-    select(queue, usage, cost )%>%
-    collect() %>%
-    ungroup() %>%
-    arrange(desc(usage)) %>%
-    mutate(queue = forcats::fct_reorder(queue, usage),
-           cost = mycurrency(cost)) %>% 
-    rename(Queue = queue,
-           Usage = usage,
-           Cost =cost)
-  
-}
-
-#' Summarize usage by project
-#'
-#' @description Summarizes usage and cost per project, for a given date
-#'   range. Used to produce a top chart by project.
-#'
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code
-#'   to filter on
-#' @param projectcode A character vector specifying the project codes
-#'   to filter on
-#' @param queuename A character vector specifying one or more queue names
-#'   to filter on
-#'   
-#' @return A tibble or NULL
-#'
-#' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' data <- getProjectUsage(start='2022-06-20', end='2022-07-20', usercode=staylo)
-#' data
-#' 
-#' projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
-#' data <- getProjectUsage(start='2022-06-20', end='2022-07-20', projectcode=projectcode)
-#' data
-#' 
-    
-.getProjectUsage <- function(start, end, usercode=NULL, projectcode=NULL, queuename=NULL){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    left_join(project, by="project_code")
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  
-  if(!is.null(usercode)){
-    user <- users %>%
-      filter(user_code == usercode) %>%
-      select(username) %>%
-      pull()
-    
-    data %<>%
-      filter(user_name == user)
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  if(!is.null(projectcode)){
-    data %<>%
-      filter(project_code %in% projectcode)
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  if(!is.null(queuename)){
-    data %<>%
-      filter(queue %in% queuename)
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-
-  data %<>%
-    select(project_name, units, end_datetm) %>%
-    group_by(project_name) %>%
-    summarize(usage = sum(units, na.rm=TRUE),
-              cost = sum(units, na.rm=TRUE) * 0.0002) %>%
-    collect() 
-  
-  data %<>%
-    tidyr::replace_na(list(project_name="Unknown")) %>%
-    ungroup() %>%
-    arrange(desc(usage)) %>%
-    mutate(project_name = forcats::fct_reorder(project_name, usage),
-           cost = mycurrency(cost)) %>% 
-    rename(Project = project_name,
-           Usage = usage,
-           Cost = cost)
-}
-
-#' Summarize usage by department
-#'
-#' @description Summarizes usage and cost per department, for a given date
-#'   range. Used to produce a top chart by department
-#'
-#' @param start Start date
-#' @param end End date
-#'
-#' @return A tibble or NULL
-#'
-#' @examples
-#' data <- getDeptUsage(start='2022-06-20', end='2022-07-20')
-#' data
-#' data1 <- .getDeptUsage(start='2022-06-20', end='2022-07-20')
-#' data1
-
-..getDeptUsage <- function(start, end,...){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>% 
-    collect() %>%
-    left_join(projectFilter(start=start, end=end,...), by='project_code') %>% 
-    select(department, units, end_datetm, user_name) %>%
-    group_by(department) %>%
-    summarize(usage = sum(units, na.rm=TRUE)) %>%
-    mutate(department = replace(department, (department =="" | is.na(department)), "Unknown")) %>%
-    ungroup() %>%
-    arrange(desc(usage)) %>%
-    mutate(department = forcats::fct_reorder(department, usage)) %>% 
-    rename(Department = department,
-           Usage = usage) 
-}
-    
-.getDeptUsage <- function(start, end){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>% 
-    left_join(
-      (project_lan %>% filter(effective_start_date < to_date(end, 'yyyy-MM-DD') &
-                                effective_end_date >= to_date(start, 'yyyy-MM-DD'))),
-      by = "project_code") %>%
-    left_join(
-      (lan %>% mutate(PI = coalesce(owner_email, pi_email_or_group_id))),
-      by = "lan_code"
-    ) %>%
-    left_join(users, by=c("PI"="user_email")) %>%
-    select(department, units, end_datetm, user_name) %>%
-    group_by(department) %>%
-    summarize(usage = sum(units, na.rm=TRUE)) %>%
-    collect() %>%
-    mutate(department = replace(department, (department =="" | is.na(department)), "Unknown")) %>%
-    ungroup() %>%
-    arrange(desc(usage)) %>%
-    mutate(department = forcats::fct_reorder(department, usage)) %>% 
-    rename(Department = department,
-           Usage = usage) 
-}
-
-#' Get data on projects and their corresponding LANs
-#'
-#' @description Returns a data table containing the record of the specified
-#'   project from project table in registry joined to relevant LAN information
-#'   associated with that project. Designed for use in the users tab to show
-#'   project-LAN associations that are available to the user.
-#'
-#' @param projectcode A character vector  specifying the project code(s)
-#'   to filter on.
-#' @param nolan Boolean switch whether or not to include LAN associations   
-#'
-#' @return A tibble with meta data on projects along with (optionally) associated LANs
-#'
-#' @examples
-#'
-#' data <- getProjectLanInfo(projectcode = RSC)
-#' data
-#'
 
 getProjectLanInfo <- function(projectcode, nolan=FALSE){
   
@@ -1179,150 +860,3 @@ getLanInfo <- function(lancode=NULL){
   return(data)
 }
 
-#' Generate a set of associated codes
-#'
-#' @description Returns a data table with a set of associated project, lan, pi
-#'   and department codes. The table can be filtered according to any of the
-#'   afore-mentioned fields in order to generate sets of related codes.
-#'   Additionally, will filter on effective project-lan association dates to
-#'   only show data valid during a specified time interval. This convenience
-#'   function is useful for passing in sets of codes to be used in other query
-#'   and filtering functions.
-#'
-#' @param start,end Start and end dates for effective project-lan associations
-#' @param projectcode,lancode,picode,departmentcode A vector of codes for
-#'   filtering the associations
-#'
-#' @return A tibble with several columns containing codes pertaining to the
-#'   defined associations
-#'
-#' @examples
-#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
-#' data
-#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="sceaq")
-#' data
-#' 
-
-projectFilter <- function(start=service_date, 
-                          end=today(), 
-                          projectcode=NULL, 
-                          lancode=NULL, 
-                          picode=NULL, 
-                          departmentcode=NULL,
-                          queuename=NULL) {
-  data <- project_lan %>% 
-    filter(effective_end_date >= start &
-             effective_start_date < end
-    ) %>% 
-    select(project_code, lan_code)
-  
-  investigator <- lan %>% 
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(PI, lan_code) %>% 
-    left_join(users, by=c("PI"="user_email")) %>% 
-    select(user_code, department, lan_code) %>% 
-    rename(pi_code = user_code)
-  
-  data %<>%
-    left_join(investigator, by="lan_code")
-  
-  if(!is.null(projectcode)) {
-    data %<>%
-      filter(project_code %in% projectcode)
-  }
-  
-  if(!is.null(lancode)) {
-    data %<>%
-      filter(lan_code %in% lancode)
-  }
-  
-  if(!is.null(picode)) {
-    data %<>%
-      filter(pi_code %in% picode)
-  }
-  
-  if(!is.null(departmentcode)) {
-    data %<>%
-      filter(department %in% departmentcode)
-  }
-  
-  if(!is.null(queuename)){
-    queuedata <- hpclog %>% 
-      filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-               end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-      filter(queue %in% queuename) %>% 
-      select(project_code) %>% 
-      distinct() %>% 
-      pull()
-    
-    data %<>%
-      filter(project_code %in% queuedata)
-  }
-  
-  data %<>% collect()
-  return(data)
-}
-
-
-#' Generate a set of user codes
-#' 
-#' @description Returns a data table with a set of associated project and user
-#'   codes. The table can be filtered according to any of the afore-mentioned
-#'   fields in order to generate sets of related codes. Additionally, will
-#'   filter on effective project-user association dates to only show data valid
-#'   during a specified time interval. Note however, that the project-user
-#'   association table underlying this function was created on 2022-04-29, well
-#'   after the implementation of the HPC core and the use of project codes. Thus
-#'   the `create_datetm` field is not an exact proxy for an `effective_datetm`
-#'   stamp, which in many cases would extend back to 2020-08. Thus if a value is
-#'   supplied to `end` that is earlier than `cli_date`, the value for `end` will
-#'   be adjusted. This convenience function is useful for passing in sets of
-#'   codes to be used in other query and filtering functions.
-#'
-#' @param start,end Start and end dates for effective project-lan associations
-#' @param projectcode,usercode A vector of codes for filtering the associations
-#'
-#' @return A tibble with several columns containing codes pertaining to the
-#'   defined associations
-#'
-#' @examples
-#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
-#' data
-#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="staylo")
-#' data
-
-userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode=NULL, userid=NULL) {
-  
-  if(end <= cli_date) {
-    end <- cli_date + 1
-  }
-
-  data <- project_user %>% 
-    filter(expiration_date >= start &
-             create_datetm < end
-    ) 
-  
-  if(!is.null(usercode)){
-    data %<>%
-      filter(user_code %in% usercode)
-  }
-  
-  if(!is.null(projectcode)){
-    data %<>% 
-      filter(project_code %in% projectcode) 
-  }
-  
-  if(!is.null(userid)){
-    userdata <- users %>% 
-      filter(username %in% userid) %>% 
-      select(user_code) %>% 
-      pull()
-    
-    data %<>%
-      filter(user_code %in% userdata)
-  }
-  
-  data %<>% collect()
-  
-  return(data)
-}

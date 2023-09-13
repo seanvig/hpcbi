@@ -29,16 +29,19 @@ mod_sub_selector_inputDates <- function(id, min, start){
   )
 }
 
-mod_sub_selector_inputGroups <- function(id, selectionName,...){
-  stopifnot(!is.reactive(selectionName))
-  
-  c(groupChoices, groupDefault) %<-% selectChoices(selectionName)[3:4]
-  
+mod_sub_selector_inputGroups <- function(id, ...){
+
   ns <- NS(id)
   tagList(
     selectInput(ns("group"), "Group",
-                choices = groupChoices,
-                selected = groupDefault,
+                choices = c(User="User",
+                            Project = "Project",
+                            Department = "Department",
+                            PI = "PI",
+                            Queue = "Queue",
+                            Tier = "Tier",
+                            None = "none"),
+                selected = 'Project',
                 ...
     ),
   )

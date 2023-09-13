@@ -1,16 +1,10 @@
 #' plot_topChart Output Function
 #'
-#' @description Submodule for displaying a lollipop top chart
+#' @description Sub-module for displaying a lollipop top chart
 #'
-#' @param id,input,output,session Internal parameters for {shiny}.
-#' @param df A dataframe containing the data to be plotted
-#' @param cols,line.color,point.color,tooltip Parameters to be passed to ggplot and plotly
-#'
+#' @param id
 #' @noRd 
 #'
-#' @importFrom shiny NS tagList 
-#' @importFrom plotly plotlyOutput renderPlotly ggplotly
-#' @import ggplot2
 mod_plot_topChart_output <- function(id, label="topChart") {
   ns <- NS(id)
   
@@ -18,6 +12,16 @@ mod_plot_topChart_output <- function(id, label="topChart") {
 }
 
 #' topChart Server Functions
+#' 
+#' @importFrom shiny NS tagList 
+#' @importFrom plotly plotlyOutput renderPlotly ggplotly
+#' @import ggplot2
+#' 
+#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param start,end Start and end dates to filter logs
+#' @param projectcode,usercode,queuename Character vectors passed to subfunctions to filter hpc logs. See `filterLog()`
+#' @groups Character vector, usually of length 1, for aggregating and summarizing the data. See `summarizeUsage()` and `getUsage()`
+#' @param line.color,point.color,... Parameters to be passed to ggplot and plotly
 #'
 #' @noRd 
 .mod_plot_topChart_server <- function(id, df, cols, line.color="#7CAE00", point.color= "#00BE67", tooltip=NULL, ...) {
@@ -102,6 +106,9 @@ mod_plot_topChart_server <- function(id, start, end, projectcode=reactive(NULL),
   )
 }
 
+#' Test app to ensure components work properly
+#' 
+#' @noRd
 mod_plot_topChart_app <- function(){
   ui <- tagList(
     mod_sub_selector_inputSelection('selector', "Queue"),
@@ -112,15 +119,7 @@ mod_plot_topChart_app <- function(){
   
   server <- function(input, output, session){
     selector <- mod_sub_selector_server('selector')
-    # projUtil <- reactive({
-    #   getProjectUsage(start = selector$dates()[1], end=selector$dates()[2],
-    #                   usercode=selector$selection()
-    #   )
-    # })
-    # 
-    # mod_plot_topChart_server('test', df=projUtil, cols=reactive(c("Project", "Usage")),
-    #                          tooltip = c("Project", "Usage"))
-    
+
     mod_plot_topChart_server('test', start = reactive(selector$dates()[1]), end=reactive(selector$dates()[2]),
                              queuename=selector$selection, groups=selector$group)
   }

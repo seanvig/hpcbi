@@ -59,7 +59,7 @@ getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL, queuename=NU
 #' 
 #' @description Utility function that returns memory profile for specified jobs.
 #' 
-#' @param ... Paramters to pass on to `getJobLogs`
+#' @param ... Parameters to pass on to `getJobLogs`
 #'   
 #' @return A tibble or NULL
 #' 
@@ -100,7 +100,7 @@ getMemoryUsage <- function(...) {
 #' 
 #' @description Utility function that returns cpu profile for specified jobs.
 #' 
-#' @param ... Paramters to pass on to `getJobLogs`
+#' @param ... Parameters to pass on to `getJobLogs`
 #'   
 #' @return A tibble or NULL
 #' 
@@ -142,7 +142,7 @@ getCpuUsage <- function(...) {
 #' 
 #' @description Utility function that returns time profile for specified jobs.
 #' 
-#' @param ... Paramters to pass on to `getJobLogs`
+#' @param ... Parameters to pass on to `getJobLogs`
 #'   
 #' @return A tibble or NULL
 #' 

@@ -18,6 +18,7 @@ mod_tab_queue_ui <- function(id, label = "Queue", date){
   
   fluidPage(
     fluidRow(
+      ## Input selector interface ----
       column(
         width = 3,
         fluidRow(   
@@ -36,21 +37,23 @@ mod_tab_queue_ui <- function(id, label = "Queue", date){
         width = 9,
         tabBox(
           width = NULL,
+          ## Usage panel -----
           tabPanel(
             title = 'Total Usage',
             fluidRow(
               width = NULL,
+              ### Usage chart ----
               box(
                 title = 'Total usage', 
                 status = 'primary',
                 solidHeader = TRUE, collapsible = FALSE,
                 width = 12,
-                mod_sub_selector_inputGroups(ns("selector"), selectionName="Queue", width='25%'),
+                mod_sub_selector_inputGroups(ns("selector"), width='25%'),
                 mod_sub_selector_inputInterval(ns("selector"), width='25%'),
                 withSpinner(mod_plot_utilChart_output(ns("util")))
               ),
             ),
-            
+            ### Top chart ----
             fluidRow(
               width = NULL,
               box(
@@ -60,28 +63,14 @@ mod_tab_queue_ui <- function(id, label = "Queue", date){
                 width = 12,
                 withSpinner(mod_plot_topChart_output(ns('users'))),
               ),
-
-              # box(
-              #   title = "Top Projects",
-              #   background = "blue",
-              #   withSpinner(mod_plot_topChart_output(ns('projects'))),
-              #   width = 4
-              # ),
-              # 
-              # box(
-              #   title = "Top Departments",
-              #   background = "purple",
-              #   withSpinner(mod_plot_topChart_output(ns('depts'))),
-              #   width = 4
-              # )
             )
           ),
-          
+          ## Job stats ---
           tabPanel(
             title = "Job Stats",
             mod_sub_job_ui(ns('jobs'))
           ),
-
+          ## Project/LAN table ----
           tabPanel(
             title = "Projects/LANS",
             box(
@@ -93,7 +82,7 @@ mod_tab_queue_ui <- function(id, label = "Queue", date){
               width = NULL
             )
           ),
-
+          ## Users table ----
           tabPanel(
             title = "Users",
             box(
@@ -105,7 +94,7 @@ mod_tab_queue_ui <- function(id, label = "Queue", date){
               width = NULL
             )
           ),
-
+          ## Investigator table ----
           tabPanel(
             title = "Investigators",
             box(
@@ -148,93 +137,57 @@ mod_tab_queue_server <- function(id){
     })
     
     ## Total usage ---------------
-    ### Total usage query
-    # usage <- reactive({
-    #   getUsage(start = selector$dates()[1], end = selector$dates()[2], 
-    #            queuename = selector$selection(), groups = selector$group()
-    #   )
-    # })
-    # 
-    # mod_plot_utilChart_server('util', df = usage, group = selector$group)
-    mod_plot_utilChart_server('util', start = reactive(selector$dates()[1]), end=reactive(selector$dates()[2]),
-                              queuename=selector$selection, groups=selector$group, interval=reactive(selector$interval()))
+    ### Usage chart ----
+    mod_plot_utilChart_server('util', 
+                              start = reactive(selector$dates()[1]), 
+                              end=reactive(selector$dates()[2]),
+                              queuename=selector$selection, 
+                              groups=selector$group, 
+                              interval=reactive(selector$interval())
+    )
     
-    mod_plot_topChart_server('users', start = reactive(selector$dates()[1]), end=reactive(selector$dates()[2]),
-                             queuename=selector$selection, groups=selector$group)
-    
-    
-    ### Top Users
-    # userUtil <- reactive({
-    #   summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
-    #                  queuename=selector$selection(), groups="User"
-    #   )
-    # })
-
-    # mod_plot_topChart_server('users', df=userUtil, cols=reactive(c("User", "Usage", "User", "Cost")),
-    #                          line.color = "#7CAE00", point.color = "#00BE67",
-    #                          tooltip = c("label", "label2", "Usage")
-    # )
-
-    # ### Top Projects
-    # projUtil <- reactive({
-    #   summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
-    #                  queuename=selector$selection(), groups="Project"
-    #   )
-    #   
-    # })
-    # 
-    # mod_plot_topChart_server('projects', df=projUtil, cols=reactive(c("Project", "Usage", "Project", "Cost")),
-    #                          line.color = "#7CAE00", point.color = "#00BE67",
-    #                          tooltip = c("label", "label2", "Usage")
-    # )
-    # 
-    # ### Top Departments
-    # deptUtil <- reactive({
-    #   summarizeUsage(start = selector$dates()[1], end=selector$dates()[2],
-    #                  queuename=selector$selection(), groups="Department"
-    #   )
-    # })
-    # 
-    # mod_plot_topChart_server('depts', df=deptUtil,cols=reactive(c("Department", "Usage", "Department", "Cost")),
-    #   line.color = "#FF61CC", point.color = "#C77CFF",
-    #   tooltip = c("label", "label2", "Usage")
-    # )
+    ### Top chart ----
+    mod_plot_topChart_server('users', 
+                             start = reactive(selector$dates()[1]), 
+                             end=reactive(selector$dates()[2]),
+                             queuename=selector$selection, 
+                             groups=selector$group
+    )
     
     ## Job statistics ----------------------
-    
     mod_sub_job_server('jobs', dates=selector$dates, queue=selector$selection)
     
-    ## Projects/LANs --------------
-    ### Project & LANs associated with queue
-    
+    ## Projects/LANs table --------------
     output$lan <- DT::renderDT({
-      DT::datatable(getProjectLanInfo(projectcode = projectrecords()$project_code), 
-                    options = list(
-                      autoWidth = TRUE,
-                      scrollX = TRUE
-                    ))
+      DT::datatable(
+        getProjectLanInfo(projectcode = projectrecords()$project_code), 
+        options = list(
+          autoWidth = TRUE,
+          scrollX = TRUE
+        )
+      )
     })
     
-    ## Users -----------------
-    ### Users associated with Investigator
+    ## Users table -----------------
     output$user <- DT::renderDT({
-      
-      DT::datatable(getUserInfo(usercode = userrecords()$user_code), 
-                    options = list(
-                      autoWidth = TRUE,
-                      scrollX = TRUE
-                    ))
+      DT::datatable(
+        getUserInfo(usercode = userrecords()$user_code), 
+        options = list(
+          autoWidth = TRUE,
+          scrollX = TRUE
+        )
+      )
     })
     
-    ## Investigators -----------------
-    ### Investigators associated with Department
+    ## Investigators table-----------------
     output$pi <- DT::renderDT({
-
-      DT::datatable(getUserInfo(usercode = projectrecords()$pi_code), 
-                    options = list(
-                      autoWidth = TRUE,
-                      scrollX = TRUE
-                    )
+      DT::datatable(
+        getUserInfo(
+          usercode = projectrecords()$pi_code), 
+        options = list(
+          autoWidth = TRUE,
+          scrollX = TRUE
+        )
       )
     })
   })
