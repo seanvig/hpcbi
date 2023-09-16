@@ -362,7 +362,7 @@ getQueueList <- function(){
 #'   and filtering functions.
 #'
 #' @param start,end Start and end dates for effective project-lan associations
-#' @param projectcode,lancode,picode,departmentcode A vector of codes for
+#' @param projectcode,lancode,picode,departmentcode,queuename A vector of codes for
 #'   filtering the associations
 #'
 #' @return A tbl_lazy object with several columns containing codes pertaining to the
@@ -455,7 +455,7 @@ projectFilter <- function(start=service_date,
 #'   codes to be used in other query and filtering functions.
 #'
 #' @param start,end Start and end dates for effective project-lan associations
-#' @param projectcode,usercode A vector of codes for filtering the associations
+#' @param projectcode,usercode,userid A vector of codes for filtering the associations
 #'
 #' @return A tbl_lazy object with several columns containing codes pertaining to the
 #'   defined associations
@@ -616,7 +616,7 @@ annotateLogs <- function(start, end, interval='month', ...) {
                  select(user_code, username, user_email)), 
               by=c("user_name"="username")
     ) %>%
-    rename("User" = "user_email") %>% 
+    mutate(User = user_email) %>% 
     mutate(User = coalesce(User, user_name))
 
   ## Join to projectFilter to add PI and department codes
