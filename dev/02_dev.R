@@ -40,7 +40,7 @@ usethis::use_package("scales")
 
 ## Add modules ----
 ## Create a module infrastructure in R/
-golem::add_module(name = "tab_utilization", with_test = TRUE) # Name of the module
+golem::add_module(name = "tab_usage", with_test = TRUE) # Name of the module
 golem::add_module(name = "tab_projects", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_topChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "plot_utilChart", with_test = TRUE) # Name of the module
@@ -53,6 +53,8 @@ golem::add_module(name = "tab_lan", with_test = TRUE)
 golem::add_module(name = "tab_queue", with_test = TRUE)
 golem::add_module(name = "sub_job", with_test = TRUE)
 golem::add_module(name = "sub_selector", with_test = TRUE)
+golem::add_module(name = "tab_template", fct = "infoBox", with_test = TRUE)
+
 
 
 ## Add helper functions ----
@@ -60,6 +62,7 @@ golem::add_module(name = "sub_selector", with_test = TRUE)
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
 golem::add_utils("jobs", with_test = TRUE)
+
 
 
 ## External resources

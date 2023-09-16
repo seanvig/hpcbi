@@ -4,18 +4,16 @@
 \alias{getJobLogs}
 \title{Return job logs}
 \usage{
-getJobLogs(start, end, usercode = NULL, projectcode = NULL)
+getJobLogs(start, end, usercode = NULL, projectcode = NULL, queuename = NULL)
 }
 \arguments{
-\item{start}{Start date}
+\item{start, end}{Start and end date}
 
-\item{end}{End date}
-
-\item{usercode}{A character vector of length 1 specifying the user code to
+\item{usercode, projectcode, queuename}{A character vector specifying the user code, project code, or queue to
 filter on.}
 }
 \value{
-A tbl or NULL
+A tbl_Pool object or NULL
 }
 \description{
 Utility function that returns job log data for the specified jobs.

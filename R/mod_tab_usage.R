@@ -41,7 +41,8 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
           tabPanel(
             title = 'Total Usage',
             
-            mod_sub_selector_inputGroups(ns("selector"), selectionName="Usage", width='25%'),
+            mod_sub_selector_inputGroups(ns("selector"), width='25%'),
+            mod_sub_selector_inputInterval(ns('selector'), width = '25%'),
             checkboxInput(ns("milestones"), 
                           label = paste('Show Milestones'), 
                           value = FALSE),
@@ -65,29 +66,29 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
         )
       ),
       
-      ## Info cards -----------
+      # Info cards -----------
       fluidRow(
         valueBoxOutput(ns("activeUsers"), width = 2),
         infoBox(
-          getTotalUsers(), 
-          title = "Total Users", 
-          icon=icon("user"), 
+          getTotalUsers(),
+          title = "Total Users",
+          icon=icon("user"),
           color="green", width =2
         ),
-        
+
         valueBoxOutput(ns("activeProjects"), width = 2),
         infoBox(
-          getTotalProjects(), 
-          title = "Total Projects", 
-          icon=icon("file"), 
+          getTotalProjects(),
+          title = "Total Projects",
+          icon=icon("file"),
           color="light-blue", width=2
         ),
-        
+
         valueBoxOutput(ns("activeDepts"), width = 2),
         infoBox(
-          getTotalDepts(), 
-          title = "Total Departments", 
-          icon=icon("building"), 
+          getTotalDepts(),
+          title = "Total Departments",
+          icon=icon("building"),
           color="purple", width=2
         )
       ),
@@ -111,7 +112,27 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
           background = "purple",
           withSpinner(mod_plot_topChart_output(ns('depts'))),
           width = 4
-        )
+        ),
+      ),
+      fluidRow(
+        box(
+          title = "Top Investigators",
+          background = "olive",
+          withSpinner(mod_plot_topChart_output(ns('pis'))),
+          width = 4
+        ),
+        box(
+          title = "Top Queues",
+          background = "orange",
+          withSpinner(mod_plot_topChart_output(ns('queue'))),
+          width = 4
+        ),
+        box(
+          title = "Top Tier",
+          background = "aqua",
+          withSpinner(mod_plot_topChart_output(ns('tier'))),
+          width = 4
+        ),
       )
     )
   )
@@ -122,29 +143,39 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
 #' usage Server Functions
 #'
 #' @noRd 
-mod_tab_usage_server <- function(id,...) {
+mod_tab_usage_server <- function(id, ...) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     
     ## Selector inputs ------------
-    selector <- mod_sub_selector_server('selector')
+    selector <- mod_sub_selector_server('selector', tabname = "Usage")
     
+    
+    ## Query logs --------------
+    logs <- reactive({
+      annotateLogs(start = selector$dates()[1],
+                   end = selector$dates()[2],
+                   interval = selector$interval())
+    })
     
     ## Total usage ---------------
     usage <- reactive({
-      getUsage(start = selector$dates()[1], end=selector$dates()[2], groups = selector$group())
+      getUsage(logs=logs(), 
+               groups = selector$group())
     })
     
     markers <- reactive({
-      # milestones %>%
-      #   filter(date>=selector$dates()[1] & date<=selector$dates()[2])
       filterMilestones(start = selector$dates()[1], end = selector$dates()[2])
     })
     
     ### plot overall usage
-    mod_plot_utilChart_server('util', df = usage, group = selector$group, markers=markers, showMilestones = reactive(input$milestones))
-    
-    
+    mod_plot_utilChart_server('util', 
+                              df = usage,
+                              groups = selector$group,
+                              markers = markers,
+                              showMilestones = reactive(input$milestones)
+    )
+
     ## Active users -------------------
     activeusers <- reactive({
       getActiveUsers(start = selector$dates()[1], end=selector$dates()[2], threshold=input$threshold)
@@ -155,81 +186,88 @@ mod_tab_usage_server <- function(id,...) {
     
     ## Top Users ---------------
     ### Query to pull top users
-    userUtil <- reactive({
-      getUserUsage(start = selector$dates()[1], end=selector$dates()[2])
+    userUsage <- reactive({
+      summarizeUsage(logs(), groups="User")
     })
     
+    mod_plot_topChart_server('users',
+                             df=userUsage,
+                             groups=reactive('User')
+    )
+    
+
     ### Total users value box
     output$activeUsers <- renderValueBox({
       valueBox(
-        subtitle = "Active Users", 
-        countRecords(userUtil()), 
-        icon=icon("user"), 
-        color="green", 
+        subtitle = "Active Users",
+        countRecords(userUsage()),
+        icon=icon("user"),
+        color="green",
         width = NULL
       )
     })
-    
-    ### plot top users
-    mod_plot_topChart_server(
-      'users', 
-      df=userUtil, cols=reactive(c("User", "Usage", "user_email", "User")),
-      line.color = "#7CAE00", 
-      point.color = "#00BE67",
-      tooltip = c("label", "label2", "Usage")
-    )
-    
+
+
+
     ## Top Projects -----------------
     ### Query to pull top projects
-    projUtil <- reactive({
-      getProjectUsage(start=selector$dates()[1], end=selector$dates()[2])
+    projUsage <- reactive({
+      summarizeUsage(logs(), groups="Project")
     })
     
+    mod_plot_topChart_server('projects',
+                             df=projUsage,
+                             groups=reactive('Project')
+    )
+    
+
     ### Total projects value box
     output$activeProjects <- renderValueBox({
       valueBox(
-        subtitle = "Active Projects", 
-        countRecords(projUtil()), 
-        icon=icon("file"), 
+        subtitle = "Active Projects",
+        countRecords(projUsage()),
+        icon=icon("file"),
         color="light-blue", width = NULL
       )
     })
-    
-    ### plot top projects
-    mod_plot_topChart_server(
-      'projects',
-      df=projUtil, 
-      cols=reactive(c("Project", "Usage", "Project")),
-      line.color = "#00BFC4", 
-      point.color = "#00A9FF",
-      tooltip = c("label", "Usage")
-    )
-    
+
+
     ## Top Departments -----------
-    ### Query to pull top departments
-    deptUtil <- reactive({
-      getDeptUsage(start=selector$dates()[1], end=selector$dates()[2]) 
+    # ### Query to pull top departments
+    deptUsage <- reactive({
+      summarizeUsage(logs(), groups="Department")
     })
     
+    mod_plot_topChart_server('depts',
+                             df=deptUsage,
+                             groups=reactive('Department')
+    )
+    
+
     ### Total departments value box
     output$activeDepts <- renderValueBox({
       valueBox(
-        subtitle = "Active Depts", 
-        countRecords(deptUtil()), 
-        icon=icon("building"), 
-        color="purple", 
+        subtitle = "Active Depts",
+        countRecords(deptUsage()),
+        icon=icon("building"),
+        color="purple",
         width = NULL
       )
     })
-    
-    ### plot top departments
-    mod_plot_topChart_server(
-      'depts', 
-      df=deptUtil, 
-      cols=reactive(c("Department", "Usage", "Department")),
-      line.color = "#FF61CC", 
-      point.color = "#C77CFF", 
-      tooltip = c("label", "Usage")
+
+    mod_plot_topChart_server('pis',
+                             df=reactive(summarizeUsage(logs(), groups="PI")),
+                             groups=reactive('PI')
+    )
+
+    mod_plot_topChart_server('queue',
+                             df=reactive(summarizeUsage(logs(), groups="Queue")),
+                             groups=reactive('Queue')
+    )
+
+    mod_plot_topChart_server('tier',
+                             df=reactive(summarizeUsage(logs(), groups="Tier")),
+                             groups=reactive('Tier')
     )
   })
 }

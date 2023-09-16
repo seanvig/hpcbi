@@ -8,7 +8,8 @@ userFilter(
   start = cli_date,
   end = today(),
   usercode = NULL,
-  projectcode = NULL
+  projectcode = NULL,
+  userid = NULL
 )
 }
 \arguments{
@@ -17,7 +18,7 @@ userFilter(
 \item{projectcode, usercode}{A vector of codes for filtering the associations}
 }
 \value{
-A tibble with several columns containing codes pertaining to the
+A tbl_lazy object with several columns containing codes pertaining to the
   defined associations
 }
 \description{
@@ -37,5 +38,6 @@ Returns a data table with a set of associated project and user
 \examples{
 data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
 data
-
+data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="staylo")
+data
 }

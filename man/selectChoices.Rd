@@ -15,8 +15,6 @@ list with following components
   \item{selectionChoices}{A named character vector of all valid values of the chosen parameter, 
         e.g. users, projects, investigators, departments, etc.}
   \item{selectionDefault}{The default value for selectionChoices.}
-  \item{groupChoices}{A named character vector of possible grouping variables for plotting.}
-  \item{groupDefault}{The default value for groupChoices.}
   }
 }
 \description{
