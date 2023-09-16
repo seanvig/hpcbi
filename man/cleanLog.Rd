@@ -16,5 +16,5 @@ A tbl_df
 Several data transformations cannot be performed on the
   Postgres server side. To speed data queries, the data should be pulled
   after aggregation. This helper function performs some final data
-  transformations after aggregation.
+  transformations after aggregation. Used within `getUsage` and `summarizeUsage`
 }

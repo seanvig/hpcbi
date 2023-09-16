@@ -15,7 +15,7 @@ userFilter(
 \arguments{
 \item{start, end}{Start and end dates for effective project-lan associations}
 
-\item{projectcode, usercode}{A vector of codes for filtering the associations}
+\item{projectcode, usercode, userid}{A vector of codes for filtering the associations}
 }
 \value{
 A tbl_lazy object with several columns containing codes pertaining to the

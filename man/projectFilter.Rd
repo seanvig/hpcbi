@@ -17,7 +17,7 @@ projectFilter(
 \arguments{
 \item{start, end}{Start and end dates for effective project-lan associations}
 
-\item{projectcode, lancode, picode, departmentcode}{A vector of codes for
+\item{projectcode, lancode, picode, departmentcode, queuename}{A vector of codes for
 filtering the associations}
 }
 \value{

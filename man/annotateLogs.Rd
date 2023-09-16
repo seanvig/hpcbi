@@ -18,7 +18,7 @@ logs.}
 \item{...}{Parameters to passed to filterLogs}
 }
 \value{
-A tbl_lzy or NULL
+A tbl_lzy object or NULL
 }
 \description{
 Annotate hpc logs with human readable metadata

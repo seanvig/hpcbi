@@ -21,7 +21,7 @@ started.) Lan information is also mapped to the end_datetm field.}
 more project codes, user codes, or queues to filter on to filter on}
 }
 \value{
-A tbl-Pool object or NULL
+A tbl-lazy object or NULL
 }
 \description{
 Function for filtering hpc logs based on a variety of criteria.
