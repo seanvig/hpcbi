@@ -53,7 +53,7 @@ golem::add_module(name = "tab_lan", with_test = TRUE)
 golem::add_module(name = "tab_queue", with_test = TRUE)
 golem::add_module(name = "sub_job", with_test = TRUE)
 golem::add_module(name = "sub_selector", with_test = TRUE)
-golem::add_module(name = "tab_template", fct = "infoBox", with_test = TRUE)
+golem::add_module(name = "tab_template", with_test = TRUE)
 
 
 

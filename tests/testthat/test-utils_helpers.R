@@ -179,3 +179,7 @@ test_that("parseEmail correctly parses email addresses",{
   expect_equal(parseEmail("sean.taylor@seattlechildrens.org"), "Taylor, Sean")
 })
 
+test_that("parseInfo returns HTML", {
+  data <- parseInfo(tabname = "User", usercode=staylo)
+  expect_s3_class(data, "html")
+})
