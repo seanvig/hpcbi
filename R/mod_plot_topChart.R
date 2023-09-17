@@ -12,30 +12,25 @@ mod_plot_topChart_output <- function(id, label="topChart") {
 }
 
 #' topChart Server Functions
-#' 
-#' @importFrom shiny NS tagList 
+#'
+#' @importFrom shiny NS tagList
 #' @importFrom plotly plotlyOutput renderPlotly ggplotly
 #' @import ggplot2
-#' 
-#' @param id,input,output,session Internal parameters for {shiny}.
-#' @param start,end Start and end dates to filter logs
-#' @param projectcode,usercode,queuename Character vectors passed to subfunctions to filter hpc logs. See `filterLog()`
-#' @param groups Character vector, usually of length 1, for aggregating and summarizing the data. See `summarizeUsage()` and `getUsage()`
-#' @param line.color,point.color,... Parameters to be passed to ggplot and plotly
 #'
-#' @noRd 
+#' @param id,input,output,session Internal parameters for {shiny}.
+#' @param df A tbl_df of usage summarized over a group. Usually generated from
+#'   `summarizeUsage`
+#' @param groups Character vector, usually of length 1, for aggregating and
+#'   summarizing the data. See `summarizeUsage()` and `getUsage()`
+#' @param line.color,point.color,... Parameters to be passed to ggplot and
+#'   plotly
+#'
+#' @noRd
 mod_plot_topChart_server <- function(id, df, 
-                                     # start, end, projectcode=reactive(NULL), usercode=reactive(NULL), 
-                                     # queuename=reactive(NULL), 
                                      groups=reactive(NULL), 
                                      line.color="#7CAE00", point.color= "#00BE67", ...) {
   stopifnot(
     is.reactive(df),
-    # is.reactive(start),
-    # is.reactive(end),
-    # is.reactive(projectcode),
-    # is.reactive(usercode),
-    # is.reactive(queuename),
     is.reactive(groups)
   )
   
@@ -45,6 +40,7 @@ mod_plot_topChart_server <- function(id, df,
     function(input, output, session){
 
       data <- reactive({
+        ## Gracefully handel edge cases where `groups` is `none` or `df` is empty
         if(groups()=="none"){
           validate("No grouping specified")
         }
@@ -52,28 +48,10 @@ mod_plot_topChart_server <- function(id, df,
           validate("No usage during specified period")
         }
         
+        ## Only display the top 10
         data <- df() %>%
           slice(1:10)
       })
-      
-      # data <-reactive({
-      #   if(groups()=="none"){
-      #     validate("No grouping specified")
-      #   }
-      #   df <- summarizeUsage(start = start(), end=end(),
-      #                  projectcode=projectcode(),
-      #                  usercode=usercode(),
-      #                  queuename=queuename(), 
-      #                  groups=groups()
-      #   )
-      #   
-      #   if(is.null(df)){
-      #     validate("No usage during specified period")
-      #   }
-      #   
-      #   df %>%
-      #     slice(1:10)
-      # })
       
       output$top<- renderPlotly({
         
@@ -118,11 +96,6 @@ mod_plot_topChart_app <- function(){
                              df=userUsage,
                              groups=selector$group
     )
-    
-    
-
-    # mod_plot_topChart_server('test', start = reactive(selector$dates()[1]), end=reactive(selector$dates()[2]),
-    #                          queuename=selector$selection, groups=selector$group)
   }
   
   shinyApp(ui, server)
