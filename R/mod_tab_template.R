@@ -109,7 +109,7 @@ mod_tab_template_ui <- function(id, tabname, date){
           ),
           ## Investigator table ----
           tabPanel(
-            title = "Investigators",
+            title = "Project Investigators",
             box(
               title = "Investigator Information",
               solidHeader = TRUE,
