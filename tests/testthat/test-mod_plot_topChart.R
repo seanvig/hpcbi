@@ -1,7 +1,7 @@
 testServer(
   mod_plot_topChart_server,
   # Add here your module params
-  args = list(start=reactive('2022-06-20'), end=reactive('2022-07-20')),
+  args = list(df = reactive(readRDS(test_path("fixtures", "summarizeUsage_Proj.rds"))), groups=reactive("Project")),
   {
     ns <- session$ns
     

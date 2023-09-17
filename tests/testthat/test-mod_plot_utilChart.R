@@ -1,7 +1,7 @@
 testServer(
   mod_plot_utilChart_server,
   # Add here your module params
-  args = list(start=reactive('2022-06-20'), end=reactive('2022-07-20'))
+  args = list(df = reactive(readRDS(test_path("tests/testthat/fixtures/getUsage_Queue.rds"))), groups=reactive("Queue"))
   , {
     ns <- session$ns
     expect_true(
