@@ -548,7 +548,7 @@ filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, qu
     filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
              end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
     select(event_jobid, queue, ncpus, duration_min, start_datetm, end_datetm,
-           units, project_code, user_name)
+           units, project_code, user_name, account)
   
   if(countRecords(data)==0){
     return(NULL)
@@ -601,6 +601,8 @@ filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, qu
 #' data1
 #' data2 <- annotateLogs(start='2022-06-20', end='2022-06-21', projectcode=RSC, interval='year')
 #' data2
+#' data3 <- annotateLogs(start='2020-06-20', end='2022-07-20')
+#' data3
 annotateLogs <- function(start, end, interval='month', ...) {
   data <- filterLogs(start, end, ...)
   
@@ -647,8 +649,10 @@ annotateLogs <- function(start, end, interval='month', ...) {
                  select(user_code, user_email) %>% 
                  rename("pi_email"="user_email")), 
               by=c("pi_code"="user_code")) %>% 
-    rename("PI"="pi_email",
-           "Department"='department')
+    mutate(account = stringr::str_remove_all(account, "[^[:alnum:]]")) %>% 
+    mutate(PI = coalesce(pi_email, account)) %>% 
+    rename("Department"='department') %>% 
+    select(-pi_email)
 
     return(data)
 }

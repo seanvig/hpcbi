@@ -17,7 +17,7 @@ test_that("required fields in 'hpc_log' table exist", {
   fields <- c("start_datetm", "end_datetm", "queue", "event_jobid", 
               "duration_min", "units", "project_code", "user_name",
               "memory_gb", "peak_memory_gb", "avg_memory_gb",
-              "ncpus", "ngpus", "peak_cpu_pct", "queue_datetm")
+              "ncpus", "ngpus", "peak_cpu_pct", "queue_datetm", "account")
   for (f in fields) {
     expect_true( !!f %in% DBI::dbListFields(db, "hpc_log"))
   }
