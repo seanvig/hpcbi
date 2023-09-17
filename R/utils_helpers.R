@@ -642,7 +642,6 @@ annotateLogs <- function(start, end, interval='month', ...) {
 
   ## Join to projectFilter to add PI and department codes
   data %<>%
-    # collect() %>% 
     left_join(projectFilter(start=start, end=end), by = "project_code") %>% 
     left_join((users %>% 
                  select(user_code, user_email) %>% 

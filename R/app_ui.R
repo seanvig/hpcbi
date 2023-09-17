@@ -67,7 +67,7 @@ app_ui <- function(request) {
       
       # Investigator tab content
       tabItem(tabName='lan',
-              mod_tab_template_ui('lan', tabname = "Investigator", date=service_date)
+              mod_tab_template_ui('lan', tabname = "LAN", date=service_date)
       ),
       # Department tab content
       tabItem(tabName='dept',

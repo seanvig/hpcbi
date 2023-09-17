@@ -84,11 +84,11 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
           color="light-blue", width=2
         ),
 
-        valueBoxOutput(ns("activeDepts"), width = 2),
+        valueBoxOutput(ns("activePIs"), width = 2),
         infoBox(
-          getTotalDepts(),
-          title = "Total Departments",
-          icon=icon("building"),
+          getTotalPIs(),
+          title = "Total Investigators",
+          icon=icon("flask"),
           color="purple", width=2
         )
       ),
@@ -108,17 +108,17 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
           width = 4
         ),
         box(
-          title = "Top Departments",
+          title = "Top Investigators",
           background = "purple",
-          withSpinner(mod_plot_topChart_output(ns('depts'))),
+          withSpinner(mod_plot_topChart_output(ns('pis'))),
           width = 4
         ),
       ),
       fluidRow(
         box(
-          title = "Top Investigators",
-          background = "olive",
-          withSpinner(mod_plot_topChart_output(ns('pis'))),
+          title = "Top Departments",
+          background = "navy",
+          withSpinner(mod_plot_topChart_output(ns('depts'))),
           width = 4
         ),
         box(
@@ -129,7 +129,7 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
         ),
         box(
           title = "Top Tier",
-          background = "aqua",
+          background = "maroon",
           withSpinner(mod_plot_topChart_output(ns('tier'))),
           width = 4
         ),
@@ -217,7 +217,8 @@ mod_tab_usage_server <- function(id, ...) {
     
     mod_plot_topChart_server('projects',
                              df=projUsage,
-                             groups=reactive('Project')
+                             groups=reactive('Project'),
+                             line.color = "#00BFC4", point.color = "#00A9FF"
     )
     
 
@@ -232,42 +233,46 @@ mod_tab_usage_server <- function(id, ...) {
     })
 
 
-    ## Top Departments -----------
-    # ### Query to pull top departments
-    deptUsage <- reactive({
-      summarizeUsage(logs(), groups="Department")
+    ## Top Investigators -----------
+    # ### Query to pull top investigators
+    piUsage <- reactive({
+      summarizeUsage(logs(), groups="PI")
     })
     
-    mod_plot_topChart_server('depts',
-                             df=deptUsage,
-                             groups=reactive('Department')
+    mod_plot_topChart_server('pis',
+                             df=piUsage,
+                             groups=reactive('PI'),
+                             line.color = "#FF61CC", point.color = "#C77CFF"
     )
     
 
-    ### Total departments value box
-    output$activeDepts <- renderValueBox({
+    ### Total investigators value box
+    output$activePIs <- renderValueBox({
       valueBox(
-        subtitle = "Active Depts",
-        countRecords(deptUsage()),
-        icon=icon("building"),
+        subtitle = "Active Investigators",
+        countRecords(piUsage()),
+        icon=icon("flask"),
         color="purple",
         width = NULL
       )
     })
 
-    mod_plot_topChart_server('pis',
-                             df=reactive(summarizeUsage(logs(), groups="PI")),
-                             groups=reactive('PI')
+    mod_plot_topChart_server('depts',
+                             df=reactive(summarizeUsage(logs(), groups="Department")),
+                             groups=reactive('Department'),
+                             line.color = "#0000AE", point.color = "#000080"
     )
 
     mod_plot_topChart_server('queue',
                              df=reactive(summarizeUsage(logs(), groups="Queue")),
-                             groups=reactive('Queue')
+                             groups=reactive('Queue'),
+                             line.color = "#754C00", point.color = "#FFA500"
     )
 
     mod_plot_topChart_server('tier',
                              df=reactive(summarizeUsage(logs(), groups="Tier")),
-                             groups=reactive('Tier')
+                             groups=reactive('Tier'),
+                             line.color = "#800000", point.color = "#AE0000"
     )
   })
 }
