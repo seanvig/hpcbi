@@ -10,17 +10,18 @@ projectFilter(
   projectcode = NULL,
   lancode = NULL,
   picode = NULL,
-  departmentcode = NULL
+  departmentcode = NULL,
+  queuename = NULL
 )
 }
 \arguments{
 \item{start, end}{Start and end dates for effective project-lan associations}
 
-\item{projectcode, lancode, picode, departmentcode}{A vector of codes for
+\item{projectcode, lancode, picode, departmentcode, queuename}{A vector of codes for
 filtering the associations}
 }
 \value{
-A tibble with several columns containing codes pertaining to the
+A tbl_lazy object with several columns containing codes pertaining to the
   defined associations
 }
 \description{
@@ -34,6 +35,11 @@ Returns a data table with a set of associated project, lan, pi
 }
 \examples{
 data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
+data
+data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="sceaq")
+data
+
+data <- projectFilter(start = "2022-06-20", end = "2022-07-20")
 data
 
 }

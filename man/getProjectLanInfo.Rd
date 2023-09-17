@@ -13,7 +13,7 @@ to filter on.}
 \item{nolan}{Boolean switch whether or not to include LAN associations}
 }
 \value{
-A tibble with meta data on projects along with (optionally) associated LANs
+A tbl_df with meta data on projects along with (optionally) associated LANs
 }
 \description{
 Returns a data table containing the record of the specified

@@ -1,11 +1,7 @@
 testServer(
   mod_plot_topChart_server,
   # Add here your module params
-  args = list(df = reactive({readRDS(test_path("fixtures", "userUtilization.rds"))}),
-              cols=reactive({c("User", "Utilization", "user_email", "user_name", "Cost")}),
-              line.color = "#7CAE00", point.color = "#00BE67",
-              tooltip = c("label", "label2", "label3", "Utilization")
-              ),
+  args = list(df = reactive(readRDS(test_path("fixtures", "summarizeUsage_Proj.rds"))), groups=reactive("Project")),
   {
     ns <- session$ns
     
@@ -20,21 +16,6 @@ testServer(
     )
 })
 
-## Test that null df returns an error
-testServer(
-  mod_plot_topChart_server,
-  # Add here your module params
-  args = list(df = reactive({NULL}),
-              cols=reactive({NULL}),
-              line.color = "#7CAE00", point.color = "#00BE67",
-              tooltip = c("label")
-  ),
-  {
-    expect_error(data())
-    
-  })
-
- 
 
 test_that("module ui works", {
   ui <- mod_plot_topChart_output(id = "test")

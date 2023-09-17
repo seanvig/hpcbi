@@ -3,7 +3,7 @@
 #' @description A shiny Module.
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#' @param selectionName Value, such as 'User', 'Project', that defines the values for the dropdown selector
+#' @param tabname Value, such as 'User', 'Project', that defines the values for the dropdown selector
 #' @param min,start Date values that define the Date selection input selector
 #'
 #' @noRd 
@@ -29,34 +29,49 @@ mod_sub_selector_inputDates <- function(id, min, start){
   )
 }
 
-mod_sub_selector_inputGroups <- function(id, selectionName,...){
-  stopifnot(!is.reactive(selectionName))
-  
-  c(groupChoices, groupDefault) %<-% selectChoices(selectionName)[3:4]
-  
+mod_sub_selector_inputGroups <- function(id, ...){
+
   ns <- NS(id)
   tagList(
     selectInput(ns("group"), "Group",
-                choices = groupChoices,
-                selected = groupDefault,
+                choices = c(User="User",
+                            Project = "Project",
+                            Department = "Department",
+                            PI = "PI",
+                            Queue = "Queue",
+                            Tier = "Tier",
+                            None = "none"),
+                selected = 'Project',
                 ...
     ),
   )
 }
 
-mod_sub_selector_inputSelection <- function(id, selectionName,...){
-  stopifnot(!is.reactive(selectionName))
+mod_sub_selector_inputSelection <- function(id, tabname,...){
+  stopifnot(!is.reactive(tabname))
   
-  c(selectionChoices, selectionDefault) %<-% selectChoices(selectionName)[1:2]
+  c(selectionChoices, selectionDefault) %<-% selectChoices(tabname)[1:2]
   
   ns <- NS(id)
   tagList(
-    selectInput(ns("selection"), selectionName,
+    selectInput(ns("selection"), tabname,
                 choices = selectionChoices,
                 selected = selectionDefault
     )
   )
 }
+
+mod_sub_selector_inputInterval <- function(id, ...){
+  ns <- NS(id)
+  tagList(
+    selectInput(ns("interval"), "Interval",
+                choices = c("Week", "Month", "Year"),
+                selected = "Month",
+                ...
+    )
+  )
+}
+
 
   
     
@@ -69,10 +84,11 @@ mod_sub_selector_inputSelection <- function(id, selectionName,...){
 #'   \item{dates}{reactive datelist indicating the start and end date selection}
 #'   }
 #' @noRd 
-mod_sub_selector_server <- function(id){
+mod_sub_selector_server <- function(id, tabname){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
+    ## Action observers
     observeEvent(
       input$month, {
         updateDateRangeInput(session, "dates", start = today()-30, end=today())
@@ -93,10 +109,50 @@ mod_sub_selector_server <- function(id){
         updateDateRangeInput(session, "dates", start = service_date, end=today())
       })
     
-    list(
-      selection = reactive(input$selection),
-      group = reactive(input$group),
-      dates = reactive(input$dates)
+    ## Intialize return variables
+    usercode=reactive(NULL)
+    projectcode=reactive(NULL)
+    picode=reactive(NULL)
+    lancode=reactive(NULL)
+    departmentcode=reactive(NULL)
+    queuename=reactive(NULL)
+    
+    if(tabname=="User"){
+      usercode = reactive(input$selection)
+    }
+    
+    if(tabname=="Project"){
+      projectcode=reactive(input$selection)
+    }
+    
+    if(tabname=="Investigator"){
+      picode=reactive(input$selection)
+    }
+    
+    if(tabname=="LAN"){
+      lancode=reactive(input$selection)
+    }
+    
+    if(tabname=="Department"){
+      departmentcode=reactive(input$selection)
+    }
+    
+    if(tabname=="Queue"){
+      queuename=reactive(input$selection)
+    }
+    
+    return(
+      list(
+        usercode = usercode,
+        projectcode = projectcode,
+        picode = picode,
+        lancode = lancode,
+        departmentcode = departmentcode,
+        queuename = queuename,
+        group = reactive(input$group),
+        dates = reactive(input$dates),
+        interval = reactive(input$interval)
+      )
     )
   })
 }
@@ -104,21 +160,34 @@ mod_sub_selector_server <- function(id){
 #' Test app to ensure components work properly
 #' 
 #' @noRd
-mod_sub_selector_app <- function(){
+mod_sub_selector_app <- function(tabname='User'){
   ui <- fluidPage(
-    mod_sub_selector_inputSelection('test', 'User'),
+    mod_sub_selector_inputSelection('test', tabname),
     mod_sub_selector_inputDates('test', min=service_date, start = core_date),
-    mod_sub_selector_inputGroups('test', 'User'),
-    verbatimTextOutput("user"),
+    mod_sub_selector_inputGroups('test'),
+    mod_sub_selector_inputInterval('test'),
+    verbatimTextOutput("usercode"),
+    verbatimTextOutput("projectcode"),
+    verbatimTextOutput("picode"),
+    verbatimTextOutput("lancode"),
+    verbatimTextOutput("departmentcode"),
+    verbatimTextOutput("queuename"),
     verbatimTextOutput("group"),
-    verbatimTextOutput("dates")
+    verbatimTextOutput("dates"),
+    verbatimTextOutput("interval")
   )
   
   server <- function(input, output, session) {
-   selector <- mod_sub_selector_server('test')
-   output$user <- renderPrint(selector$selection())
+   selector <- mod_sub_selector_server('test', tabname)
+   output$usercode <- renderPrint(selector$usercode())
+   output$projectcode <- renderPrint(selector$projectcode())
+   output$picode <- renderPrint(selector$picode())
+   output$lancode <- renderPrint(selector$lancode())
+   output$departmentcode <- renderPrint(selector$departmentcode())
+   output$queuename <- renderPrint(selector$queuename())
    output$group <- renderPrint(selector$group())
    output$dates <- renderPrint(selector$dates())
+   output$interval <- renderPrint(selector$interval())
   }
   
   shinyApp(ui, server)

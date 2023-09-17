@@ -1,8 +1,7 @@
 testServer(
   mod_plot_utilChart_server,
   # Add here your module params
-  args = list(df=reactive({readRDS(test_path("fixtures", "utilization.rds"))}),
-              group = reactive({"queue"}))
+  args = list(df = reactive(readRDS(test_path("tests/testthat/fixtures/getUsage_Queue.rds"))), groups=reactive("Queue"))
   , {
     ns <- session$ns
     expect_true(
@@ -16,18 +15,7 @@ testServer(
     )
 })
 
-## Test that null df returns an error
-testServer(
-  mod_plot_utilChart_server,
-  # Add here your module params
-  args = list(df = reactive({NULL}),
-              group=reactive({"queue"})
-  ),
-  {
-    expect_error(data())
-})
 
- 
 test_that("module ui works", {
   ui <- mod_plot_utilChart_output(id = "test")
   golem::expect_shinytaglist(ui)

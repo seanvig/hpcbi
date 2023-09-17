@@ -4,15 +4,10 @@
 \alias{getCpuUsage}
 \title{Return cpu usage}
 \usage{
-getCpuUsage(start, end, usercode = NULL, projectcode = NULL)
+getCpuUsage(...)
 }
 \arguments{
-\item{start}{Start date}
-
-\item{end}{End date}
-
-\item{usercode}{A character vector of length 1 specifying the user code to
-filter on.}
+\item{...}{Parameters to pass on to `getJobLogs`}
 }
 \value{
 A tibble or NULL

@@ -17,7 +17,8 @@ app_ui <- function(request) {
       menuItem("Investigator", tabName='pi', icon=icon("flask")),
       menuItem("LAN", tabName='lan', icon=icon("sack-dollar")),
       menuItem("Department", tabName='dept', icon=icon("building")),
-
+      menuItem("Queue", tabName='queue', icon=icon("laptop")),
+      
       tags$footer(title="Your footer here", align = "right", style = "
                   position:absolute;
                   bottom:0;
@@ -51,26 +52,30 @@ app_ui <- function(request) {
       
       # Project tab content
       tabItem(tabName='proj',
-              mod_tab_projects_ui('proj', date=service_date)
+              mod_tab_template_ui('proj', tabname = "Project", date=service_date)
       ),
       
       # User tab content
       tabItem(tabName='user',
-              mod_tab_user_ui('user', date=service_date)
+              mod_tab_template_ui('user', tabname = "User", date=service_date)
       ),
       
       # Investigator tab content
       tabItem(tabName='pi',
-              mod_tab_pi_ui('pi', date=service_date)
+              mod_tab_template_ui('pi', tabname = "Investigator", date=service_date)
       ),
       
       # Investigator tab content
       tabItem(tabName='lan',
-              mod_tab_lan_ui('lan', date=service_date)
+              mod_tab_template_ui('lan', tabname = "Investigator", date=service_date)
       ),
       # Department tab content
       tabItem(tabName='dept',
-              mod_tab_dept_ui('dept', date=service_date)
+              mod_tab_template_ui('dept', tabname = "Department", date=service_date)
+      ),
+      # Queue tab content
+      tabItem(tabName='queue',
+              mod_tab_template_ui('queue', tabname = "Queue", date=service_date)
       )
     )
   )
