@@ -65,7 +65,7 @@ mod_sub_selector_inputInterval <- function(id, ...){
   ns <- NS(id)
   tagList(
     selectInput(ns("interval"), "Interval",
-                choices = c("Week", "Month", "Year"),
+                choices = c("Week", "Month", "Year", "Billing"),
                 selected = "Month",
                 ...
     )

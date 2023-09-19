@@ -358,111 +358,126 @@ data2 <- getProjectLanInfo(projectcode = projectFilter(lancode=data$lan_code)$pr
 ```
 
 
-# ETM data
-
-## Build queries
-
+# Billing cycle
+## Determine the billing cycle of a given job
 
 ```{r}
-etmdata <- loadETMData()
-```
+dates <- hpclog %>% select(end_datetm)
+dates
 
-I want to show the number of grants charged over time. Grants tend to come from accounting unit 41000.
-```{r}
-
-grantscharged <- getGrants(start = '2019-06-01', df=etmdata)
-grantscharged
-
-grantscharged_month <- getGrantsMonth(start = '2019-06-01', df=etmdata)
-grantscharged_month
-
-
-```
-
-## Plot data
-```{r}
-ggplot(grantscharged_month %>%
-         group_by(YM) %>%
-         distinct(ACTIVITY) %>%
-         summarize(grants = n())) +
-  geom_line(aes(x=YM, y=grants), color = "#1f78b4") +
-  scale_x_date(date_labels = "%Y %b",
-               date_breaks = "3 months") +
-  scale_y_continuous(breaks=scales::pretty_breaks())+
-  theme(axis.text.x = element_text(angle = 45, hjust=1)) +
-  ggtitle("# Grants charged per month") +
-  xlab("") +
-  ylab("Grants charged")
-  
-
-ggplot(grantscharged_month %>%
-         group_by(YM) %>%
-         summarize(FTEpergrant = sum(meanFTE)/sum(grants))) +
-  geom_line(aes(x=YM, y=FTEpergrant)) +
-  ggtitle("Avg FTE per grant charged per month")
-
-
-group <- "EMPLOYEENAME"
-p <- grantscharged_month %>%
-  group_by(YM, .data[[group]]) %>%
-  summarize(meanFTE=sum(meanFTE)) %>%
-  ggplot(aes(x=YM, y=meanFTE, fill = .data[[group]])) +
-  geom_bar(stat="identity") +
-  scale_x_date(date_labels = "%Y %b",
-               date_breaks = "3 months") +
-  scale_fill_brewer(palette = "Paired") +
-  theme(axis.text.x = element_text(angle = 45, hjust=1)) +
-  ggtitle("FTE recovered per month") +
-  xlab("") +
-  ylab("FTE recovered")
-
-p  
-ggplotly(p)
-
-```
-
-# iLab data
-
-## Querying the iLab API
-I have proved out the API in Postman. Now generating a library of code chunks in R to interact with the iLab API.
-
-```{r, eval=FALSE}
-library(httr)
-library(jsonlite)
-## Header
-Auth = paste("Bearer", system("cat ~/.ssh/ilabtoken", intern=TRUE))
-```
-
-
-```{r, eval=FALSE}
-## Helper function retrieves current service requests and parses json blob
-getServiceRequests <- function(url){
-    resp <- GET(url, add_headers(Authorization=Auth))
-    
-    parsed <- fromJSON(content(resp, "text"), simplifyVector = FALSE)
+billingCycle <- function(dates) {
+dates <- dates %>%
+  mutate(day = lubridate::day(end_datetm),
+         month = lubridate::month(end_datetm),
+         year = lubridate::year(end_datetm)) %>% 
+  mutate(billing_month = ifelse(day >20, month+1, month))  %>% 
+  mutate(billing_cycle = TO_DATE(paste(year, billing_month, '20', sep="-"), 'yyyy-mm-dd')) %>% 
+  select(billing_cycle)
 }
+
+# billingCycle <- function(dates) {
+# dates <- dates %>%
+#   mutate(day = lubridate::day(end_datetm),
+#          month = lubridate::month(end_datetm),
+#          year = lubridate::year(end_datetm)) %>% 
+#   mutate(billing_month = ifelse(day >20, month+1, month))  %>% 
+#   mutate(billing_cycle = TO_DATE(paste(year, billing_month, '20', sep="-"), 'yyyy-mm-dd')) %>% 
+#   select(billing_cycle)
+# }
+
+
+foo <- billingCycle(dates)
+foo
+
+bar <- hpclog %>% 
+  select(end_datetm) %>% 
+  mutate(billing_date = mutate(!!billingCycle(end_datetm)))
+bar
+
+
 ```
 
-
-
-```{r, eval=FALSE}
-## Url
-url <- modify_url("https://api.ilabsolutions.com/v1/cores/5058/service_requests?q=Consulting&states=completed")
-response <- getServiceRequests(url)
-```
-
-## Querying service requests
-
-Query API and parse results
+# Annotate logs
+- Get rid of lans that are not valid or that have no PI or that have no expiration date
+- Filter project-lan to only show valid lans
+- Join jobs to project-lan
+  - filter end_datetm to be in range of project_lan effective date range
+  - 
+  
 ```{r}
-data <- getIlabBillingInfo(start='2023-01-20', end='2023-02-20')
-data
+data <- filterLogs(start='2023-07-20', end='2023-08-20', projectcode = '7c365927-524c-4ceb-bdf5-9d8559106983')
+
+foo <- data %>% collect()
+foo
+
+data %<>%
+  left_join((project %>%
+               select(project_code, project_name)), 
+            by="project_code") %>%
+  rename("Project"="project_name")
+
+
+validlan <- project_lan %>% 
+        right_join(
+          (lan %>%
+             filter(lan_validated_yn == "Y") %>% 
+             select(lan_code)), 
+          by="lan_code")
+validlan
+
+bar <- data %>% 
+  left_join(validlan, by="project_code") %>% 
+  # left_join(validlan, join_by(project_code, closest(end_datetm>create_datetm))) %>% 
+  filter(is.na(Project) || 
+           (floor_date(end_datetm, unit='day') >= effective_start_date &&
+              floor_date(end_datetm, unit='day') <= effective_end_date))
+# select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+baz <- bar %>% collect()
+baz %>% select(event_jobid, start_datetm, end_datetm, effective_start_date, effective_end_date, create_datetm, update_datetm)
+
+bar <- bar %>% 
+  group_by(event_jobid) %>% 
+  mutate(rank = row_number(create_datetm)) %>% 
+  filter(rank == 1)
+bar
+
+bar <- bar %>%
+  left_join(projectFilter(start='2023-08-30', end='2023-09-02'), by=c("lan_code", "project_code"))
+
+quz <- bar %>% collect()
+quz
 ```
 
-Format the results to match that of ETM data
-```{r}
-data <- getHourlyCharges(start='2023-01-20', end='2023-02-20')
-data
 
+```{r}
+set.seed(0)
+
+dfx <- tibble(
+  id = 1:3,
+  first_name = c("Alice", "Bob", "Charlie"),
+  last_name = c("Adams", "Baker", "Chaplin"),
+  a = rnorm(3),
+  lb = 0.25,
+  ub = 0.75)
+
+dfy <- tibble(
+  id = 1:3,
+  first_name = c("Alice", "Bob", "Charlie"),
+  last_name = c("Adams", "Baker", "Chaplin"),
+  b = rnorm(3),
+  other_range = 0,
+  other_range2 = 1)
+
+left_join(dfx, dfy, join_by(id, first_name, last_name == last_name))
+
+left_join(dfx, dfy, join_by(a < b)) # join the rows where a < b
+
+left_join(dfx, dfy, join_by(id, first_name, last_name, closest(a < b))) # similar to above, but only take the closest match
+
+left_join(dfx, dfy, join_by(between(a, other_range, other_range2))) # join rows where a is between other_range and other_range2
+
+left_join(dfx, dfy, join_by(overlaps(lb, ub, other_range, other_range2))) # join rows where the the ranges (lb to ub, and other_range to other_range2) overlap
+
+left_join(dfx, dfy, join_by(within(lb, ub, other_range, other_range2))) # join rows where lb to ub is within other_range to other_range2
 ```
 

@@ -219,7 +219,10 @@ mod_tab_template_server <- function(id, tabname){
       
       
       DT::datatable(
-        getProjectLanInfo(projectcode = projectrecords()$project_code),
+        getProjectLanInfo(
+          projectcode = projectrecords()$project_code,
+          lancode = projectrecords()$lan_code
+        ),
         options = list(
           autoWidth = TRUE,
           scrollX = TRUE

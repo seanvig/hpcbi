@@ -166,6 +166,37 @@ cleanLog <- function(data){
     return(data)
 }
 
+#' Calculate billing cycle
+#'
+#' @description Calculate the billing cycle of a job based on the end_datetm
+#'   field. Ideally this function should be translatable by dbplyr in SQL and
+#'   run on the server side.
+#'   
+#' @param data A tbl_lazy object
+#' @param field A field containing the job date to parse
+#' 
+#' @return A tbl_lazy object with new billing_cycle field
+#' 
+#' @examples 
+#' dates <- hpclog %>% select(end_datetm)
+#' 
+#' foo <- billingCycle(hpclog)
+#' foo
+#'
+#' bar <- hpclog %>% select(end_datetm) %>% mutate(billing_date =.billingCycle(end_datetm)) %>% show_query()
+#' bar
+
+
+
+billingCycle <- function(data, field) {
+  data <- data %>%
+    mutate(day = lubridate::day(end_datetm),
+           month = lubridate::month(end_datetm),
+           year = lubridate::year(end_datetm)) %>% 
+    mutate(billing_month = ifelse(day >=20, month+1, month))  %>% 
+    mutate(rundate = TO_DATE(paste(year, billing_month, '20', sep="-"), 'yyyy-mm-dd')) %>% 
+    select(-c(day, month, year, billing_month))
+}
 
 ## Unparameterized queries -------------
 
@@ -445,8 +476,8 @@ projectFilter <- function(start=service_date,
   
   if(!is.null(queuename)){
     queuedata <- hpclog %>% 
-      filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-               end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+      filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
+               end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
       filter(queue %in% queuename) %>% 
       select(project_code) %>% 
       distinct() %>% 
@@ -545,8 +576,8 @@ userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode
 
 filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, queuename=NULL){
   data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
+             end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
     select(event_jobid, queue, ncpus, duration_min, start_datetm, end_datetm,
            units, project_code, user_name, account)
   
@@ -603,7 +634,17 @@ filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, qu
 #' data2
 #' data3 <- annotateLogs(start='2020-06-20', end='2022-07-20')
 #' data3
-annotateLogs <- function(start, end, interval='month', ...) {
+#' 
+#' ## Make sure no duplication over LAN boundaries
+#' start <- '2023-08-30'
+#' end <- '2023-09-01'
+#' projectcode <- '9e1e1ca0-127c-4d1c-b021-aeedac3115cb'
+#' logs <- filterLogs(start=start, end=end, projectcode=projectcode)
+#' data4 <- annotateLogs(start=start, end=end, projectcode=projectcode, interval='Billing')
+#' data4
+annotateLogs <- function(start, end, interval='Month', ...) {
+  stopifnot(interval %in% c("Week", "Month", "Year", "Billing"))
+  
   data <- filterLogs(start, end, ...)
   
   if(is.null(data)){
@@ -611,11 +652,17 @@ annotateLogs <- function(start, end, interval='month', ...) {
   }
   
   ## Calculate rundate based in interval;
+  if(interval == 'Billing'){
+    data %<>% billingCycle()
+  } else {
+    data %<>%
+      mutate(rundate = DATE_TRUNC(interval, end_datetm))
+  }
+  
   ## Calculate tier based on queue
   ## rename queue field
   data %<>%
     mutate(
-      rundate = date_trunc(interval, end_datetm),
       Tier = case_when(
         queue == 'freeq' ~ 'Tier 1',
         queue == 'paidq' ~ 'Tier 2',
@@ -642,9 +689,41 @@ annotateLogs <- function(start, end, interval='month', ...) {
     mutate(User = user_email) %>% 
     mutate(User = coalesce(User, user_name))
 
-  ## Join to projectFilter to add PI and department codes
+  ## Filter valid lan codes
+  validlan <- project_lan %>% 
+    right_join(
+      (lan %>%
+         filter(lan_validated_yn == "Y") %>% 
+         select(lan_code)), 
+      by="lan_code")
+  
+  ## Join data to valid lancodes and filter such that job end date is within the
+  ## effective range of the project-lan association. Jobs submitted before
+  ## core_date will not have valid project-lan associations but should not be
+  ## excluded
+  data %<>% 
+    left_join(validlan, by = "project_code") %>% 
+    filter(is.na(Project) || 
+             (floor_date(end_datetm, unit='day') >= effective_start_date &&
+             floor_date(end_datetm, unit='day') <= effective_end_date))
+  
+  ## Some projects have project-lan associations with the same expiration. Apply
+  ## rank ordering on the one with the most recent creation date and take the
+  ## top.
+  data %<>% 
+    group_by(event_jobid) %>% 
+    mutate(rank = row_number(create_datetm)) %>% 
+    filter(rank == 1) %>% 
+    select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date, rank))
+  
+  
+  
+  ## Join to results of project filter to get pi_code
   data %<>%
-    left_join(projectFilter(start=start, end=end), by = "project_code") %>% 
+    left_join(projectFilter(start=start, end=end), by=c("lan_code", "project_code"))
+  
+  ## Join to users table to get PI name and department
+  data %<>%
     left_join((users %>% 
                  select(user_code, user_email) %>% 
                  rename("pi_email"="user_email")), 
@@ -803,8 +882,8 @@ summarizeUsage <- function(logs, groups){
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
+             end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
     mutate(
       rundate = date_trunc('month', end_datetm),
     ) %>%
@@ -844,7 +923,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' data <- getProjectLanInfo(projectcode = RSC)
 #' data
 #'
-getProjectLanInfo <- function(projectcode, nolan=FALSE){
+getProjectLanInfo <- function(projectcode, lancode=NULL, nolan=FALSE){
   
   data <- project %>% 
     filter(project_code %in% projectcode) %>% 
@@ -858,7 +937,14 @@ getProjectLanInfo <- function(projectcode, nolan=FALSE){
   landata <- getLanInfo()
     
   data %<>% 
-    left_join(project_lan, by = "project_code") %>%
+    left_join(project_lan, by = "project_code")
+  
+  if(!is.null(lancode)){
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
+  
+  data %<>%
     left_join(landata, by = "lan_code") %>%
     select(project_code, project_name, lan, accounting_unit, PI, expiration_date,
            effective_start_date, effective_end_date, create_datetm, update_datetm,
@@ -985,6 +1071,19 @@ parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lan
     
     return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
   }
+  
+  if(tabname == "LAN" & !is.null(lancode)){
+    lanInfo <- getLanInfo(lancode = lancode)
+    
+    str1 <- paste0("<h4>LAN ID:</h4> ", userInfo$lan)
+    str2 <- paste0("<h4>Accounting Unit:</h4> ",userInfo$accounting_unit)
+    str3 <- paste0("<h4>Owner:</h4> ",userInfo$PI)
+    str4 <- paste0("<h4>Expiration:</h4> ",userInfo$expiration_date)
+    str5 <- paste0("<h4>LAN code:</h4> ",userInfo$lan_code)
+    
+    return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
+  }
+  
   
   return (HTML("No data"))
 }
