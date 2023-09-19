@@ -402,7 +402,23 @@ bar
 - Filter project-lan to only show valid lans
 - Join jobs to project-lan
   - filter end_datetm to be in range of project_lan effective date range
-  - 
+  
+  
+## Special cases
+The following projects or time intervals are special cases
+
+```{r}
+## New lan added 9/1/23. Use this case to test boundaries of LAN expiration
+hiv <- "9e1e1ca0-127c-4d1c-b021-aeedac3115cb"
+
+## 2 lans share the same expiration date. USe this case to test dirty data
+aitchimpac <- "7c365927-524c-4ceb-bdf5-9d8559106983"
+
+## Transition from legacy to core tracking. At this stage, some jobs have project codes and some do not.
+start <- "2023-07-20"
+end <- "2023-08-20"
+```
+
   
 ```{r}
 data <- filterLogs(start='2023-07-20', end='2023-08-20', projectcode = '7c365927-524c-4ceb-bdf5-9d8559106983')
@@ -448,36 +464,11 @@ quz <- bar %>% collect()
 quz
 ```
 
-
+How many projects have lans that share expiration dates?
 ```{r}
-set.seed(0)
-
-dfx <- tibble(
-  id = 1:3,
-  first_name = c("Alice", "Bob", "Charlie"),
-  last_name = c("Adams", "Baker", "Chaplin"),
-  a = rnorm(3),
-  lb = 0.25,
-  ub = 0.75)
-
-dfy <- tibble(
-  id = 1:3,
-  first_name = c("Alice", "Bob", "Charlie"),
-  last_name = c("Adams", "Baker", "Chaplin"),
-  b = rnorm(3),
-  other_range = 0,
-  other_range2 = 1)
-
-left_join(dfx, dfy, join_by(id, first_name, last_name == last_name))
-
-left_join(dfx, dfy, join_by(a < b)) # join the rows where a < b
-
-left_join(dfx, dfy, join_by(id, first_name, last_name, closest(a < b))) # similar to above, but only take the closest match
-
-left_join(dfx, dfy, join_by(between(a, other_range, other_range2))) # join rows where a is between other_range and other_range2
-
-left_join(dfx, dfy, join_by(overlaps(lb, ub, other_range, other_range2))) # join rows where the the ranges (lb to ub, and other_range to other_range2) overlap
-
-left_join(dfx, dfy, join_by(within(lb, ub, other_range, other_range2))) # join rows where lb to ub is within other_range to other_range2
+project_lan %>% 
+  group_by(project_code, effective_end_date) %>% 
+  summarise(count = n()) %>% 
+  filter(count >1)
 ```
 

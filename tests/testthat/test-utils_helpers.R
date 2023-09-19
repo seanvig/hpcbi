@@ -151,6 +151,18 @@ test_that("summarizeUsage() returns the correct info when filtering on a list of
   expect_equal(data, testset)
 })
 
+test_that("A standard project bill is processed correctly", {
+  logs <- annotateLogs(start='2023-07-20', end='2023-08-20', projectcode=RSC, interval="Billing")
+  data <- summarizeUsage(logs, groups = "Queue")
+  expect_equal(data$Cost[data$Queue=="paidq"], mycurrency(55.28))
+})
+
+test_that("A project with multiple LANs is process correctly near the boundary", {
+  hiv <- "9e1e1ca0-127c-4d1c-b021-aeedac3115cb"
+  logs <- annotateLogs(start='2023-07-20', end='2023-08-20', projectcode=hiv, interval="Billing")
+  data <- summarizeUsage(logs, groups = "Queue")
+  expect_equal(data$Cost[data$Queue=="paidq"], mycurrency(436.26))
+})
 
 test_that("getActiveUsers() returns the correct info", {
   testset <- readRDS(test_path("fixtures", "activeUsers.rds"))
@@ -170,7 +182,6 @@ test_that("getUserInfo() returns a table with the correct fields", {
   expect_equal(colnames(data), colnames(testset))
 })
 
-
 test_that("selectChoices() returns an error if x is not a valid column name", {
   expect_error(selectChoices("foo"))
 })
@@ -183,3 +194,4 @@ test_that("parseInfo returns HTML", {
   data <- parseInfo(tabname = "User", usercode=staylo)
   expect_s3_class(data, "html")
 })
+

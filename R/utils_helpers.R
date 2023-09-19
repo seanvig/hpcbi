@@ -719,17 +719,18 @@ annotateLogs <- function(start, end, interval='Month', ...) {
     left_join(validlan, by = "project_code") %>% 
     filter(is.na(Project) || 
              (floor_date(end_datetm, unit='day') >= effective_start_date &&
-             floor_date(end_datetm, unit='day') <= effective_end_date))
-  
+             floor_date(end_datetm, unit='day') <= effective_end_date)) %>% 
+    select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+ 
   ## Some projects have project-lan associations with the same expiration. Apply
   ## rank ordering on the one with the most recent creation date and take the
   ## top.
-  data %<>% 
-    group_by(event_jobid) %>% 
-    mutate(rank = row_number(create_datetm)) %>% 
-    ungroup() %>% 
-    filter(rank == 1 || is.na(rank)) %>% 
-    select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date, rank))
+  # data %<>% 
+  #   group_by(event_jobid) %>% 
+  #   mutate(rank = row_number(create_datetm)) %>% 
+  #   ungroup() %>% 
+  #   filter(rank == 1 || is.na(rank)) %>% 
+  #   select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date, rank))
   
   
   
