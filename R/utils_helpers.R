@@ -642,6 +642,20 @@ filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, qu
 #' logs <- filterLogs(start=start, end=end, projectcode=projectcode)
 #' data4 <- annotateLogs(start=start, end=end, projectcode=projectcode, interval='Billing')
 #' data4
+#' 
+#' ## Compare billing totals
+#' start <- "2023-07-20"
+#' end <- "2023-08-20"
+#' logs <- filterLogs(start=start, end=end, projectcode=RSC)
+#' data5 <- annotateLogs(start=start, end=end, projectcode=RSC)
+#' data5
+#' 
+#' ## Examine all dates
+#' start <- service_date
+#' end <- today()
+#' logs <- filterLogs (start, end)
+#' data6 <- annotateLogs(start, end)
+
 annotateLogs <- function(start, end, interval='Month', ...) {
   stopifnot(interval %in% c("Week", "Month", "Year", "Billing"))
   
@@ -713,7 +727,8 @@ annotateLogs <- function(start, end, interval='Month', ...) {
   data %<>% 
     group_by(event_jobid) %>% 
     mutate(rank = row_number(create_datetm)) %>% 
-    filter(rank == 1) %>% 
+    ungroup() %>% 
+    filter(rank == 1 || is.na(rank)) %>% 
     select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date, rank))
   
   
@@ -945,9 +960,10 @@ getProjectLanInfo <- function(projectcode, lancode=NULL, nolan=FALSE){
   }
   
   data %<>%
-    left_join(landata, by = "lan_code") %>%
+    inner_join(landata, by = "lan_code") %>%
     select(project_code, project_name, lan, accounting_unit, PI, expiration_date,
            effective_start_date, effective_end_date, create_datetm, update_datetm,
+           lan_validated_yn,
            project_created_datetm, project_updated_datetm) %>%
     arrange(project_name) %>%
     collect()
@@ -1005,8 +1021,10 @@ getUserInfo <- function(usercode){
 #' 
 
 getLanInfo <- function(lancode=NULL){
-  data <- lan 
-  
+  data <- lan %>% 
+    filter(lan_validated_yn == "Y") %>% 
+    filter(!is.na(lan_validated_yn))
+
   if(!is.null(lancode)){
     data %<>%
       filter(lan_code %in% lancode)
@@ -1014,7 +1032,7 @@ getLanInfo <- function(lancode=NULL){
   
   data %<>% 
     mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
-    select(lan_code, lan, accounting_unit, PI, expiration_date) 
+    select(lan_code, lan, accounting_unit, PI, expiration_date, lan_validated_yn) 
   
   return(data)
 }
