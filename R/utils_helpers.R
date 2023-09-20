@@ -654,7 +654,8 @@ filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, qu
 #' start <- service_date
 #' end <- today()
 #' logs <- filterLogs (start, end)
-#' data6 <- annotateLogs(start, end)
+#' data6 <- .annotateLogs(start, end)
+#' 
 
 annotateLogs <- function(start, end, interval='Month', ...) {
   stopifnot(interval %in% c("Week", "Month", "Year", "Billing"))
@@ -715,12 +716,26 @@ annotateLogs <- function(start, end, interval='Month', ...) {
   ## effective range of the project-lan association. Jobs submitted before
   ## core_date will not have valid project-lan associations but should not be
   ## excluded
-  data %<>% 
-    left_join(validlan, by = "project_code") %>% 
-    filter(is.na(Project) || 
+  data %<>%
+    left_join(validlan, by = "project_code") %>%
+    filter(is.na(Project) ||
              (floor_date(end_datetm, unit='day') >= effective_start_date &&
-             floor_date(end_datetm, unit='day') <= effective_end_date)) %>% 
+             floor_date(end_datetm, unit='day') <= effective_end_date)) %>%
     select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+  
+  # data %<>% 
+  #   left_join(validlan, by = "project_code") 
+  # 
+  # d1 <- data %>% 
+  #   filter(is.na(Project))
+  # 
+  # d2 <- data %>%
+  #   filter(floor_date(end_datetm, unit='day') >= effective_start_date &
+  #            floor_date(end_datetm, unit='day') <= effective_end_date) 
+  # 
+  # data <- union(d1, d2) %>% 
+  #   select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+  
  
   ## Some projects have project-lan associations with the same expiration. Apply
   ## rank ordering on the one with the most recent creation date and take the
@@ -752,6 +767,123 @@ annotateLogs <- function(start, end, interval='Month', ...) {
     return(data)
 }
 
+.annotateLogs <- function(start, end, interval='Month', ...) {
+  stopifnot(interval %in% c("Week", "Month", "Year", "Billing"))
+  
+  data <- filterLogs(start, end, ...)
+  
+  if(is.null(data)){
+    return(NULL)
+  }
+  
+  ## Calculate rundate based in interval;
+  if(interval == 'Billing'){
+    data %<>% billingCycle()
+  } else {
+    data %<>%
+      mutate(rundate = DATE_TRUNC(interval, end_datetm))
+  }
+  
+  ## Calculate tier based on queue
+  ## rename queue field
+  data %<>%
+    mutate(
+      Tier = case_when(
+        queue == 'freeq' ~ 'Tier 1',
+        queue == 'paidq' ~ 'Tier 2',
+        queue == 'longq' ~ 'LongQ',
+        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
+        TRUE ~ 'Tier 3'
+      )
+    ) %>% 
+    rename("Queue"="queue")
+  
+  ## Join to project table to add Project field containing project pretty name
+  data %<>%
+    left_join((project %>%
+                 select(project_code, project_name)), 
+              by="project_code") %>%
+    rename("Project"="project_name")
+  
+  ## Join to user table to add user_code, username, and user_email
+  data %<>%
+    left_join((users %>%
+                 select(user_code, username, user_email)), 
+              by=c("user_name"="username")
+    ) %>%
+    mutate(User = user_email) %>% 
+    mutate(User = coalesce(User, user_name))
+  
+  ## Filter valid lan codes
+  validlan <- project_lan %>% 
+    right_join(
+      (lan %>%
+         filter(lan_validated_yn == "Y") %>% 
+         select(lan_code)), 
+      by="lan_code")
+  
+  ## Join data to valid lancodes and filter such that job end date is within the
+  ## effective range of the project-lan association. Jobs submitted before
+  ## core_date will not have valid project-lan associations but should not be
+  ## excluded
+  # data %<>%
+  #   left_join(validlan, by = "project_code") %>%
+  #   filter(is.na(Project) ||
+  #            (floor_date(end_datetm, unit='day') >= effective_start_date &&
+  #               floor_date(end_datetm, unit='day') <= effective_end_date)) %>%
+  #   select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+  
+  data %<>%
+    left_join(validlan, by = "project_code")
+
+  d1 <- data %>%
+    filter(is.na(Project))%>%
+    select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+
+  d2 <- data %>%
+    filter(floor_date(end_datetm, unit='day') >= effective_start_date &
+             floor_date(end_datetm, unit='day') <= effective_end_date) %>%
+    select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date)) %>% 
+    left_join(projectFilter(start=start, end=end), by=c("lan_code", "project_code")) %>% 
+    left_join((users %>% 
+                 select(user_code, user_email) %>% 
+                 rename("pi_email"="user_email")), 
+              by=c("pi_code"="user_code"))
+    
+
+  data <- union(d1, d2)
+  #   select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+  
+  
+  ## Some projects have project-lan associations with the same expiration. Apply
+  ## rank ordering on the one with the most recent creation date and take the
+  ## top.
+  # data %<>% 
+  #   group_by(event_jobid) %>% 
+  #   mutate(rank = row_number(create_datetm)) %>% 
+  #   ungroup() %>% 
+  #   filter(rank == 1 || is.na(rank)) %>% 
+  #   select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date, rank))
+  
+  
+  
+  ## Join to results of project filter to get pi_code
+  # data %<>%
+  #   left_join(projectFilter(start=start, end=end), by=c("lan_code", "project_code"))
+  
+  ## Join to users table to get PI name and department
+  data %<>%
+    # left_join((users %>% 
+    #              select(user_code, user_email) %>% 
+    #              rename("pi_email"="user_email")), 
+    #           by=c("pi_code"="user_code")) %>% 
+    mutate(account = stringr::str_remove_all(account, "[^[:alnum:]]")) %>% 
+    mutate(PI = coalesce(pi_email, account)) %>% 
+    rename("Department"='department') %>% 
+    select(-pi_email)
+  
+  return(data)
+}
 
 #' Return usage summary
 #' 

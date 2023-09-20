@@ -472,3 +472,28 @@ project_lan %>%
   filter(count >1)
 ```
 
+Benchmark all the function calls on the usage page:
+```{r}
+start <- core_date
+end <- today()
+
+## Logs in the date range
+res <- bench::mark(
+  data7 <- annotateLogs(start, end),
+  data6 <- .annotateLogs(start, end),
+  check = FALSE
+)
+res
+## Usage table
+# profvis::profvis(usage <- getUsage(logs, groups="Project"))
+
+#summary tables
+# userUsage <- summarizeUsage(logs, "User")
+# projUsage <- summarizeUsage(logs, "Project")
+# piUsage <- summarizeUsage(logs, "PI")
+# deptUsage <- summarizeUsage(logs, "Department")
+# queueUsage <- summarizeUsage(logs, "Queue")
+# tierUsage <- summarizeUsage(logs, "Tier")
+
+```
+
