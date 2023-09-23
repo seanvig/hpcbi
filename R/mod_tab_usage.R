@@ -66,6 +66,17 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
         )
       ),
       
+      ## Top Chart selector
+      fluidRow(
+        column(
+          width=8
+        ),
+        column(
+          width = 4,
+          mod_sub_selector_inputGroups(ns('topselector'), label="Top Chart", selected="PI"),
+        )
+      ),
+
       # Info cards -----------
       fluidRow(
         valueBoxOutput(ns("activeUsers"), width = 2),
@@ -79,15 +90,6 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
       ),
       
       ## Top plots -----------
-      fluidRow(
-        column(
-          width=8
-        ),
-        column(
-          width = 4,
-          mod_sub_selector_inputGroups(ns('topselector'), selected="PI"),
-        )
-      ),
       fluidRow(
         box(
           title = "Top Users",

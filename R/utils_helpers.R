@@ -190,7 +190,7 @@ topPlotColorPalette <- function(groups){
                   line.color = "#7CAE00",
                   point.color = "#00BE67",
                   icon = icon("user")),
-    "Project" = list(background = "light-blue",
+    "Project" = list(background = "aqua",
                      line.color = "#00BFC4",
                      point.color = "#00A9FF",
                      icon = icon("file")),

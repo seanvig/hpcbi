@@ -25,7 +25,7 @@ mod_tab_template_ui <- function(id, tabname, date){
           box(
             title = paste0(tabname, " selection"), 
             solidHeader = TRUE, collapsible = TRUE,
-            background = "light-blue",
+            background = "blue",
             mod_sub_selector_inputSelection(ns("selector"), tabname = tabname),
             mod_sub_selector_inputDates(ns("selector"), min=date, start=today()%m-% months(6)),
             width = 12
@@ -36,7 +36,7 @@ mod_tab_template_ui <- function(id, tabname, date){
           box(
             title = paste0(tabname, " info"),
             solidHeader = TRUE, collapsible = TRUE,
-            background = "purple",
+            background = "olive",
             withSpinner(htmlOutput(ns("info"))),
             width = 12
           )
@@ -66,13 +66,7 @@ mod_tab_template_ui <- function(id, tabname, date){
             ### Top chart ----
             fluidRow(
               width = NULL,
-              box(
-                title = "Top Users",
-                status = 'success',
-                solidHeader = TRUE, collapsible = FALSE,
-                width = 12,
-                withSpinner(mod_plot_topChart_output(ns('top'))),
-              ),
+              uiOutput(ns("top")),
             )
           ),
           ## Job stats ---
@@ -114,7 +108,7 @@ mod_tab_template_ui <- function(id, tabname, date){
               title = "Investigator Information",
               solidHeader = TRUE,
               collapsible = TRUE, collapsed = FALSE,
-              status = "success",
+              background = "purple",
               withSpinner(DT::DTOutput(ns("pi"))),
               width = NULL
             )
@@ -164,19 +158,6 @@ mod_tab_template_server <- function(id, tabname){
       ) %>% collect()
     })
     
-    
-    ## Query logs --------------
-    # logs <- reactive({
-    #   annotateLogs(start = selector$dates()[1],
-    #                end = selector$dates()[2],
-    #                interval = selector$interval(),
-    #                projectcode = projectrecords()$project_code,
-    #                usercode = selector$usercode(),
-    #                queuename = selector$queuename()
-    #   ) %>% 
-    #     collect()
-    # })
-    
     ## Info Box ------------
     output$info <- renderUI ({
       parseInfo(tabname = tabname, 
@@ -205,6 +186,9 @@ mod_tab_template_server <- function(id, tabname){
     )
     
     ### Top chart ----
+    ### Top plot color palatte
+    colors <- reactive({topPlotColorPalette(selector$group())})
+    
     mod_plot_topChart_server('top',
                              df=reactive(
                                summarizeUsage(
@@ -213,12 +197,24 @@ mod_tab_template_server <- function(id, tabname){
                                  interval = selector$interval(),
                                  projectcode = projectrecords()$project_code,
                                  usercode = selector$usercode(),
-                                 queuename = selector$queuename(), 
+                                 queuename = selector$queuename(),
                                  groups=selector$group()
                                )
                              ),
-                             groups=selector$group
+                             groups=selector$group,
+                             line.color = reactive(colors()$line.color), 
+                             point.color = reactive(colors()$point.color)
     )
+    
+    ### Dynamic topchart box
+    output$top <- renderUI({
+      box(
+        title = paste0("Top ", selector$group()),
+        background = colors()$background,
+        withSpinner(mod_plot_topChart_output(ns('top'))),
+        width = 6
+      )
+    })
     
     ## Job statistics ----------------------
     mod_sub_job_server('jobs', dates=selector$dates, 
