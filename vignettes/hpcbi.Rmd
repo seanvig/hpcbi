@@ -358,111 +358,324 @@ data2 <- getProjectLanInfo(projectcode = projectFilter(lancode=data$lan_code)$pr
 ```
 
 
-# ETM data
-
-## Build queries
-
+# Billing cycle
+## Determine the billing cycle of a given job
 
 ```{r}
-etmdata <- loadETMData()
-```
+dates <- hpclog %>% select(end_datetm)
+dates
 
-I want to show the number of grants charged over time. Grants tend to come from accounting unit 41000.
-```{r}
-
-grantscharged <- getGrants(start = '2019-06-01', df=etmdata)
-grantscharged
-
-grantscharged_month <- getGrantsMonth(start = '2019-06-01', df=etmdata)
-grantscharged_month
-
-
-```
-
-## Plot data
-```{r}
-ggplot(grantscharged_month %>%
-         group_by(YM) %>%
-         distinct(ACTIVITY) %>%
-         summarize(grants = n())) +
-  geom_line(aes(x=YM, y=grants), color = "#1f78b4") +
-  scale_x_date(date_labels = "%Y %b",
-               date_breaks = "3 months") +
-  scale_y_continuous(breaks=scales::pretty_breaks())+
-  theme(axis.text.x = element_text(angle = 45, hjust=1)) +
-  ggtitle("# Grants charged per month") +
-  xlab("") +
-  ylab("Grants charged")
-  
-
-ggplot(grantscharged_month %>%
-         group_by(YM) %>%
-         summarize(FTEpergrant = sum(meanFTE)/sum(grants))) +
-  geom_line(aes(x=YM, y=FTEpergrant)) +
-  ggtitle("Avg FTE per grant charged per month")
-
-
-group <- "EMPLOYEENAME"
-p <- grantscharged_month %>%
-  group_by(YM, .data[[group]]) %>%
-  summarize(meanFTE=sum(meanFTE)) %>%
-  ggplot(aes(x=YM, y=meanFTE, fill = .data[[group]])) +
-  geom_bar(stat="identity") +
-  scale_x_date(date_labels = "%Y %b",
-               date_breaks = "3 months") +
-  scale_fill_brewer(palette = "Paired") +
-  theme(axis.text.x = element_text(angle = 45, hjust=1)) +
-  ggtitle("FTE recovered per month") +
-  xlab("") +
-  ylab("FTE recovered")
-
-p  
-ggplotly(p)
-
-```
-
-# iLab data
-
-## Querying the iLab API
-I have proved out the API in Postman. Now generating a library of code chunks in R to interact with the iLab API.
-
-```{r, eval=FALSE}
-library(httr)
-library(jsonlite)
-## Header
-Auth = paste("Bearer", system("cat ~/.ssh/ilabtoken", intern=TRUE))
-```
-
-
-```{r, eval=FALSE}
-## Helper function retrieves current service requests and parses json blob
-getServiceRequests <- function(url){
-    resp <- GET(url, add_headers(Authorization=Auth))
-    
-    parsed <- fromJSON(content(resp, "text"), simplifyVector = FALSE)
+billingCycle <- function(dates) {
+dates <- dates %>%
+  mutate(day = lubridate::day(end_datetm),
+         month = lubridate::month(end_datetm),
+         year = lubridate::year(end_datetm)) %>% 
+  mutate(billing_month = ifelse(day >20, month+1, month))  %>% 
+  mutate(billing_cycle = TO_DATE(paste(year, billing_month, '20', sep="-"), 'yyyy-mm-dd')) %>% 
+  select(billing_cycle)
 }
+
+# billingCycle <- function(dates) {
+# dates <- dates %>%
+#   mutate(day = lubridate::day(end_datetm),
+#          month = lubridate::month(end_datetm),
+#          year = lubridate::year(end_datetm)) %>% 
+#   mutate(billing_month = ifelse(day >20, month+1, month))  %>% 
+#   mutate(billing_cycle = TO_DATE(paste(year, billing_month, '20', sep="-"), 'yyyy-mm-dd')) %>% 
+#   select(billing_cycle)
+# }
+
+
+foo <- billingCycle(dates)
+foo
+
+bar <- hpclog %>% 
+  select(end_datetm) %>% 
+  mutate(billing_date = mutate(!!billingCycle(end_datetm)))
+bar
+
+
 ```
 
+# Annotate logs
+- Get rid of lans that are not valid or that have no PI or that have no expiration date
+- Filter project-lan to only show valid lans
+- Join jobs to project-lan
+  - filter end_datetm to be in range of project_lan effective date range
+  
+  
+## Special cases
+The following projects or time intervals are special cases
 
-
-```{r, eval=FALSE}
-## Url
-url <- modify_url("https://api.ilabsolutions.com/v1/cores/5058/service_requests?q=Consulting&states=completed")
-response <- getServiceRequests(url)
-```
-
-## Querying service requests
-
-Query API and parse results
 ```{r}
-data <- getIlabBillingInfo(start='2023-01-20', end='2023-02-20')
-data
+## New lan added 9/1/23. Use this case to test boundaries of LAN expiration
+hiv <- "9e1e1ca0-127c-4d1c-b021-aeedac3115cb"
+
+## 2 lans share the same expiration date. USe this case to test dirty data
+aitchimpac <- "7c365927-524c-4ceb-bdf5-9d8559106983"
+
+## multiple overlapping lans
+nyangahu <- "d5ce3617-10b4-422f-8f81-d67d4469a7ac"
+
+## Transition from legacy to core tracking. At this stage, some jobs have project codes and some do not.
+start <- "2023-07-20"
+end <- "2023-08-20"
 ```
 
-Format the results to match that of ETM data
+
+Some code for troubleshooting during `addLanInfo` to look for potential duplication
 ```{r}
-data <- getHourlyCharges(start='2023-01-20', end='2023-02-20')
-data
+#How many jobs are duplicated:
+d2 %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% ungroup() %>% summarise(n())
+
+#What are the jobids that are duplicated
+duplicated <- d2 %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% pull(event_jobid)
+
+#Examine the records that are duplicated
+suspect <- d2 %>% filter(event_jobid %in% duplicated) %>% collect()
+```
+
+  
+```{r}
+data <- filterLogs(start='2023-07-20', end='2023-08-20', projectcode = '7c365927-524c-4ceb-bdf5-9d8559106983')
+
+foo <- data %>% collect()
+foo
+
+data %<>%
+  left_join((project %>%
+               select(project_code, project_name)), 
+            by="project_code") %>%
+  rename("Project"="project_name")
+
+
+validlan <- project_lan %>% 
+        right_join(
+          (lan %>%
+             filter(lan_validated_yn == "Y") %>% 
+             select(lan_code)), 
+          by="lan_code")
+validlan
+
+bar <- data %>% 
+  left_join(validlan, by="project_code") %>% 
+  # left_join(validlan, join_by(project_code, closest(end_datetm>create_datetm))) %>% 
+  filter(is.na(Project) || 
+           (floor_date(end_datetm, unit='day') >= effective_start_date &&
+              floor_date(end_datetm, unit='day') <= effective_end_date))
+# select(-c(update_datetm, create_datetm, effective_end_date, effective_start_date))
+baz <- bar %>% collect()
+baz %>% select(event_jobid, start_datetm, end_datetm, effective_start_date, effective_end_date, create_datetm, update_datetm)
+
+bar <- bar %>% 
+  group_by(event_jobid) %>% 
+  mutate(rank = row_number(create_datetm)) %>% 
+  filter(rank == 1)
+bar
+
+bar <- bar %>%
+  left_join(projectFilter(start='2023-08-30', end='2023-09-02'), by=c("lan_code", "project_code"))
+
+quz <- bar %>% collect()
+quz
+```
+
+How many projects have lans that share expiration dates?
+```{r}
+project_lan %>% 
+  group_by(project_code, effective_end_date) %>% 
+  summarise(count = n()) %>% 
+  filter(count >1)
+```
+
+# Benchmarking
+Benchmark all the function calls on the usage page:
+```{r}
+start <- service_date
+end <- today()
+
+## Logs in the date range
+# res <- bench::mark(
+#   data7 <- annotateLogs(start, end),
+#   data6 <- .annotateLogs(start, end),
+#   check = FALSE
+# )
+# res
+
+## logs
+user <- annotateLogs(start, end, groups="User", showQuery = TRUE)
+proj <- annotateLogs(start, end, groups="Project", showQuery = TRUE)
+pi <- annotateLogs(start, end, groups="PI", showQuery = TRUE)
+dept <- annotateLogs(start, end, groups="Department", showQuery = TRUE)
+queue <- annotateLogs(start, end, groups="Queue", showQuery = TRUE)
+tier <- annotateLogs(start, end, groups="Tier", showQuery = TRUE)
+
+## Usage table
+usage <- getUsage(annotateLogs(start, end, groups="Project"), groups="Project")
+
+# summary tables
+res <- bench::mark(
+  userUsage <- summarizeUsage(annotateLogs(start, end, groups="User"), "User"),
+  projUsage <- summarizeUsage(annotateLogs(start, end, groups="Project"), "Project"),
+  piUsage <- summarizeUsage(annotateLogs(start, end, groups="PI"), "PI"),
+  deptUsage <- summarizeUsage(annotateLogs(start, end, groups="Department"), "Department"),
+  queueUsage <- summarizeUsage(annotateLogs(start, end, groups="Queue"), "Queue"),
+  tierUsage <- summarizeUsage(annotateLogs(start, end, groups="Tier"), "Tier"),
+  check=FALSE
+)
+res
+
+userUsage <- summarizeUsage(annotateLogs(start, end, groups="User"), "User")
+projUsage <- summarizeUsage(annotateLogs(start, end, groups="Project"), "Project")
+piUsage <- summarizeUsage(annotateLogs(start, end, groups="PI"), "PI")
+deptUsage <- summarizeUsage(annotateLogs(start, end, groups="Department"), "Department")
+queueUsage <- summarizeUsage(annotateLogs(start, end, groups="Queue"), "Queue")
+tierUsage <- summarizeUsage(annotateLogs(start, end, groups="Tier"), "Tier")
 
 ```
 
+```{r}
+start <- core_date
+end <- today()
+
+res2 <- bench::mark(
+  user <- summarizeLogs(start, end, groups="User", showQuery = FALSE),
+  proj <- summarizeLogs(start, end, groups="Project", showQuery = FALSE),
+  pi <- summarizeLogs(start, end, groups="PI", showQuery = FALSE),
+  dept <- summarizeLogs(start, end, groups="Department", showQuery = FALSE),
+  queue <- summarizeLogs(start, end, groups="Queue", showQuery = FALSE),
+  tier <- summarizeLogs(start, end, groups="Tier", showQuery = FALSE),
+  iterations = 3,
+  check=FALSE
+)
+res2 ## annotation of user, proj, queue, and tier
+```
+
+```{r}
+res3 <- bench::mark(
+  user <- getUsage(start, end, groups="User", showQuery = FALSE),
+  proj <- getUsage(start, end, groups="Project", showQuery = FALSE),
+  pi <- getUsage(start, end, groups="PI", showQuery = FALSE),
+  dept <- getUsage(start, end, groups="Department", showQuery = FALSE),
+  queue <- getUsage(start, end, groups="Queue", showQuery = FALSE),
+  tier <- getUsage(start, end, groups="Tier", showQuery = FALSE),
+  iterations = 3,
+  check=FALSE
+)
+res3 ## getUsage using summarizeLogs
+
+```
+
+```{r}
+userbench <- bench::mark(
+  userold <- .getUsage(logs = .annotateLogs(start, end), groups="User"),
+  usernew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "User"), groups="User"),
+  usernew2 <- getUsage(start, end, groups="User"),
+  iterations = 3,
+  check=FALSE
+)
+userbench ## compare old vs new query order for usage
+
+```
+
+```{r}
+projbench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="Project"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "Project"), groups="Project"),
+  projnew2 <- getUsage(start, end, groups="Project"),
+  iterations = 3,
+  check=FALSE
+)
+projbench ## compare old vs new query order for usage
+
+```
+
+```{r}
+queuebench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="Queue"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "Queue"), groups="Queue"),
+  projnew2 <- getUsage(start, end, groups="Queue"),
+  iterations = 3,
+  check=FALSE
+)
+queuebench ## compare old vs new query order for usage
+
+```
+
+```{r}
+tierbench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="Tier"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "Tier"), groups="Tier"),
+  projnew2 <- getUsage(start, end, groups="Tier"),
+  iterations = 3,
+  check=FALSE
+)
+tierbench ## compare old vs new query order for usage
+
+```
+
+```{r}
+start <- core_date
+end <- today()
+
+pibench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="PI"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "PI"), groups="PI"),
+  projnew2 <- getUsage(start, end, groups="PI"),
+  iterations = 3,
+  check=FALSE
+)
+pibench ## compare old vs new query order for usage
+
+```
+
+```{r}
+end <- "2023-09-20"
+userbenchrange <- bench::mark(
+  usercore <- getUsage(start=core_date, end=end, groups="User"),
+  userservice <- getUsage(start=service_date, end=end, groups="User"),
+  iterations = 3,
+  check=FALSE
+)
+userbenchrange
+```
+
+```{r}
+end <- "2023-09-20"
+pibenchrange <- bench::mark(
+  picore <- getUsage(start=core_date, end=end, groups="PI"),
+  piservice <- getUsage(start=service_date, end=end, groups="PI"),
+  iterations = 3,
+  check=FALSE
+)
+pibenchrange
+```
+
+
+```{r}
+start <- core_date
+end <- today()
+
+userbenchtop <- bench::mark(
+  userold <- .summarizeUsage(logs = .annotateLogs(start, end), groups="User"),
+  usernew1 <- .summarizeUsage(logs = ..annotateLogs(start, end, groups= "User"), groups="User"),
+  usernew2 <- summarizeUsage(start, end, groups="User"),
+  iterations = 3,
+  check=FALSE
+)
+userbenchtop ## compare old vs new query order for usage
+```
+
+```{r}
+start <- core_date
+end <- today()
+
+pibenchtop <- bench::mark(
+  piold <- .summarizeUsage(logs = .annotateLogs(start, end), groups="PI"),
+  pinew1 <- .summarizeUsage(logs = ..annotateLogs(start, end, groups= "PI"), groups="PI"),
+  pinew2 <- summarizeUsage(start, end, groups="PI"),
+  iterations = 3,
+  check=FALSE
+)
+pibenchtop ## compare old vs new query order for usage
+```

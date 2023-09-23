@@ -32,6 +32,10 @@ milestones <- data.frame(
 #' countRecords(mtcars)
 
 countRecords <- function(df){
+  if(is.null(df)){
+    return(NULL)
+  }
+  
   count <- df %>%
     summarise(n()) %>%
     pull()
@@ -158,6 +162,7 @@ cleanLog <- function(data){
   data %<>%
     mutate(across(matches("User"), ~parseEmail(.))) %>% 
     mutate(across(matches("PI"), ~parseEmail(.))) %>% 
+    mutate(across(matches("PI"), ~gsub('\\"', '',.))) %>% 
     mutate(across(matches("Department"), ~replace(., (. =="" | is.na(.)), "Unknown"))) %>% 
     mutate(across(matches("Project"), ~replace(., (. =="" | is.na(.)), "Unknown"))) %>%
     mutate(across(matches("PI"), ~replace(., (. =="" | is.na(.)), "Unknown"))) %>% 
@@ -166,6 +171,53 @@ cleanLog <- function(data){
     return(data)
 }
 
+#' Set color palatte for top plots
+#'
+#' @description Changes the color palatte for top plots depending on the groups
+#'   
+#' @param groups A character vector specifying the grouping variable
+#' 
+#' @return A list of colors to be used to plot the top charts
+#' 
+#' @examples 
+#' colors <- topPlotColorPalette("User")
+#' 
+
+topPlotColorPalette <- function(groups){
+  colorpalatte <- switch(
+    groups,
+    "User" = list(background = "green",
+                  line.color = "#7CAE00",
+                  point.color = "#00BE67",
+                  icon = icon("user")),
+    "Project" = list(background = "light-blue",
+                     line.color = "#00BFC4",
+                     point.color = "#00A9FF",
+                     icon = icon("file")),
+    "PI" = list(background = "purple",
+                line.color = "#FF61CC",
+                point.color = "#C77CFF",
+                icon = icon("flask")),
+    "Department" = list(background = "navy",
+                        line.color = "#0000AE",
+                        point.color = "#000080",
+                        icon=icon("building")),
+    "Queue" = list(background = "orange",
+                   line.color = "#754C00",
+                   point.color = "#FFA500",
+                   icon=icon("laptop")),
+    "Tier" = list(background = "maroon",
+                  line.color = "#800000",
+                  point.color = "#AE0000",
+                  icon=icon("laptop")),
+    list(background = "black",
+         line.color = "999999",
+         point.color = "454545",
+         icon=icon("battery-empty"))
+  )
+  
+  return(colorpalatte)
+}
 
 ## Unparameterized queries -------------
 
@@ -222,6 +274,69 @@ getTotalDepts <- function() {
     pull() %>%
     n_distinct()
 }
+
+#' Count total records for specific field  in the database
+#'
+#' Convenience function for counting the total number of Users, Investigators, Projects, etc
+#'
+#' @return A numeric vector of length 1
+#' @examples
+#' \dontrun{
+#' data <- getTotals(groups="PI")
+#' data
+#' }
+
+getTotals <- function(groups) {
+  stopifnot(groups %in% c("User", "Project", "PI", "Department", "Queue", "Tier", "none"))
+  
+  if(groups == "PI"){
+    totalpi <- projectFilter() %>% 
+      pull(pi_code) %>% 
+      n_distinct()
+    
+    return(totalpi)
+  }
+  
+  if(groups == "Department"){
+    totaldept <- users %>%
+      select(department) %>%
+      pull() %>%
+      n_distinct()
+    
+    return(totaldept)
+  }
+  
+  if(groups == "Project") {
+    totalprojects <- project %>%
+      select(project_code) %>%
+      summarize(n()) %>%
+      pull()
+    
+    return(totalprojects)
+  }
+  
+  if(groups == "User"){
+    totalusers <- users %>%
+      select(user_code) %>%
+      summarize(n()) %>%
+      pull()
+    
+    return(totalusers)
+  }
+  
+  if(groups == "Queue"){
+    totalqueues <- hpclog %>% 
+      select(queue) %>% 
+      distinct() %>% 
+      summarize(n()) %>% 
+      pull()
+    
+    return(totalqueues)
+  } else {
+    validate("NA")
+  }
+}
+
 
 #' Count total investigators  in the database
 #'
@@ -372,6 +487,7 @@ getQueueList <- function(){
 
 
 ## Parameterized queries ----------------
+
 #' Generate a set of associated codes
 #'
 #' @description Returns a data table with a set of associated project, lan, pi
@@ -445,11 +561,12 @@ projectFilter <- function(start=service_date,
   
   if(!is.null(queuename)){
     queuedata <- hpclog %>% 
-      filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-               end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+      filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
+               end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
       filter(queue %in% queuename) %>% 
       select(project_code) %>% 
       distinct() %>% 
+      # show_query()
       pull()
     
     data %<>%
@@ -523,140 +640,6 @@ userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode
   return(data)
 }
 
-#' Return filtered, annotated hpc logs
-#'
-#' @description Function for filtering hpc logs based on a variety of criteria.
-#'
-#' @param start,end The start date and end dates to filter on. Jobs are filtered
-#'   on end_datetm (i.e. when the job completes, not when it was queued or
-#'   started.) Lan information is also mapped to the end_datetm field.
-#' @param projectcode,usercode,queuename A character vector specifying one or
-#'   more project codes, user codes, or queues to filter on to filter on
-#'
-#' @return A tbl-lazy object or NULL
-#'
-#' @examples
-#' data <- filterLogs(start='2022-06-20', end='2022-07-20', projectcode=RSC)
-#' data
-#' data <- filterLogs(start='2022-06-20', end='2022-07-20', usercode=staylo)
-#' data
-#' data <- filterLogs(start='2022-06-20', end='2022-07-20', queuename='sceaq')
-#' data
-
-filterLogs <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, queuename=NULL){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    select(event_jobid, queue, ncpus, duration_min, start_datetm, end_datetm,
-           units, project_code, user_name, account)
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  if(!is.null(projectcode)){
-    data %<>%
-      filter(project_code %in% projectcode)
-  }
-  
-  if(!is.null(usercode)){
-    
-    userid <- users %>%
-      filter(user_code %in% usercode) %>%
-      select(username) %>%
-      pull()
-    
-    data %<>%
-      filter(user_name == userid)
-  }
-  
-  if(!is.null(queuename)){
-    data %<>%
-      filter(queue %in% queuename)
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  return(data)
-}
-
-#' Annotate logs
-#'
-#' @description Annotate hpc logs with human readable metadata
-#'
-#' @param start,end The start date and end dates to filter on. Jobs are filtered
-#'   on end_datetm (i.e. when the job completes, not when it was queued or
-#'   started.) Lan information is also mapped to the end_datetm field.
-#' @param interval A character string with value of either `week`, `month`, or
-#'   `year`. Used to determine the time interval to aggregate and summarize
-#'   logs.
-#' @param ... Parameters to passed to filterLogs
-#'
-#' @return A tbl_lzy object or NULL
-#'
-#' @examples
-#' data1 <- annotateLogs(start='2022-06-20', end='2022-06-21', projectcode=RSC)
-#' data1
-#' data2 <- annotateLogs(start='2022-06-20', end='2022-06-21', projectcode=RSC, interval='year')
-#' data2
-#' data3 <- annotateLogs(start='2020-06-20', end='2022-07-20')
-#' data3
-annotateLogs <- function(start, end, interval='month', ...) {
-  data <- filterLogs(start, end, ...)
-  
-  if(is.null(data)){
-    return(NULL)
-  }
-  
-  ## Calculate rundate based in interval;
-  ## Calculate tier based on queue
-  ## rename queue field
-  data %<>%
-    mutate(
-      rundate = date_trunc(interval, end_datetm),
-      Tier = case_when(
-        queue == 'freeq' ~ 'Tier 1',
-        queue == 'paidq' ~ 'Tier 2',
-        queue == 'longq' ~ 'LongQ',
-        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-        TRUE ~ 'Tier 3'
-      )
-    ) %>% 
-    rename("Queue"="queue")
-  
-  ## Join to project table to add Project field containing project pretty name
-  data %<>%
-    left_join((project %>%
-                 select(project_code, project_name)), 
-              by="project_code") %>%
-    rename("Project"="project_name")
-  
-  ## Join to user table to add user_code, username, and user_email
-  data %<>%
-    left_join((users %>%
-                 select(user_code, username, user_email)), 
-              by=c("user_name"="username")
-    ) %>%
-    mutate(User = user_email) %>% 
-    mutate(User = coalesce(User, user_name))
-
-  ## Join to projectFilter to add PI and department codes
-  data %<>%
-    left_join(projectFilter(start=start, end=end), by = "project_code") %>% 
-    left_join((users %>% 
-                 select(user_code, user_email) %>% 
-                 rename("pi_email"="user_email")), 
-              by=c("pi_code"="user_code")) %>% 
-    mutate(account = stringr::str_remove_all(account, "[^[:alnum:]]")) %>% 
-    mutate(PI = coalesce(pi_email, account)) %>% 
-    rename("Department"='department') %>% 
-    select(-pi_email)
-
-    return(data)
-}
-
 
 #' Return usage summary
 #' 
@@ -669,120 +652,121 @@ annotateLogs <- function(start, end, interval='month', ...) {
 #' This function is mostly used in conjunction with `utilChartServer` to
 #' generate the total utilzation plots.
 #'
-#' @param logs A tbl_lazy object of annotated logs, usually generated by `annotateLogs`
+#' @param start,end The start date and end dates to filter on. Jobs are filtered
+#'   on end_datetm (i.e. when the job completes, not when it was queued or
+#'   started.)
 #' @param groups A character vector specifying one field to group by for
 #'   summarizing, usually queue or tier
+#' @param ... Parameters passed to `summarizeLogs`
 #'   
 #' @return A tbl_df object or NULL
 #'
 #' @examples
-#' logs <- annotateLogs(start='2022-06-20', end='2022-07-20', projectcode=RSC)
-#' 
-#' data <- getUsage(logs, groups='Queue')
+#' start='2022-06-20'
+#' end='2022-07-20'
+#' data <- getUsage(start, end, groups='Queue')
 #' data
-#' data <- getUsage(logs, groups='User')
+#' data <- getUsage(start, end, groups='User')
 #' data
-#' data <- getUsage(logs, groups='User')
+#' data <- getUsage(start, end, groups='User')
 #' data
-#' 
-#' logs <- annotateLogs(start='2018-06-20', end='2018-07-20')
-#' data <- getUsage(logs, groups='User')
+#' data <- getUsage(start, end, groups='Department')
 #' data
-#' data <- getUsage(logs, groups='Department')
+#' data <- getUsage(start, end, projectcode=RSC, groups="none")
 #' data
 
-getUsage <- function(logs=NULL, groups=NULL){
+getUsage <- function(start, end, groups=NULL, ...){
   
   stopifnot(!is.reactive(groups))
-  stopifnot(!is.reactive(logs))
+
+  logs <- summarizeLogs(start=start, end=end, groups=groups, ...) %>% collect()
   
   ## Return NULL if logs are empty 
   if(is.null(logs)){
     return(NULL)
   }
   
-  ## Check if the data can be grouped by the value in groups parameter
+  ## Check if the data has been grouped by the value in groups parameter
   if(!is.null(groups) && !groups%in%colnames(logs)) {
     message("groups is not in colnames(logs)")
   }
   
-  ## Group by rundate, and optionally the groups parameter
-  data <- logs
-  if(is.null(groups) || !groups%in%colnames(logs)) {
-    data %<>% group_by(rundate)
-  } else {
-    data %<>% group_by(rundate, .data[[groups]])
-  }
-  
-  ## Aggregate the data to show cpu_hours and usage across rundate and groups
-  data %<>%
-    summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
-              Usage = sum(units, na.rm = TRUE),
-              Cost = sum(units, na.rm=TRUE) * 0.0002 ) %>%
+  ## Calculate the cost
+  logs %<>%
+    mutate(Cost = Usage * 0.0002) %>%
     arrange(rundate) %>% 
-    collect() %>%
     mutate(rundate = as.Date(rundate)) %>% 
     cleanLog()
-
-  return(data)
+  
+  return(logs)
 }
+
 
 #' Summarize usage
 #' 
 #' @description Create a summary table of usage, grouped by a given field. Used to produce
 #'   a top chart
 #'
-#' @param logs A tbl_lazy object of annotated logs, usually generated by `annotateLogs`
+#' @param start,end The start date and end dates to filter on. Jobs are filtered
+#'   on end_datetm (i.e. when the job completes, not when it was queued or
+#'   started.)
 #' @param groups A character vector specifying one field to group by for
 #'   summarizing, usually queue or tier
+#' @param ... Parameters passed to `summarizeLogs`
 #' 
-#' @return A tbl or NULL
+#' @return A tbl_df or NULL
 #' 
 #' @examples 
-#' logs <- annotateLogs(start='2022-06-20', end='2022-07-20', projectcode=RSC)
+#' start='2022-06-20'
+#' end='2022-07-20'
 #' 
 #' ## Summarize by user
-#' data <- summarizeUsage(logs, groups="User")
+#' data <- summarizeUsage(start, end, groups="User")
 #' data
 #' 
 #' ## Summarize by queue, filter on project
-#' data2 <- summarizeUsage(logs, groups="Queue")
+#' data2 <- summarizeUsage(start, end, groups="Queue")
 #' data2
 #' 
 #' ## Summarize by project
-#' data3 <- summarizeUsage(logs, groups="Project")
+#' data3 <- summarizeUsage(start, end, groups="Project")
 #' data3
 #' 
 #' ## Summarize by Department
-#' data4 <- summarizeUsage(logs, groups="Department")
+#' data4 <- summarizeUsage(start, end, groups="Department")
 #' data4
 #' 
 #' ## No grouping
-#' data5 <- summarizeUsage(logs, groups=NULL)
+#' data5 <- summarizeUsage(start, end)
 #' data5
-summarizeUsage <- function(logs, groups){
+
+summarizeUsage <- function(start, end, groups='none', ...){
+  if(groups == "none"){
+    return(NULL)
+  }
+  
+  if(is.null(groups)){
+    validate("No grouping specified")
+  }
+  
+  logs <- summarizeLogs(start=start, end=end, groups=groups, ...) %>% collect()
+  
   if(is.null(logs)){
     return(NULL)
   }
   
-  if(groups=="none" || is.null(groups)){
-    validate("No grouping specified")
-  }
-  
-  stopifnot(groups%in%colnames(logs)) 
-
   data <- logs %>%
     group_by(.data[[groups]]) %>% 
-    summarize(Usage = sum(units, na.rm=TRUE),
-              Cost = sum(units, na.rm=TRUE) * 0.0002 ) %>%
-    arrange(desc(Usage)) %>% 
-    collect() %>% 
-    cleanLog()
+    summarize(Usage = sum(Usage)) %>% 
+    mutate(Cost = Usage * 0.0002) %>%
+    cleanLog() %>% 
+    arrange(desc(Usage)) 
   
   data[[groups]] <- forcats::fct_reorder(data[[groups]], data$Usage)
   
   return(data)
 }
+
 
 #' Count the active users
 #'
@@ -803,8 +787,8 @@ summarizeUsage <- function(logs, groups){
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
+             end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
     mutate(
       rundate = date_trunc('month', end_datetm),
     ) %>%
@@ -844,7 +828,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #' data <- getProjectLanInfo(projectcode = RSC)
 #' data
 #'
-getProjectLanInfo <- function(projectcode, nolan=FALSE){
+getProjectLanInfo <- function(projectcode, lancode=NULL, nolan=FALSE){
   
   data <- project %>% 
     filter(project_code %in% projectcode) %>% 
@@ -858,10 +842,18 @@ getProjectLanInfo <- function(projectcode, nolan=FALSE){
   landata <- getLanInfo()
     
   data %<>% 
-    left_join(project_lan, by = "project_code") %>%
-    left_join(landata, by = "lan_code") %>%
+    left_join(project_lan, by = "project_code")
+  
+  if(!is.null(lancode)){
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
+  
+  data %<>%
+    inner_join(landata, by = "lan_code") %>%
     select(project_code, project_name, lan, accounting_unit, PI, expiration_date,
            effective_start_date, effective_end_date, create_datetm, update_datetm,
+           lan_validated_yn,
            project_created_datetm, project_updated_datetm) %>%
     arrange(project_name) %>%
     collect()
@@ -919,8 +911,10 @@ getUserInfo <- function(usercode){
 #' 
 
 getLanInfo <- function(lancode=NULL){
-  data <- lan 
-  
+  data <- lan %>% 
+    # filter(lan_validated_yn == "Y") %>% 
+    filter(!is.na(lan_validated_yn))
+
   if(!is.null(lancode)){
     data %<>%
       filter(lan_code %in% lancode)
@@ -928,7 +922,7 @@ getLanInfo <- function(lancode=NULL){
   
   data %<>% 
     mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
-    select(lan_code, lan, accounting_unit, PI, expiration_date) 
+    select(lan_code, lan, accounting_unit, PI, expiration_date, lan_validated_yn) 
   
   return(data)
 }
@@ -985,6 +979,19 @@ parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lan
     
     return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
   }
+  
+  if(tabname == "LAN" & !is.null(lancode)){
+    lanInfo <- getLanInfo(lancode = lancode)
+    
+    str1 <- paste0("<h4>LAN ID:</h4> ", userInfo$lan)
+    str2 <- paste0("<h4>Accounting Unit:</h4> ",userInfo$accounting_unit)
+    str3 <- paste0("<h4>Owner:</h4> ",userInfo$PI)
+    str4 <- paste0("<h4>Expiration:</h4> ",userInfo$expiration_date)
+    str5 <- paste0("<h4>LAN code:</h4> ",userInfo$lan_code)
+    
+    return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
+  }
+  
   
   return (HTML("No data"))
 }

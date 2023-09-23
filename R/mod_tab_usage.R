@@ -69,31 +69,25 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
       # Info cards -----------
       fluidRow(
         valueBoxOutput(ns("activeUsers"), width = 2),
-        infoBox(
-          getTotalUsers(),
-          title = "Total Users",
-          icon=icon("user"),
-          color="green", width =2
-        ),
-
+        infoBoxOutput(ns("totalUsers"), width = 2),
+        
         valueBoxOutput(ns("activeProjects"), width = 2),
-        infoBox(
-          getTotalProjects(),
-          title = "Total Projects",
-          icon=icon("file"),
-          color="light-blue", width=2
-        ),
-
-        valueBoxOutput(ns("activePIs"), width = 2),
-        infoBox(
-          getTotalPIs(),
-          title = "Total Investigators",
-          icon=icon("flask"),
-          color="purple", width=2
-        )
+        infoBoxOutput(ns("totalProjects"), width = 2),
+        
+        valueBoxOutput(ns("activeOther"), width = 2),
+        infoBoxOutput(ns("totalOther"), width = 2),
       ),
       
       ## Top plots -----------
+      fluidRow(
+        column(
+          width=8
+        ),
+        column(
+          width = 4,
+          mod_sub_selector_inputGroups(ns('topselector'), selected="PI"),
+        )
+      ),
       fluidRow(
         box(
           title = "Top Users",
@@ -107,32 +101,7 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
           withSpinner(mod_plot_topChart_output(ns('projects'))),
           width = 4
         ),
-        box(
-          title = "Top Investigators",
-          background = "purple",
-          withSpinner(mod_plot_topChart_output(ns('pis'))),
-          width = 4
-        ),
-      ),
-      fluidRow(
-        box(
-          title = "Top Departments",
-          background = "navy",
-          withSpinner(mod_plot_topChart_output(ns('depts'))),
-          width = 4
-        ),
-        box(
-          title = "Top Queues",
-          background = "orange",
-          withSpinner(mod_plot_topChart_output(ns('queue'))),
-          width = 4
-        ),
-        box(
-          title = "Top Tier",
-          background = "maroon",
-          withSpinner(mod_plot_topChart_output(ns('tier'))),
-          width = 4
-        ),
+        uiOutput(ns("otherTopchart")),
       )
     )
   )
@@ -149,18 +118,16 @@ mod_tab_usage_server <- function(id, ...) {
     
     ## Selector inputs ------------
     selector <- mod_sub_selector_server('selector', tabname = "Usage")
+    topselector <- mod_sub_selector_server('topselector', tabname = "Usage")
     
+    output$topgroup <- renderText({topselector$group})
     
-    ## Query logs --------------
-    logs <- reactive({
-      annotateLogs(start = selector$dates()[1],
-                   end = selector$dates()[2],
-                   interval = selector$interval())
-    })
-    
+
     ## Total usage ---------------
     usage <- reactive({
-      getUsage(logs=logs(), 
+      getUsage(start = selector$dates()[1],
+               end = selector$dates()[2],
+               interval = selector$interval(), 
                groups = selector$group())
     })
     
@@ -187,93 +154,126 @@ mod_tab_usage_server <- function(id, ...) {
     ## Top Users ---------------
     ### Query to pull top users
     userUsage <- reactive({
-      summarizeUsage(logs(), groups="User")
+      summarizeUsage(start = selector$dates()[1],
+                     end = selector$dates()[2],
+                     groups = "User")
     })
     
     mod_plot_topChart_server('users',
                              df=userUsage,
-                             groups=reactive('User')
+                             groups=reactive('User'),
+                             line.color = reactive(topPlotColorPalette("User")$line.color), 
+                             point.color = reactive(topPlotColorPalette("User")$point.color)
+                             
     )
     
-
-    ### Total users value box
+    ### Active users value box
     output$activeUsers <- renderValueBox({
       valueBox(
         subtitle = "Active Users",
         countRecords(userUsage()),
-        icon=icon("user"),
-        color="green",
+        icon=topPlotColorPalette("User")$icon,
+        color=topPlotColorPalette("User")$background,
         width = NULL
       )
     })
-
-
+    
+    ### Total users value box
+    output$totalUsers <- renderInfoBox({
+      infoBox(
+        getTotalUsers(),
+        title = "Total Users",
+        icon=topPlotColorPalette("User")$icon,
+        color=topPlotColorPalette("User")$background, width =NULL
+      )
+    })
+    
 
     ## Top Projects -----------------
     ### Query to pull top projects
     projUsage <- reactive({
-      summarizeUsage(logs(), groups="Project")
+      summarizeUsage(start = selector$dates()[1],
+                     end = selector$dates()[2],
+                     groups = "Project")
     })
     
     mod_plot_topChart_server('projects',
                              df=projUsage,
                              groups=reactive('Project'),
-                             line.color = "#00BFC4", point.color = "#00A9FF"
+                             line.color = reactive(topPlotColorPalette("Project")$line.color), 
+                             point.color = reactive(topPlotColorPalette("Project")$point.color)
     )
     
-
-    ### Total projects value box
+    ### Active projects value box
     output$activeProjects <- renderValueBox({
       valueBox(
         subtitle = "Active Projects",
         countRecords(projUsage()),
-        icon=icon("file"),
-        color="light-blue", width = NULL
+        icon=topPlotColorPalette("Project")$icon,
+        color=topPlotColorPalette("Project")$background, width = NULL
+      )
+    })
+    
+    ### Total projects info box
+    output$totalProjects <- renderInfoBox({
+      infoBox(
+        getTotalProjects(),
+        title = "Total Projects",
+        icon=topPlotColorPalette("Project")$icon,
+        color=topPlotColorPalette("Project")$background, width=NULL
       )
     })
 
+    ## Other top chart -----------
+    ### Top plot color palatte
+    colors <- reactive({topPlotColorPalette(topselector$group())})
 
-    ## Top Investigators -----------
-    # ### Query to pull top investigators
-    piUsage <- reactive({
-      summarizeUsage(logs(), groups="PI")
+    ### Query to pull top other
+    otherUsage <- reactive({
+      summarizeUsage(start = selector$dates()[1],
+                     end = selector$dates()[2],
+                     groups = topselector$group())
     })
-    
-    mod_plot_topChart_server('pis',
-                             df=piUsage,
-                             groups=reactive('PI'),
-                             line.color = "#FF61CC", point.color = "#C77CFF"
-    )
-    
 
-    ### Total investigators value box
-    output$activePIs <- renderValueBox({
+    mod_plot_topChart_server('other',
+                             df=otherUsage,
+                             groups=topselector$group,
+                             line.color = reactive(colors()$line.color), 
+                             point.color = reactive(colors()$point.color)
+    )
+
+
+    ### Active other value box
+    output$activeOther <- renderValueBox({
       valueBox(
-        subtitle = "Active Investigators",
-        countRecords(piUsage()),
-        icon=icon("flask"),
-        color="purple",
+        subtitle = paste0("Active ", topselector$group()),
+        countRecords(otherUsage()),
+        icon=colors()$icon,
+        color=colors()$background,
         width = NULL
       )
     })
 
-    mod_plot_topChart_server('depts',
-                             df=reactive(summarizeUsage(logs(), groups="Department")),
-                             groups=reactive('Department'),
-                             line.color = "#0000AE", point.color = "#000080"
-    )
+    ### Total other value box
+    output$totalOther <- renderInfoBox({
+      infoBox(
+        title = paste0("Total ", topselector$group()),
+        value = getTotals(topselector$group()),
+        icon=colors()$icon,
+        color=colors()$background,
+        width=NULL
+      )
+    })
 
-    mod_plot_topChart_server('queue',
-                             df=reactive(summarizeUsage(logs(), groups="Queue")),
-                             groups=reactive('Queue'),
-                             line.color = "#754C00", point.color = "#FFA500"
-    )
-
-    mod_plot_topChart_server('tier',
-                             df=reactive(summarizeUsage(logs(), groups="Tier")),
-                             groups=reactive('Tier'),
-                             line.color = "#800000", point.color = "#AE0000"
-    )
+    ## Dynamic topchart box
+    output$otherTopchart <- renderUI({
+      box(
+        title = paste0("Top ", topselector$group()),
+        background = colors()$background,
+        withSpinner(mod_plot_topChart_output(ns('other'))),
+        width = 4
+      )
+    })
   })
 }
 
