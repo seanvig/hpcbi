@@ -28,10 +28,12 @@ mod_plot_topChart_output <- function(id, label="topChart") {
 #' @noRd
 mod_plot_topChart_server <- function(id, df, 
                                      groups=reactive(NULL), 
-                                     line.color="#7CAE00", point.color= "#00BE67", ...) {
+                                     line.color=reactive("#7CAE00"), point.color= reactive("#00BE67"), ...) {
   stopifnot(
     is.reactive(df),
-    is.reactive(groups)
+    is.reactive(groups),
+    is.reactive(line.color),
+    is.reactive(point.color)
   )
   
   moduleServer(
@@ -56,8 +58,8 @@ mod_plot_topChart_server <- function(id, df,
       output$top<- renderPlotly({
         
         p<-ggplot(data(), aes_string(x=groups(), y="Usage", label=groups(), label2="Cost")) +
-          geom_segment(aes_string(xend=groups(), yend=0), color=line.color)+
-          geom_point(size = 3, color = point.color) +
+          geom_segment(aes_string(xend=groups(), yend=0), color=line.color())+
+          geom_point(size = 3, color = point.color()) +
           scale_x_discrete(label = function(x) stringr::str_trunc(x, 12)) +
           coord_flip()+
           xlab(groups())

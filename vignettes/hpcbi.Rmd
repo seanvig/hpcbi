@@ -414,9 +414,25 @@ hiv <- "9e1e1ca0-127c-4d1c-b021-aeedac3115cb"
 ## 2 lans share the same expiration date. USe this case to test dirty data
 aitchimpac <- "7c365927-524c-4ceb-bdf5-9d8559106983"
 
+## multiple overlapping lans
+nyangahu <- "d5ce3617-10b4-422f-8f81-d67d4469a7ac"
+
 ## Transition from legacy to core tracking. At this stage, some jobs have project codes and some do not.
 start <- "2023-07-20"
 end <- "2023-08-20"
+```
+
+
+Some code for troubleshooting during `addLanInfo` to look for potential duplication
+```{r}
+#How many jobs are duplicated:
+d2 %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% ungroup() %>% summarise(n())
+
+#What are the jobids that are duplicated
+duplicated <- d2 %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% pull(event_jobid)
+
+#Examine the records that are duplicated
+suspect <- d2 %>% filter(event_jobid %in% duplicated) %>% collect()
 ```
 
   
@@ -472,28 +488,194 @@ project_lan %>%
   filter(count >1)
 ```
 
+# Benchmarking
 Benchmark all the function calls on the usage page:
+```{r}
+start <- service_date
+end <- today()
+
+## Logs in the date range
+# res <- bench::mark(
+#   data7 <- annotateLogs(start, end),
+#   data6 <- .annotateLogs(start, end),
+#   check = FALSE
+# )
+# res
+
+## logs
+user <- annotateLogs(start, end, groups="User", showQuery = TRUE)
+proj <- annotateLogs(start, end, groups="Project", showQuery = TRUE)
+pi <- annotateLogs(start, end, groups="PI", showQuery = TRUE)
+dept <- annotateLogs(start, end, groups="Department", showQuery = TRUE)
+queue <- annotateLogs(start, end, groups="Queue", showQuery = TRUE)
+tier <- annotateLogs(start, end, groups="Tier", showQuery = TRUE)
+
+## Usage table
+usage <- getUsage(annotateLogs(start, end, groups="Project"), groups="Project")
+
+# summary tables
+res <- bench::mark(
+  userUsage <- summarizeUsage(annotateLogs(start, end, groups="User"), "User"),
+  projUsage <- summarizeUsage(annotateLogs(start, end, groups="Project"), "Project"),
+  piUsage <- summarizeUsage(annotateLogs(start, end, groups="PI"), "PI"),
+  deptUsage <- summarizeUsage(annotateLogs(start, end, groups="Department"), "Department"),
+  queueUsage <- summarizeUsage(annotateLogs(start, end, groups="Queue"), "Queue"),
+  tierUsage <- summarizeUsage(annotateLogs(start, end, groups="Tier"), "Tier"),
+  check=FALSE
+)
+res
+
+userUsage <- summarizeUsage(annotateLogs(start, end, groups="User"), "User")
+projUsage <- summarizeUsage(annotateLogs(start, end, groups="Project"), "Project")
+piUsage <- summarizeUsage(annotateLogs(start, end, groups="PI"), "PI")
+deptUsage <- summarizeUsage(annotateLogs(start, end, groups="Department"), "Department")
+queueUsage <- summarizeUsage(annotateLogs(start, end, groups="Queue"), "Queue")
+tierUsage <- summarizeUsage(annotateLogs(start, end, groups="Tier"), "Tier")
+
+```
+
 ```{r}
 start <- core_date
 end <- today()
 
-## Logs in the date range
-res <- bench::mark(
-  data7 <- annotateLogs(start, end),
-  data6 <- .annotateLogs(start, end),
-  check = FALSE
+res2 <- bench::mark(
+  user <- summarizeLogs(start, end, groups="User", showQuery = FALSE),
+  proj <- summarizeLogs(start, end, groups="Project", showQuery = FALSE),
+  pi <- summarizeLogs(start, end, groups="PI", showQuery = FALSE),
+  dept <- summarizeLogs(start, end, groups="Department", showQuery = FALSE),
+  queue <- summarizeLogs(start, end, groups="Queue", showQuery = FALSE),
+  tier <- summarizeLogs(start, end, groups="Tier", showQuery = FALSE),
+  iterations = 3,
+  check=FALSE
 )
-res
-## Usage table
-# profvis::profvis(usage <- getUsage(logs, groups="Project"))
+res2 ## annotation of user, proj, queue, and tier
+```
 
-#summary tables
-# userUsage <- summarizeUsage(logs, "User")
-# projUsage <- summarizeUsage(logs, "Project")
-# piUsage <- summarizeUsage(logs, "PI")
-# deptUsage <- summarizeUsage(logs, "Department")
-# queueUsage <- summarizeUsage(logs, "Queue")
-# tierUsage <- summarizeUsage(logs, "Tier")
+```{r}
+res3 <- bench::mark(
+  user <- getUsage(start, end, groups="User", showQuery = FALSE),
+  proj <- getUsage(start, end, groups="Project", showQuery = FALSE),
+  pi <- getUsage(start, end, groups="PI", showQuery = FALSE),
+  dept <- getUsage(start, end, groups="Department", showQuery = FALSE),
+  queue <- getUsage(start, end, groups="Queue", showQuery = FALSE),
+  tier <- getUsage(start, end, groups="Tier", showQuery = FALSE),
+  iterations = 3,
+  check=FALSE
+)
+res3 ## getUsage using summarizeLogs
 
 ```
 
+```{r}
+userbench <- bench::mark(
+  userold <- .getUsage(logs = .annotateLogs(start, end), groups="User"),
+  usernew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "User"), groups="User"),
+  usernew2 <- getUsage(start, end, groups="User"),
+  iterations = 3,
+  check=FALSE
+)
+userbench ## compare old vs new query order for usage
+
+```
+
+```{r}
+projbench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="Project"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "Project"), groups="Project"),
+  projnew2 <- getUsage(start, end, groups="Project"),
+  iterations = 3,
+  check=FALSE
+)
+projbench ## compare old vs new query order for usage
+
+```
+
+```{r}
+queuebench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="Queue"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "Queue"), groups="Queue"),
+  projnew2 <- getUsage(start, end, groups="Queue"),
+  iterations = 3,
+  check=FALSE
+)
+queuebench ## compare old vs new query order for usage
+
+```
+
+```{r}
+tierbench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="Tier"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "Tier"), groups="Tier"),
+  projnew2 <- getUsage(start, end, groups="Tier"),
+  iterations = 3,
+  check=FALSE
+)
+tierbench ## compare old vs new query order for usage
+
+```
+
+```{r}
+start <- core_date
+end <- today()
+
+pibench <- bench::mark(
+  projold <- .getUsage(logs = .annotateLogs(start, end), groups="PI"),
+  projnew1 <- .getUsage(logs = ..annotateLogs(start, end, groups= "PI"), groups="PI"),
+  projnew2 <- getUsage(start, end, groups="PI"),
+  iterations = 3,
+  check=FALSE
+)
+pibench ## compare old vs new query order for usage
+
+```
+
+```{r}
+end <- "2023-09-20"
+userbenchrange <- bench::mark(
+  usercore <- getUsage(start=core_date, end=end, groups="User"),
+  userservice <- getUsage(start=service_date, end=end, groups="User"),
+  iterations = 3,
+  check=FALSE
+)
+userbenchrange
+```
+
+```{r}
+end <- "2023-09-20"
+pibenchrange <- bench::mark(
+  picore <- getUsage(start=core_date, end=end, groups="PI"),
+  piservice <- getUsage(start=service_date, end=end, groups="PI"),
+  iterations = 3,
+  check=FALSE
+)
+pibenchrange
+```
+
+
+```{r}
+start <- core_date
+end <- today()
+
+userbenchtop <- bench::mark(
+  userold <- .summarizeUsage(logs = .annotateLogs(start, end), groups="User"),
+  usernew1 <- .summarizeUsage(logs = ..annotateLogs(start, end, groups= "User"), groups="User"),
+  usernew2 <- summarizeUsage(start, end, groups="User"),
+  iterations = 3,
+  check=FALSE
+)
+userbenchtop ## compare old vs new query order for usage
+```
+
+```{r}
+start <- core_date
+end <- today()
+
+pibenchtop <- bench::mark(
+  piold <- .summarizeUsage(logs = .annotateLogs(start, end), groups="PI"),
+  pinew1 <- .summarizeUsage(logs = ..annotateLogs(start, end, groups= "PI"), groups="PI"),
+  pinew2 <- summarizeUsage(start, end, groups="PI"),
+  iterations = 3,
+  check=FALSE
+)
+pibenchtop ## compare old vs new query order for usage
+```

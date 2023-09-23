@@ -29,7 +29,7 @@ mod_sub_selector_inputDates <- function(id, min, start){
   )
 }
 
-mod_sub_selector_inputGroups <- function(id, ...){
+mod_sub_selector_inputGroups <- function(id, selected="Project", ...){
 
   ns <- NS(id)
   tagList(
@@ -41,7 +41,7 @@ mod_sub_selector_inputGroups <- function(id, ...){
                             Queue = "Queue",
                             Tier = "Tier",
                             None = "none"),
-                selected = 'Project',
+                selected = selected,
                 ...
     ),
   )
@@ -164,7 +164,7 @@ mod_sub_selector_app <- function(tabname='User'){
   ui <- fluidPage(
     mod_sub_selector_inputSelection('test', tabname),
     mod_sub_selector_inputDates('test', min=service_date, start = core_date),
-    mod_sub_selector_inputGroups('test'),
+    mod_sub_selector_inputGroups('test', selected="Queue"),
     mod_sub_selector_inputInterval('test'),
     verbatimTextOutput("usercode"),
     verbatimTextOutput("projectcode"),

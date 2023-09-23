@@ -56,6 +56,7 @@ golem::add_module(name = "tab_template", with_test = TRUE)
 golem::add_fct("postgres", with_test = TRUE)
 golem::add_utils("helpers", with_test = TRUE)
 golem::add_utils("jobs", with_test = TRUE)
+golem::add_utils("summarizelogs", with_test = TRUE)
 
 
 

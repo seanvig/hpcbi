@@ -4,7 +4,7 @@
 \alias{getProjectLanInfo}
 \title{Get data on projects and their corresponding LANs}
 \usage{
-getProjectLanInfo(projectcode, nolan = FALSE)
+getProjectLanInfo(projectcode, lancode = NULL, nolan = FALSE)
 }
 \arguments{
 \item{projectcode}{A character vector  specifying the project code(s)

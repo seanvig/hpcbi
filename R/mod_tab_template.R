@@ -166,15 +166,16 @@ mod_tab_template_server <- function(id, tabname){
     
     
     ## Query logs --------------
-    logs <- reactive({
-      annotateLogs(start = selector$dates()[1],
-                   end = selector$dates()[2],
-                   interval = selector$interval(),
-                   projectcode = projectrecords()$project_code,
-                   usercode = selector$usercode(),
-                   queuename = selector$queuename()
-      )
-    })
+    # logs <- reactive({
+    #   annotateLogs(start = selector$dates()[1],
+    #                end = selector$dates()[2],
+    #                interval = selector$interval(),
+    #                projectcode = projectrecords()$project_code,
+    #                usercode = selector$usercode(),
+    #                queuename = selector$queuename()
+    #   ) %>% 
+    #     collect()
+    # })
     
     ## Info Box ------------
     output$info <- renderUI ({
@@ -189,7 +190,12 @@ mod_tab_template_server <- function(id, tabname){
     ## Total usage ---------------
     ### Usage chart ----
     usage <- reactive({
-      getUsage(logs=logs(), 
+      getUsage(start = selector$dates()[1],
+               end = selector$dates()[2],
+               interval = selector$interval(),
+               projectcode = projectrecords()$project_code,
+               usercode = selector$usercode(),
+               queuename = selector$queuename(), 
                groups = selector$group())
     })
     
@@ -200,7 +206,17 @@ mod_tab_template_server <- function(id, tabname){
     
     ### Top chart ----
     mod_plot_topChart_server('top',
-                             df=reactive(summarizeUsage(logs(), groups=selector$group())),
+                             df=reactive(
+                               summarizeUsage(
+                                 start = selector$dates()[1],
+                                 end = selector$dates()[2],
+                                 interval = selector$interval(),
+                                 projectcode = projectrecords()$project_code,
+                                 usercode = selector$usercode(),
+                                 queuename = selector$queuename(), 
+                                 groups=selector$group()
+                               )
+                             ),
                              groups=selector$group
     )
     
@@ -237,8 +253,19 @@ mod_tab_template_server <- function(id, tabname){
     
     output$user <- DT::renderDT({
       if(input$activeusers){
-        usercode <- logs() %>% select(user_code) %>% distinct() %>% pull()
-      } else {
+        
+        usercode <- getJobLogs(
+          start = selector$dates()[1], 
+          end = selector$dates()[2], 
+          usercode = selector$usercode(), 
+          projectcode = selector$projectcode(), 
+          queuename=selector$queuename()
+        ) %>% 
+          distinct(user_name) %>% 
+          left_join(users, by = c("user_name" = "username")) %>% 
+          pull(user_code)
+      } 
+      else {
         usercode <- userrecords()$user_code
       }
       

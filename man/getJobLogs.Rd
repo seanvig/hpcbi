@@ -20,5 +20,7 @@ Utility function that returns job log data for the specified jobs.
 }
 \examples{
 data <- getJobLogs(start='2022-06-20', end='2022-07-20', usercode=staylo)
-data   
+data 
+data <- getJobLogs(start='2022-06-20', end='2022-07-20') \%>\% distinct(user_name)
+data  
 }
