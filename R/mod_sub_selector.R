@@ -29,11 +29,12 @@ mod_sub_selector_inputDates <- function(id, min, start){
   )
 }
 
-mod_sub_selector_inputGroups <- function(id, selected="Project", ...){
+mod_sub_selector_inputGroups <- function(id, label="Group", selected="Project", ...){
 
   ns <- NS(id)
   tagList(
-    selectInput(ns("group"), "Group",
+    selectInput(ns("group"), 
+                label =label,
                 choices = c(User="User",
                             Project = "Project",
                             Department = "Department",
