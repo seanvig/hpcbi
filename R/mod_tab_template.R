@@ -25,7 +25,7 @@ mod_tab_template_ui <- function(id, tabname, date){
           box(
             title = paste0(tabname, " selection"), 
             solidHeader = TRUE, collapsible = TRUE,
-            background = "blue",
+            background = "light-blue",
             mod_sub_selector_inputSelection(ns("selector"), tabname = tabname),
             mod_sub_selector_inputDates(ns("selector"), min=date, start=today()%m-% months(6)),
             width = 12

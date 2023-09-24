@@ -47,11 +47,12 @@ mod_plot_resourceChart_server <- function(id, df, cols, index=reactive(NULL)){
           filter(event_jobid %in% index())
         
         p <- p + 
-          geom_jitter(selected, mapping=aes_string(x = 'variable', y=cols()[1], color = 'event_jobid'), 
+          geom_jitter(selected, mapping=aes_string(x = 'variable', y=cols()[1], color = 'event_jobid',
+                                                   label = 'event_jobid', label2='variable', label3 = cols()[1], label4='Cost'), 
                       position=position_jitter(0.2), cex=1.2)
       }
       
-      ggplotly(p)
+      ggplotly(p, tooltip=c("label2", "label", "label3", "label4"))
     })
   })
 }

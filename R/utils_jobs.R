@@ -77,7 +77,8 @@ getMemoryUsage <- function(...) {
   }
   
   data %<>% 
-    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, memory_gb, peak_memory_gb, avg_memory_gb) %>% 
+    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, 
+           units, memory_gb, peak_memory_gb, avg_memory_gb) %>% 
     mutate(lying = memory_gb - peak_memory_gb) %>% 
     arrange(desc(end_datetm)) %>%
     head(5000) %>% 
@@ -119,7 +120,8 @@ getCpuUsage <- function(...) {
   }
   
   data %<>% 
-    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, ncpus, ngpus, peak_cpu_pct) %>% 
+    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, 
+           units, ncpus, ngpus, peak_cpu_pct) %>% 
     rename(peak = peak_cpu_pct) %>% 
     mutate(lying = ncpus - peak) %>% 
     arrange(desc(end_datetm)) %>%
@@ -161,7 +163,8 @@ getTimeUsage <- function(...) {
   }
   
   data %<>%
-    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, queue_datetm, duration_min) %>% 
+    select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, 
+           units, queue_datetm, duration_min) %>% 
     arrange(desc(end_datetm)) %>%
     head(5000) %>% 
     collect() %>% 
