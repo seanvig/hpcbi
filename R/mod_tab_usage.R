@@ -99,7 +99,7 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
         ),
         box(
           title = "Top Projects",
-          background = "light-blue",
+          background = "acqua",
           withSpinner(mod_plot_topChart_output(ns('projects'))),
           width = 4
         ),

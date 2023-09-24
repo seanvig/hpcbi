@@ -105,7 +105,10 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
       data %<>% 
         arrange(desc(end_datetm)) %>%
         head(5000) %>% 
-        collect() 
+        collect() %>% 
+        mutate(Cost = mycurrency(units * 0.0002)) %>% 
+        relocate(Cost, .after=units)
+      
     })
     
     output$logs <- DT::renderDT({
@@ -131,7 +134,9 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
     ### Get memory profile for jobs
     memory_usage <- reactive({
       getMemoryUsage(start = dates()[1], end = dates()[2], usercode = usercode(), 
-                     projectcode = projectcode(), queuename=queuename())
+                     projectcode = projectcode(), queuename=queuename()) %>% 
+      mutate(Cost = mycurrency(units * 0.0002)) %>% 
+        relocate(Cost, .after=units)
     })
     
     mod_plot_resourceChart_server('memory', df = memory_usage, cols = reactive('memory_gb'), index=jobid)
@@ -139,7 +144,9 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
     ### Get cpu profile for jobs
     cpu_usage <- reactive({
       getCpuUsage(start = dates()[1], end = dates()[2], usercode = usercode(), 
-                  projectcode = projectcode(), queuename=queuename())
+                  projectcode = projectcode(), queuename=queuename()) %>% 
+        mutate(Cost = mycurrency(units * 0.0002)) %>% 
+        relocate(Cost, .after=units)
     })
     
     mod_plot_resourceChart_server('cpus', df = cpu_usage, cols = reactive('ncpus'), index=jobid)
@@ -147,7 +154,9 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
     ### Get time profile for jobs
     time_usage <- reactive({
       getTimeUsage(start = dates()[1], end = dates()[2], usercode = usercode(), 
-                   projectcode = projectcode(), queuename=queuename())
+                   projectcode = projectcode(), queuename=queuename()) %>% 
+        mutate(Cost = mycurrency(units * 0.0002)) %>% 
+        relocate(Cost, .after=units)
     })
     
     mod_plot_resourceChart_server('time', df = time_usage, cols = reactive('time'), index=jobid)
@@ -159,16 +168,16 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
 #' Test app to ensure components work properly
 #' 
 #' @noRd
-mod_sub_job_app <- function(){
+mod_sub_job_app <- function(tabname="Project"){
   ui <- tagList(
-    mod_sub_selector_inputSelection("user", selectionName = "Project"),
-    mod_sub_selector_input("user", selectionName = "Project"),
+    mod_sub_selector_inputSelection("selector", tabname = tabname),
+    mod_sub_selector_inputDates("selector", min=service_date, start = core_date),
     mod_sub_job_ui('test')
   )
   
   server <- function(input, output, session) {
-    selector <- mod_sub_selector_server('user')
-    mod_sub_job_server('test', project=selector$selection, dates=selector$dates)
+    selector <- mod_sub_selector_server('selector', tabname=tabname)
+    mod_sub_job_server('test', project=reactive(selector$projectcode()), dates=reactive(selector$dates()))
   }
   
   shinyApp(ui, server)
