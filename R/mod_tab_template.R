@@ -36,7 +36,7 @@ mod_tab_template_ui <- function(id, tabname, date){
           box(
             title = paste0(tabname, " info"),
             solidHeader = TRUE, collapsible = TRUE,
-            background = "olive",
+            background = "purple",
             withSpinner(htmlOutput(ns("info"))),
             width = 12
           )

@@ -93,13 +93,13 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
       fluidRow(
         box(
           title = "Top Users",
-          background = "green",
+          background = topPlotColorPalette("User")$background,
           withSpinner(mod_plot_topChart_output(ns('users'))),
           width = 4
         ),
         box(
           title = "Top Projects",
-          background = "acqua",
+          background = topPlotColorPalette("Project")$background,
           withSpinner(mod_plot_topChart_output(ns('projects'))),
           width = 4
         ),
