@@ -706,12 +706,14 @@ getUsage <- function(start, end, groups=NULL, ...){
   
   stopifnot(!is.reactive(groups))
 
-  logs <- summarizeLogs(start=start, end=end, groups=groups, ...) %>% collect()
+  logs <- summarizeLogs(start=start, end=end, groups=groups, ...)
   
   ## Return NULL if logs are empty 
   if(is.null(logs)){
     return(NULL)
   }
+  
+  logs %<>% collect()
   
   ## Check if the data has been grouped by the value in groups parameter
   if(!is.null(groups) && !groups%in%colnames(logs)) {
@@ -776,11 +778,13 @@ summarizeUsage <- function(start, end, groups='none', ...){
     validate("No grouping specified")
   }
   
-  logs <- summarizeLogs(start=start, end=end, groups=groups, ...) %>% collect()
+  logs <- summarizeLogs(start=start, end=end, groups=groups, ...)
   
   if(is.null(logs)){
     return(NULL)
   }
+  
+  logs %<>% collect()
   
   data <- logs %>%
     group_by(.data[[groups]]) %>% 
@@ -969,6 +973,10 @@ getLanInfo <- function(lancode=NULL){
 #'   
 #' @examples 
 #' data <- parseInfo(tabname = "User", usercode=staylo)
+#' data
+#' 
+#' data <- parseInfo(tabname = "LAN", lancode = RSClan)
+#' data
 #' 
 parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lancode=NULL) {
   stopifnot(tabname %in% c("User", "Project", "Investigator", "LAN", "Department", "Queue"))
@@ -1009,13 +1017,13 @@ parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lan
   }
   
   if(tabname == "LAN" & !is.null(lancode)){
-    lanInfo <- getLanInfo(lancode = lancode)
+    lanInfo <- getLanInfo(lancode = lancode) %>% collect()
     
-    str1 <- paste0("<h4>LAN ID:</h4> ", userInfo$lan)
-    str2 <- paste0("<h4>Accounting Unit:</h4> ",userInfo$accounting_unit)
-    str3 <- paste0("<h4>Owner:</h4> ",userInfo$PI)
-    str4 <- paste0("<h4>Expiration:</h4> ",userInfo$expiration_date)
-    str5 <- paste0("<h4>LAN code:</h4> ",userInfo$lan_code)
+    str1 <- paste0("<h4>LAN ID:</h4> ", lanInfo$lan)
+    str2 <- paste0("<h4>Accounting Unit:</h4> ",lanInfo$accounting_unit)
+    str3 <- paste0("<h4>Owner:</h4> ",lanInfo$PI)
+    str4 <- paste0("<h4>Expiration:</h4> ",lanInfo$expiration_date)
+    str5 <- paste0("<h4>LAN code:</h4> ",lanInfo$lan_code)
     
     return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
   }
