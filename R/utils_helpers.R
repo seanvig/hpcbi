@@ -786,11 +786,15 @@ summarizeUsage <- function(start, end, groups='none', ...){
   
   logs %<>% collect()
   
+  logs %<>%
+    mutate(Cost = calculateCost(Usage, rundate))
+  
   data <- logs %>%
     group_by(.data[[groups]]) %>% 
-    summarize(Usage = sum(Usage)) %>% 
+    summarize(Usage = sum(Usage),
+              Cost = sum(Cost)) %>% 
     # mutate(Cost = calculateCost(Usage, rundate)) %>%
-    mutate(Cost = Usage * unitrate) %>%
+    # mutate(Cost = Usage * unitrate) %>%
     cleanLog() %>% 
     arrange(desc(Usage)) 
   
