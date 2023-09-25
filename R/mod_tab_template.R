@@ -108,7 +108,7 @@ mod_tab_template_ui <- function(id, tabname, date){
               title = "Investigator Information",
               solidHeader = TRUE,
               collapsible = TRUE, collapsed = FALSE,
-              background = "purple",
+              status = "danger",
               withSpinner(DT::DTOutput(ns("pi"))),
               width = NULL
             )

@@ -106,7 +106,7 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
         arrange(desc(end_datetm)) %>%
         head(5000) %>% 
         collect() %>% 
-        mutate(Cost = mycurrency(units * 0.0002)) %>% 
+        mutate(Cost = mycurrency(units * unitrate)) %>% 
         relocate(Cost, .after=units)
       
     })
@@ -135,7 +135,7 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
     memory_usage <- reactive({
       getMemoryUsage(start = dates()[1], end = dates()[2], usercode = usercode(), 
                      projectcode = projectcode(), queuename=queuename()) %>% 
-      mutate(Cost = mycurrency(units * 0.0002)) %>% 
+      mutate(Cost = mycurrency(units * unitrate)) %>% 
         relocate(Cost, .after=units)
     })
     
@@ -145,7 +145,7 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
     cpu_usage <- reactive({
       getCpuUsage(start = dates()[1], end = dates()[2], usercode = usercode(), 
                   projectcode = projectcode(), queuename=queuename()) %>% 
-        mutate(Cost = mycurrency(units * 0.0002)) %>% 
+        mutate(Cost = mycurrency(units * unitrate)) %>% 
         relocate(Cost, .after=units)
     })
     
@@ -155,7 +155,7 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
     time_usage <- reactive({
       getTimeUsage(start = dates()[1], end = dates()[2], usercode = usercode(), 
                    projectcode = projectcode(), queuename=queuename()) %>% 
-        mutate(Cost = mycurrency(units * 0.0002)) %>% 
+        mutate(Cost = mycurrency(units * unitrate)) %>% 
         relocate(Cost, .after=units)
     })
     
