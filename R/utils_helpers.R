@@ -5,17 +5,19 @@
 service_date <- lubridate::parse_date_time('2017-09', "ym")
 core_date <- lubridate::parse_date_time('2020-08', "ym")
 cli_date <- as.Date('2022-04-29')
+bracket_date <- as.Date("2023-06-21")
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 RSClan <- "c2ad554a-c32c-45b7-bd47-6b0e01c46e8e"
 
 milestones <- data.frame(
   date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
-         "2021-05-01", "2022-05-01")),
+         "2021-05-01", "2022-05-01", "2023-06-21")),
   event=c("CIDR", "COVID", "Showback", "Chargeback", 
-          "T2 Rate increase", "T2 Rate decrease")
+          "T2 Rate increase", "T2 Rate decrease", "T2 rate brackets")
 )
 
+unitrate <- 0.0002
 
 
 ## Helper functions ----------------
@@ -218,6 +220,31 @@ topPlotColorPalette <- function(groups){
   
   return(colorpalatte)
 }
+
+#' Calculate marginal unit rates
+#' @description Helper function to calculate marginal rates based on a bracket
+#'   system where rates get lower over certain usage thresholds. Implemented in
+#'   07/20/23.
+#'   
+#' @param units A numeric vector of the units
+#' @return An unformated numeric vector of the cost
+#' @examples 
+#' units <- c(3034296.92,23239986.30,2517895.80)
+#' cost <- calculateCost(units, '2023-07-19') 
+#' cost
+#' 
+calculateCost <- Vectorize(function(units, date=NULL){
+  if(date < bracket_date || is.null(date)){
+    cost <- units*unitrate
+    return(cost)
+  }
+  
+  brackets <- c(2.5E6,5E6,10E6,20E6,30E6,40E6,Inf)
+  rates <- c(unitrate, unitrate*0.8, unitrate*0.4, unitrate*0.2, unitrate*0.1, unitrate*0.05, unitrate*0.025)
+  
+  cost <- sum(diff(c(0,pmin(units, brackets)))* rates)
+  return(cost)
+}) 
 
 ## Unparameterized queries -------------
 
@@ -693,7 +720,7 @@ getUsage <- function(start, end, groups=NULL, ...){
   
   ## Calculate the cost
   logs %<>%
-    mutate(Cost = Usage * 0.0002) %>%
+    mutate(Cost = calculateCost(Usage, rundate)) %>%
     arrange(rundate) %>% 
     mutate(rundate = as.Date(rundate)) %>% 
     cleanLog()
@@ -758,7 +785,8 @@ summarizeUsage <- function(start, end, groups='none', ...){
   data <- logs %>%
     group_by(.data[[groups]]) %>% 
     summarize(Usage = sum(Usage)) %>% 
-    mutate(Cost = Usage * 0.0002) %>%
+    # mutate(Cost = calculateCost(Usage, rundate)) %>%
+    mutate(Cost = Usage * unitrate) %>%
     cleanLog() %>% 
     arrange(desc(Usage)) 
   
