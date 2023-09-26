@@ -58,9 +58,23 @@ mod_screen_template_ui <- function(id, screenname, date){
                 status = 'primary',
                 solidHeader = TRUE, collapsible = FALSE,
                 width = 12,
-                mod_sub_selector_inputGroups(ns("selector"), width='25%'),
-                mod_sub_selector_inputInterval(ns("selector"), width='25%'),
-                withSpinner(mod_plot_utilChart_output(ns("util")))
+                fluidRow(
+                  column(
+                    width = 3,
+                    mod_sub_selector_inputGroups(ns("selector")),
+                  ),
+                  column(
+                    width = 3,
+                    mod_sub_selector_inputInterval(ns("selector")),
+                  )
+                ),
+                
+                fluidRow(
+                  column(
+                    width = 12,
+                    withSpinner(mod_plot_utilChart_output(ns("util")))
+                  )
+                )
               ),
             ),
             ### Top chart ----

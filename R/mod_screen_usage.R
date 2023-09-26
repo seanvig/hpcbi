@@ -40,16 +40,32 @@ mod_screen_usage_ui <- function(id, label = "Usage", date){
           ## Usage chart ------------
           tabPanel(
             title = 'Total Usage',
+            fluidRow(
+              column(
+                width = 3,
+                mod_sub_selector_inputGroups(ns("selector")),
+              ),
+              column(
+                width = 3,
+                mod_sub_selector_inputInterval(ns('selector')),
+              ),
+              column(
+                width = 3,
+                checkboxInput(ns("milestones"), 
+                              label = paste('Show Milestones'), 
+                              value = FALSE),
+              )
+            ),
             
-            mod_sub_selector_inputGroups(ns("selector"), width='25%'),
-            mod_sub_selector_inputInterval(ns('selector'), width = '25%'),
-            checkboxInput(ns("milestones"), 
-                          label = paste('Show Milestones'), 
-                          value = FALSE),
-            withSpinner(mod_plot_utilChart_output(ns("util"))),
-            p(class = "text-muted",
-              "Tip: Hover over barchart to reveal labels. For milestone markers, hover over the top or bottom.",
-              style = "color:red"
+            fluidRow(
+              column(
+                width=12,
+                withSpinner(mod_plot_utilChart_output(ns("util"))),
+                p(class = "text-muted",
+                  "Tip: Hover over barchart to reveal labels. For milestone markers, hover over the top or bottom.",
+                  style = "color:red"
+                )
+              )
             )
           ),
           
