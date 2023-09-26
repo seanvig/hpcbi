@@ -3,7 +3,7 @@
 #' @description A shiny Module.
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
-#' @param tabname Value, such as 'User', 'Project', that defines the values for the dropdown selector
+#' @param screenname Value, such as 'User', 'Project', that defines the values for the dropdown selector
 #' @param min,start Date values that define the Date selection input selector
 #'
 #' @noRd 
@@ -48,14 +48,14 @@ mod_sub_selector_inputGroups <- function(id, label="Group", selected="Project", 
   )
 }
 
-mod_sub_selector_inputSelection <- function(id, tabname,...){
-  stopifnot(!is.reactive(tabname))
+mod_sub_selector_inputSelection <- function(id, screenname,...){
+  stopifnot(!is.reactive(screenname))
   
-  c(selectionChoices, selectionDefault) %<-% selectChoices(tabname)[1:2]
+  c(selectionChoices, selectionDefault) %<-% selectChoices(screenname)[1:2]
   
   ns <- NS(id)
   tagList(
-    selectInput(ns("selection"), tabname,
+    selectInput(ns("selection"), screenname,
                 choices = selectionChoices,
                 selected = selectionDefault
     )
@@ -85,7 +85,7 @@ mod_sub_selector_inputInterval <- function(id, ...){
 #'   \item{dates}{reactive datelist indicating the start and end date selection}
 #'   }
 #' @noRd 
-mod_sub_selector_server <- function(id, tabname){
+mod_sub_selector_server <- function(id, screenname){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
@@ -118,27 +118,27 @@ mod_sub_selector_server <- function(id, tabname){
     departmentcode=reactive(NULL)
     queuename=reactive(NULL)
     
-    if(tabname=="User"){
+    if(screenname=="User"){
       usercode = reactive(input$selection)
     }
     
-    if(tabname=="Project"){
+    if(screenname=="Project"){
       projectcode=reactive(input$selection)
     }
     
-    if(tabname=="Investigator"){
+    if(screenname=="Investigator"){
       picode=reactive(input$selection)
     }
     
-    if(tabname=="LAN"){
+    if(screenname=="LAN"){
       lancode=reactive(input$selection)
     }
     
-    if(tabname=="Department"){
+    if(screenname=="Department"){
       departmentcode=reactive(input$selection)
     }
     
-    if(tabname=="Queue"){
+    if(screenname=="Queue"){
       queuename=reactive(input$selection)
     }
     
@@ -161,9 +161,9 @@ mod_sub_selector_server <- function(id, tabname){
 #' Test app to ensure components work properly
 #' 
 #' @noRd
-mod_sub_selector_app <- function(tabname='User'){
+mod_sub_selector_app <- function(screenname='User'){
   ui <- fluidPage(
-    mod_sub_selector_inputSelection('test', tabname),
+    mod_sub_selector_inputSelection('test', screenname),
     mod_sub_selector_inputDates('test', min=service_date, start = core_date),
     mod_sub_selector_inputGroups('test', selected="Queue"),
     mod_sub_selector_inputInterval('test'),
@@ -179,7 +179,7 @@ mod_sub_selector_app <- function(tabname='User'){
   )
   
   server <- function(input, output, session) {
-   selector <- mod_sub_selector_server('test', tabname)
+   selector <- mod_sub_selector_server('test', screenname)
    output$usercode <- renderPrint(selector$usercode())
    output$projectcode <- renderPrint(selector$projectcode())
    output$picode <- renderPrint(selector$picode())

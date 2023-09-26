@@ -7,7 +7,7 @@
 selectChoices(x)
 }
 \arguments{
-\item{x}{A character string indicating which tab to format the return values for.}
+\item{x}{A character string indicating which screen to format the return values for.}
 }
 \value{
 list with following components
@@ -19,9 +19,9 @@ list with following components
 }
 \description{
 A helper function designed to be used with mod_sub_selector. As input, the
-function receives a character string corresponding to the specific tab that
+function receives a character string corresponding to the specific screen that
 the selector is appearing in. It then generates an appropriate set of choices
-for the common set of selectInput boxes for that tab.
+for the common set of selectInput boxes for that screen.
 }
 \examples{
 data <- selectChoices("User")

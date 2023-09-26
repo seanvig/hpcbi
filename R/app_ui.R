@@ -45,37 +45,37 @@ app_ui <- function(request) {
     ),
     
     tabItems(
-      # Usage tab content
+      # Usage screen content
       tabItem(tabName='util',
-              mod_tab_usage_ui('util', date=service_date)
+              mod_screen_usage_ui('util', date=service_date)
       ),
       
-      # Project tab content
+      # Project screen content
       tabItem(tabName='proj',
-              mod_tab_template_ui('proj', tabname = "Project", date=service_date)
+              mod_screen_template_ui('proj', screenname = "Project", date=service_date)
       ),
       
-      # User tab content
+      # User screen content
       tabItem(tabName='user',
-              mod_tab_template_ui('user', tabname = "User", date=service_date)
+              mod_screen_template_ui('user', screenname = "User", date=service_date)
       ),
       
-      # Investigator tab content
+      # Investigator screen content
       tabItem(tabName='pi',
-              mod_tab_template_ui('pi', tabname = "Investigator", date=service_date)
+              mod_screen_template_ui('pi', screenname = "Investigator", date=service_date)
       ),
       
-      # Investigator tab content
+      # Investigator screen content
       tabItem(tabName='lan',
-              mod_tab_template_ui('lan', tabname = "LAN", date=service_date)
+              mod_screen_template_ui('lan', screenname = "LAN", date=service_date)
       ),
-      # Department tab content
+      # Department screen content
       tabItem(tabName='dept',
-              mod_tab_template_ui('dept', tabname = "Department", date=service_date)
+              mod_screen_template_ui('dept', screenname = "Department", date=service_date)
       ),
-      # Queue tab content
+      # Queue screen content
       tabItem(tabName='queue',
-              mod_tab_template_ui('queue', tabname = "Queue", date=service_date)
+              mod_screen_template_ui('queue', screenname = "Queue", date=service_date)
       )
     )
   )

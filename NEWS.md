@@ -1,4 +1,18 @@
-#hpcbi 3.0.0
+# hpcbi 3.6.11
+* Add LAN and Queue screens
+* Add Jobs tab summarizing job statistics, including memory and cpu usage and queue time
+* Select jobs from data table to display on resource summary tables
+* Add ability to change time intervals for usage charts, including yearly, monthly, weekly, or billing periods
+* Visualize cost per job, and accumulated costs by user, project, lan, department, queue
+* Implement bracketed rate calculations
+* Legacy logs parsed to include legacy user and account information in the User and PI fields respecitively
+* Standardize screen views
+* Optimize queries for faster performance
+* Underlying code modularized for increased composibility and ease of maintenance
+* "Utilization" changed to "Usage" for clarity
+* Deployment scripts updated to seperate build, test, and deployment stages allowing for testless builds.
+
+# hpcbi 3.0.0
 * Migrate BEAR_CUB queries to GCP away from Netezza
 * Add Investigator tab
 * Fix bug causing getUtilization unit tests to fail

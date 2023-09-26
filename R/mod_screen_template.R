@@ -1,7 +1,7 @@
-#' tab_template UI Function
+#' screen_template UI Function
 #'
 #' @description A shiny Module that contains logic and layout for a subject 
-#'      tab.
+#'      screen.
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
 #' @param date The start date for processing HPC usage logs
@@ -13,7 +13,7 @@
 #' @importFrom lubridate today "%m-%"
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
-mod_tab_template_ui <- function(id, tabname, date){
+mod_screen_template_ui <- function(id, screenname, date){
   ns <- NS(id)
   
   fluidPage(
@@ -23,10 +23,10 @@ mod_tab_template_ui <- function(id, tabname, date){
         fluidRow(
           ## Input selector interface ----
           box(
-            title = paste0(tabname, " selection"), 
+            title = paste0(screenname, " selection"), 
             solidHeader = TRUE, collapsible = TRUE,
             background = "light-blue",
-            mod_sub_selector_inputSelection(ns("selector"), tabname = tabname),
+            mod_sub_selector_inputSelection(ns("selector"), screenname = screenname),
             mod_sub_selector_inputDates(ns("selector"), min=date, start=today()%m-% months(6)),
             width = 12
           )
@@ -34,7 +34,7 @@ mod_tab_template_ui <- function(id, tabname, date){
         ## Info box
         fluidRow(
           box(
-            title = paste0(tabname, " info"),
+            title = paste0(screenname, " info"),
             solidHeader = TRUE, collapsible = TRUE,
             background = "purple",
             withSpinner(htmlOutput(ns("info"))),
@@ -119,18 +119,18 @@ mod_tab_template_ui <- function(id, tabname, date){
   )
 }
 
-#' tab_queue Server Functions
+#' screen_queue Server Functions
 #'
 #' @noRd 
-mod_tab_template_server <- function(id, tabname){
+mod_screen_template_server <- function(id, screenname){
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
     ## Selector inputs ------------
-    selector <- mod_sub_selector_server('selector', tabname=tabname)
+    selector <- mod_sub_selector_server('selector', screenname=screenname)
     
     projectrecords <- reactive({
-      if(tabname=="User"){
+      if(screenname=="User"){
         projectcode <- userFilter(start=selector$dates()[1],
                                   end=selector$dates()[2], 
                                   usercode = selector$usercode()
@@ -160,7 +160,7 @@ mod_tab_template_server <- function(id, tabname){
     
     ## Info Box ------------
     output$info <- renderUI ({
-      parseInfo(tabname = tabname, 
+      parseInfo(screenname = screenname, 
                 usercode = selector$usercode(), 
                 projectcode=selector$projectcode(),
                 picode=selector$picode(),
@@ -292,17 +292,17 @@ mod_tab_template_server <- function(id, tabname){
 #' Test app to ensure components work properly
 #' 
 #' @noRd
-mod_tab_template_app <- function(tabname="User", date=service_date){
+mod_screen_template_app <- function(screenname="User", date=service_date){
   ui <- dashboardPage(
     dashboardHeader(),
     dashboardSidebar(),
     dashboardBody(
-      mod_tab_template_ui('test', tabname=tabname, date = date)
+      mod_screen_template_ui('test', screenname=screenname, date = date)
     )
   )
   
   server <- function(input, output, session){
-    mod_tab_template_server('test', tabname=tabname)
+    mod_screen_template_server('test', screenname=screenname)
   }
   
   shinyApp(ui, server)
@@ -310,7 +310,7 @@ mod_tab_template_app <- function(tabname="User", date=service_date){
 
 
 ## To be copied in the UI
-# mod_tab_queue_ui("tab_queue_1")
+# mod_screen_queue_ui("screen_queue_1")
 
 ## To be copied in the server
-# mod_tab_queue_server("tab_queue_1")
+# mod_screen_queue_server("screen_queue_1")

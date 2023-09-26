@@ -2,10 +2,10 @@
 % Please edit documentation in R/utils_helpers.R
 \name{parseInfo}
 \alias{parseInfo}
-\title{Populate Info boxes on subtabs}
+\title{Populate Info boxes on screens}
 \usage{
 parseInfo(
-  tabname,
+  screenname,
   usercode = NULL,
   projectcode = NULL,
   picode = NULL,
@@ -13,8 +13,8 @@ parseInfo(
 )
 }
 \arguments{
-\item{tabname}{A character vector specifying the subject of an individual
-tab, and thus dictating what information to parse and pass along.}
+\item{screenname}{A character vector specifying the subject of an individual
+screen, and thus dictating what information to parse and pass along.}
 
 \item{usercode}{Parameter to be passed to underlying getUserInfo function.}
 }
@@ -24,9 +24,13 @@ An HTML string
 \description{
 Helper function that parses the hpclogs for metadata related to
   the major components of the backend (i.e. users, projects, LANs, etc). Used
-  to populate the info boxes on each sub tab of the interface.
+  to populate the info boxes on each screen of the interface.
 }
 \examples{
-data <- parseInfo(tabname = "User", usercode=staylo)
+data <- parseInfo(screenname = "User", usercode=staylo)
+data
+
+data <- parseInfo(screenname = "LAN", lancode = RSClan)
+data
 
 }

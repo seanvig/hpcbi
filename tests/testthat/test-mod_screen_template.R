@@ -1,7 +1,7 @@
 testServer(
-  mod_tab_template_server,
+  mod_screen_template_server,
   # Add here your module params
-  args = list(tabname="User")
+  args = list(screenname="User")
   , {
     ns <- session$ns
     expect_true(
@@ -27,10 +27,10 @@ testServer(
 })
  
 test_that("module ui works", {
-  ui <- mod_tab_template_ui(id = "test", tabname="User", date=core_date)
+  ui <- mod_screen_template_ui(id = "test", screenname="User", date=core_date)
   golem::expect_shinytaglist(ui)
   # Check that formals have not been removed
-  fmls <- formals(mod_tab_template_ui)
+  fmls <- formals(mod_screen_template_ui)
   for (i in c("id")){
     expect_true(i %in% names(fmls))
   }

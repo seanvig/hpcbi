@@ -60,11 +60,11 @@ mycurrency <- function(x){
 #' Generate choices for selectInput
 #'
 #' A helper function designed to be used with mod_sub_selector. As input, the
-#' function receives a character string corresponding to the specific tab that
+#' function receives a character string corresponding to the specific screen that
 #' the selector is appearing in. It then generates an appropriate set of choices
-#' for the common set of selectInput boxes for that tab.
+#' for the common set of selectInput boxes for that screen.
 #'
-#' @param x A character string indicating which tab to format the return values for.
+#' @param x A character string indicating which screen to format the return values for.
 #' @return list with following components
 #' \describe{
 #'   \item{selectionChoices}{A named character vector of all valid values of the chosen parameter, 
@@ -850,7 +850,7 @@ getActiveUsers <- function(start, end, threshold = 100000){
 #'
 #' @description Returns a data table containing the record of the specified
 #'   project from project table in registry joined to relevant LAN information
-#'   associated with that project. Designed for use in the users tab to show
+#'   associated with that project. Designed for use in the users screen to show
 #'   project-LAN associations that are available to the user.
 #'
 #' @param projectcode A character vector  specifying the project code(s)
@@ -963,29 +963,29 @@ getLanInfo <- function(lancode=NULL){
   return(data)
 }
 
-#' Populate Info boxes on subtabs
+#' Populate Info boxes on screens
 #'
 #' @description Helper function that parses the hpclogs for metadata related to
 #'   the major components of the backend (i.e. users, projects, LANs, etc). Used
-#'   to populate the info boxes on each sub tab of the interface.
+#'   to populate the info boxes on each screen of the interface.
 #'
-#' @param tabname A character vector specifying the subject of an individual
-#'   tab, and thus dictating what information to parse and pass along.
+#' @param screenname A character vector specifying the subject of an individual
+#'   screen, and thus dictating what information to parse and pass along.
 #' @param usercode Parameter to be passed to underlying getUserInfo function.
 #'   
 #' @return An HTML string
 #'   
 #' @examples 
-#' data <- parseInfo(tabname = "User", usercode=staylo)
+#' data <- parseInfo(screenname = "User", usercode=staylo)
 #' data
 #' 
-#' data <- parseInfo(tabname = "LAN", lancode = RSClan)
+#' data <- parseInfo(screenname = "LAN", lancode = RSClan)
 #' data
 #' 
-parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lancode=NULL) {
-  stopifnot(tabname %in% c("User", "Project", "Investigator", "LAN", "Department", "Queue"))
+parseInfo <- function(screenname, usercode=NULL, projectcode=NULL, picode=NULL, lancode=NULL) {
+  stopifnot(screenname %in% c("User", "Project", "Investigator", "LAN", "Department", "Queue"))
   
-  if(tabname == "User" & !is.null(usercode)){
+  if(screenname == "User" & !is.null(usercode)){
     userInfo <- getUserInfo(usercode)
     
     str1 <- paste0("<h4>User ID:</h4> ", userInfo$username)
@@ -997,7 +997,7 @@ parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lan
     return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
   }
   
-  if(tabname == "Project" & !is.null(projectcode)){
+  if(screenname == "Project" & !is.null(projectcode)){
     projectInfo <- getProjectLanInfo(projectcode=projectcode, nolan=TRUE)
     
     str1 <- paste0("<h4>Project Name:</h4> ",projectInfo$project_name)
@@ -1008,7 +1008,7 @@ parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lan
     return(HTML(paste(str1, str2, str3, str4, sep='<br/>')))
   }
   
-  if(tabname == "Investigator" & !is.null(picode)){
+  if(screenname == "Investigator" & !is.null(picode)){
     userInfo <- getUserInfo(usercode=picode)
     
     str1 <- paste0("<h4>User ID:</h4> ", userInfo$username)
@@ -1020,7 +1020,7 @@ parseInfo <- function(tabname, usercode=NULL, projectcode=NULL, picode=NULL, lan
     return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
   }
   
-  if(tabname == "LAN" & !is.null(lancode)){
+  if(screenname == "LAN" & !is.null(lancode)){
     lanInfo <- getLanInfo(lancode = lancode) %>% collect()
     
     str1 <- paste0("<h4>LAN ID:</h4> ", lanInfo$lan)

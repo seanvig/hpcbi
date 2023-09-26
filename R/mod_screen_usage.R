@@ -1,7 +1,7 @@
-#' tab_usage UI Function
+#' screen_usage UI Function
 #'
 #' @description Module function that contains logic and layout for the 
-#' usage tab
+#' usage screen
 #'
 #' @param id,input,output,session Internal parameters for {shiny}.
 #' @param date The start date for processing HPC usage logs
@@ -14,7 +14,7 @@
 #' @importFrom magrittr "%<>%" "%>%"
 #' @importFrom shinycssloaders withSpinner
 
-mod_tab_usage_ui <- function(id, label = "Usage", date){
+mod_screen_usage_ui <- function(id, label = "Usage", date){
   # Namespace function
   ns <- NS(id)
   
@@ -114,13 +114,13 @@ mod_tab_usage_ui <- function(id, label = "Usage", date){
 #' usage Server Functions
 #'
 #' @noRd 
-mod_tab_usage_server <- function(id, ...) {
+mod_screen_usage_server <- function(id, ...) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
     
     ## Selector inputs ------------
-    selector <- mod_sub_selector_server('selector', tabname = "Usage")
-    topselector <- mod_sub_selector_server('topselector', tabname = "Usage")
+    selector <- mod_sub_selector_server('selector', screenname = "Usage")
+    topselector <- mod_sub_selector_server('topselector', screenname = "Usage")
     
     output$topgroup <- renderText({topselector$group})
     
@@ -279,24 +279,24 @@ mod_tab_usage_server <- function(id, ...) {
   })
 }
 
-mod_tab_usage_app <- function(date = service_date) {
+mod_screen_usage_app <- function(date = service_date) {
   ui <- dashboardPage(
     dashboardHeader(),
     dashboardSidebar(),
     dashboardBody(
-      mod_tab_usage_ui('test', date = date)
+      mod_screen_usage_ui('test', date = date)
     )
   )
   
   server <- function(input, output, session) {
-    mod_tab_usage_server('test')
+    mod_screen_usage_server('test')
   }
   
   shinyApp(ui, server)
 }
     
 ## To be copied in the UI
-# mod_tab_usage_ui("usage_1")
+# mod_screen_usage_ui("usage_1")
     
 ## To be copied in the server
-# mod_tab_usage_server("usage_1")
+# mod_screen_usage_server("usage_1")

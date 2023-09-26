@@ -168,15 +168,15 @@ mod_sub_job_server <- function(id, dates, projectcode=reactive(NULL), usercode=r
 #' Test app to ensure components work properly
 #' 
 #' @noRd
-mod_sub_job_app <- function(tabname="Project"){
+mod_sub_job_app <- function(screenname="Project"){
   ui <- tagList(
-    mod_sub_selector_inputSelection("selector", tabname = tabname),
+    mod_sub_selector_inputSelection("selector", screenname = screenname),
     mod_sub_selector_inputDates("selector", min=service_date, start = core_date),
     mod_sub_job_ui('test')
   )
   
   server <- function(input, output, session) {
-    selector <- mod_sub_selector_server('selector', tabname=tabname)
+    selector <- mod_sub_selector_server('selector', screenname=screenname)
     mod_sub_job_server('test', project=reactive(selector$projectcode()), dates=reactive(selector$dates()))
   }
   

@@ -18,7 +18,7 @@ A tbl_df with meta data on projects along with (optionally) associated LANs
 \description{
 Returns a data table containing the record of the specified
   project from project table in registry joined to relevant LAN information
-  associated with that project. Designed for use in the users tab to show
+  associated with that project. Designed for use in the users screen to show
   project-LAN associations that are available to the user.
 }
 \examples{

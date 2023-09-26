@@ -111,7 +111,7 @@ mod_plot_utilChart_app <- function() {
   )
   
   server <- function(input, output, session){
-    selector <- mod_sub_selector_server('selector',tabname = "Usage")
+    selector <- mod_sub_selector_server('selector',screenname = "Usage")
 
     logs <- reactive({
       annotateLogs(start = selector$dates()[1],

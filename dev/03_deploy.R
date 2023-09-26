@@ -20,7 +20,7 @@ devtools::test()
 # rhub::check_for_cran()
 
 # Deploy
-golem::set_golem_version("3.5.11") #<major>.<minor>.<patch> Odd minor are dev, even are prod
+golem::set_golem_version("3.6.11") #<major>.<minor>.<patch> Odd minor are dev, even are prod
 rstudioapi::navigateToFile("NEWS.md")
 
 ## Local, CRAN or Package Manager ----

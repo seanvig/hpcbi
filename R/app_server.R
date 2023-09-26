@@ -5,18 +5,18 @@
 #' @import shiny
 #' @noRd
 app_server <- function(input, output, session) {
-  mod_tab_usage_server('util', date=service_date)
+  mod_screen_usage_server('util', date=service_date)
   
-  mod_tab_template_server('user', tabname="User")
+  mod_screen_template_server('user', screenname="User")
 
-  mod_tab_template_server('proj', tabname="Project")
+  mod_screen_template_server('proj', screenname="Project")
 
-  mod_tab_template_server('pi', tabname="Investigator")
+  mod_screen_template_server('pi', screenname="Investigator")
   
-  mod_tab_template_server('lan', tabname="LAN")
+  mod_screen_template_server('lan', screenname="LAN")
   
-  mod_tab_template_server('dept', tabname="Department")
+  mod_screen_template_server('dept', screenname="Department")
   
-  mod_tab_template_server('queue', tabname="Queue")
+  mod_screen_template_server('queue', screenname="Queue")
 }
 

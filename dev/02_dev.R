@@ -47,7 +47,7 @@ golem::add_module(name = "plot_activeChart", with_test = TRUE) # Name of the mod
 golem::add_module(name = "plot_resourceChart", with_test = TRUE) # Name of the module
 golem::add_module(name = "sub_job", with_test = TRUE)
 golem::add_module(name = "sub_selector", with_test = TRUE)
-golem::add_module(name = "tab_template", with_test = TRUE)
+golem::add_module(name = "screen_template", with_test = TRUE)
 
 
 

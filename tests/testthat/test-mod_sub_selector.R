@@ -1,7 +1,7 @@
 testServer(
   mod_sub_selector_server,
   # Add here your module params
-  args = list(tabname="User")
+  args = list(screenname="User")
   , {
     ns <- session$ns
     expect_true(
