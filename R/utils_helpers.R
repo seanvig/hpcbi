@@ -4,16 +4,20 @@
 ## Initial variables ----------------
 service_date <- lubridate::parse_date_time('2017-09', "ym")
 core_date <- lubridate::parse_date_time('2020-08', "ym")
+cli_date <- as.Date('2022-04-29')
+bracket_date <- as.Date("2023-06-21")
 RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
 staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
+RSClan <- "c2ad554a-c32c-45b7-bd47-6b0e01c46e8e"
 
 milestones <- data.frame(
   date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
-         "2021-05-01", "2022-05-01")),
+         "2021-05-01", "2022-05-01", "2023-06-21")),
   event=c("CIDR", "COVID", "Showback", "Chargeback", 
-          "T2 Rate increase", "T2 Rate decrease")
+          "T2 Rate increase", "T2 Rate decrease", "T2 rate brackets")
 )
 
+unitrate <- 0.0002
 
 
 ## Helper functions ----------------
@@ -30,6 +34,10 @@ milestones <- data.frame(
 #' countRecords(mtcars)
 
 countRecords <- function(df){
+  if(is.null(df)){
+    return(NULL)
+  }
+  
   count <- df %>%
     summarise(n()) %>%
     pull()
@@ -49,6 +57,194 @@ mycurrency <- function(x){
   return(paste("$", formatC(as.numeric(x), format="f", digits=2, big.mark=",")))
 }
 
+#' Generate choices for selectInput
+#'
+#' A helper function designed to be used with mod_sub_selector. As input, the
+#' function receives a character string corresponding to the specific screen that
+#' the selector is appearing in. It then generates an appropriate set of choices
+#' for the common set of selectInput boxes for that screen.
+#'
+#' @param x A character string indicating which screen to format the return values for.
+#' @return list with following components
+#' \describe{
+#'   \item{selectionChoices}{A named character vector of all valid values of the chosen parameter, 
+#'         e.g. users, projects, investigators, departments, etc.}
+#'   \item{selectionDefault}{The default value for selectionChoices.}
+#'   }
+#' @examples
+#' data <- selectChoices("User")
+#' data
+#' 
+#' data <- selectChoices("Project")
+#' data
+
+selectChoices <- function(x){
+  
+  stopifnot(x %in% c("User", "Project", "Investigator", "Department", "Usage", "LAN", "Queue"))
+  
+  selectionChoices <- switch(
+    x,
+    "User" =  getUserList(),
+    "Project" = getProjectList(),
+    "Investigator" = getUserList(projectFilter() %>% pull(pi_code)),
+    "Department" = getDeptList(),
+    "LAN" = getLanList(),
+    "Queue" = getQueueList(),
+    NULL
+  )
+  
+  selectionDefault <- switch(
+    x,
+    "User" =  staylo,
+    "Project" = RSC,
+    "Investigator" = staylo,
+    "Department" = 'Research Scientific Computing',
+    "LAN" = RSClan,
+    "Queue" = "sceaq",
+    NULL
+  )
+  
+  return(
+    list(
+      selectionChoices, 
+      selectionDefault
+    )
+  )
+}
+
+#' Filter milestones data table
+#' 
+#' @description 
+#' Simple helper function to filter the milestones data table on a date range.
+#' 
+#' @param start,end The start and end dates to filter on
+#' 
+#' @param return A tibble
+#' 
+#' @examples 
+#' data <- filterMilestones(start=core_date, end = '2022-09-30')
+#' data
+
+filterMilestones <- function (start=service_date, end=today()) {
+  data <- milestones %>%
+    filter(date>=start & date<=end)
+  return(data)
+}
+
+#' Parse email address
+#'
+#' @description Simple helper function to parse SCH email addresses and return a
+#' name formatted as "Lname, Fname"
+#'
+#' @param email An email address formatted as firstname.lastname
+#'
+#' @param return A character string formatted as Lname, Fname
+#'
+#' @examples
+#' data <- parseEmail(email="sean.taylor@seattlechildrens.org")
+#' data
+
+parseEmail <- function (email) {
+  gsub("(.+)\\.(.+)@.+", "\\2, \\1", email) %>%
+    stringr::str_to_title()
+}
+
+##' Clean summarized logs
+##'
+##' @description  Several data transformations cannot be performed on the
+##'   Postgres server side. To speed data queries, the data should be pulled
+##'   after aggregation. This helper function performs some final data
+##'   transformations after aggregation. Used within `getUsage` and `summarizeUsage`
+##'   
+##' @param data A tbl of summarized log data
+##' 
+##' @return A tbl_df
+##' 
+cleanLog <- function(data){
+  data %<>%
+    mutate(across(matches("User"), ~parseEmail(.))) %>% 
+    mutate(across(matches("PI"), ~parseEmail(.))) %>% 
+    mutate(across(matches("PI"), ~gsub('\\"', '',.))) %>% 
+    mutate(across(matches("Department"), ~replace(., (. =="" | is.na(.)), "Unknown"))) %>% 
+    mutate(across(matches("Project"), ~replace(., (. =="" | is.na(.)), "Unknown"))) %>%
+    mutate(across(matches("PI"), ~replace(., (. =="" | is.na(.)), "Unknown"))) %>% 
+    mutate(across(matches("Cost"), ~mycurrency(.)))
+    
+    return(data)
+}
+
+#' Set color palatte for top plots
+#'
+#' @description Changes the color palatte for top plots depending on the groups
+#'   
+#' @param groups A character vector specifying the grouping variable
+#' 
+#' @return A list of colors to be used to plot the top charts
+#' 
+#' @examples 
+#' colors <- topPlotColorPalette("User")
+#' 
+
+topPlotColorPalette <- function(groups){
+  colorpalatte <- switch(
+    groups,
+    "User" = list(background = "green",
+                  line.color = "#7CAE00",
+                  point.color = "#00BE67",
+                  icon = icon("user")),
+    "Project" = list(background = "blue",
+                     line.color = "#00BFC4",
+                     point.color = "#00A9FF",
+                     icon = icon("file")),
+    "PI" = list(background = "purple",
+                line.color = "#FF61CC",
+                point.color = "#C77CFF",
+                icon = icon("flask")),
+    "Department" = list(background = "olive",
+                        line.color = "#307a59",
+                        point.color = "#1e4c38",
+                        icon=icon("building")),
+    "Queue" = list(background = "orange",
+                   line.color = "#754C00",
+                   point.color = "#FFA500",
+                   icon=icon("laptop")),
+    "Tier" = list(background = "maroon",
+                  line.color = "#800000",
+                  point.color = "#AE0000",
+                  icon=icon("laptop")),
+    list(background = "black",
+         line.color = "999999",
+         point.color = "454545",
+         icon=icon("battery-empty"))
+  )
+  
+  return(colorpalatte)
+}
+
+#' Calculate marginal unit rates
+#' @description Helper function to calculate marginal rates based on a bracket
+#'   system where rates get lower over certain usage thresholds. Implemented in
+#'   07/20/23.
+#'   
+#' @param units A numeric vector of the units
+#' @return An unformated numeric vector of the cost
+#' @examples 
+#' units <- c(3034296.92,23239986.30,2517895.80)
+#' cost <- calculateCost(units, '2023-07-19') 
+#' cost
+#' 
+calculateCost <- Vectorize(function(units, date=NULL){
+  if(date < bracket_date || is.null(date)){
+    cost <- units*unitrate
+    return(cost)
+  }
+  
+  brackets <- c(2.5E6,5E6,10E6,20E6,30E6,40E6,Inf)
+  rates <- c(unitrate, unitrate*0.8, unitrate*0.4, unitrate*0.2, unitrate*0.1, unitrate*0.05, unitrate*0.025)
+  
+  cost <- sum(diff(c(0,pmin(units, brackets)))* rates)
+  return(cost)
+}) 
 
 ## Unparameterized queries -------------
 
@@ -106,6 +302,88 @@ getTotalDepts <- function() {
     n_distinct()
 }
 
+#' Count total records for specific field  in the database
+#'
+#' Convenience function for counting the total number of Users, Investigators, Projects, etc
+#'
+#' @return A numeric vector of length 1
+#' @examples
+#' \dontrun{
+#' data <- getTotals(groups="PI")
+#' data
+#' }
+
+getTotals <- function(groups) {
+  stopifnot(groups %in% c("User", "Project", "PI", "Department", "Queue", "Tier", "none"))
+  
+  if(groups == "PI"){
+    totalpi <- projectFilter() %>% 
+      pull(pi_code) %>% 
+      n_distinct()
+    
+    return(totalpi)
+  }
+  
+  if(groups == "Department"){
+    totaldept <- users %>%
+      select(department) %>%
+      pull() %>%
+      n_distinct()
+    
+    return(totaldept)
+  }
+  
+  if(groups == "Project") {
+    totalprojects <- project %>%
+      select(project_code) %>%
+      summarize(n()) %>%
+      pull()
+    
+    return(totalprojects)
+  }
+  
+  if(groups == "User"){
+    totalusers <- users %>%
+      select(user_code) %>%
+      summarize(n()) %>%
+      pull()
+    
+    return(totalusers)
+  }
+  
+  if(groups == "Queue"){
+    totalqueues <- hpclog %>% 
+      select(queue) %>% 
+      distinct() %>% 
+      summarize(n()) %>% 
+      pull()
+    
+    return(totalqueues)
+  } else {
+    validate("NA")
+  }
+}
+
+
+#' Count total investigators  in the database
+#'
+#' Convenience function for counting the total number of Investigators
+#' associated with LANs in the lans table
+#'
+#' @return A numeric vector of length 1
+#' @examples
+#' \dontrun{
+#' data <- getTotalPIs()
+#' data
+#' }
+
+getTotalPIs <- function() {
+  totaldept <- projectFilter() %>% 
+    pull(pi_code) %>% 
+    n_distinct()
+}
+
+
 #' List all the projects in the project registry
 #'
 #' Used to populate `selectInput` dropdown
@@ -113,7 +391,8 @@ getTotalDepts <- function() {
 #' @return A named character vector of project codes
 #' @examples
 #' \dontrun{
-#' getProjectList()
+#' data <- getProjectList()
+#' data
 #' }
 
 getProjectList <- function(){
@@ -122,6 +401,9 @@ getProjectList <- function(){
     arrange(project_name) %>%
     collect() %>%
     tibble::deframe()
+  
+  names(data) <- paste0(names(data), " (", data, ")")
+  return(data)
 }
 
 
@@ -132,20 +414,35 @@ getProjectList <- function(){
 #' @return A named character vector of user codes
 #' @examples
 #' \dontrun{
-#' getUserList()
+#' data <- getUserList()
+#' data
 #' }
+#' @import stringr
 
-getUserList <- function(){
+getUserList <- function(usercode=NULL){
+  
+  ## Collect all users in the registry
   data <- users %>%
     select(user_code, username, user_email) %>%
     arrange(username) %>%
     collect() 
   
+  ## Optionally select a subset of users. Useful for returning e.g. metadata on investigators
+  if(!is.null(usercode)){
+    data %<>%
+      filter(user_code %in% usercode)
+  }
   
-  user.name <- gsub("(.+)@.+", "\\1", data$user_email)
-  name <- paste0(data$username, " (", user.name, ")")
+  ## Return a named vector. Values are the usercode, names contain pretty name,
+  ## userid (username), and usercode
+  user.name <- parseEmail(data$user_email)
+  
+  name <- paste0(user.name, " (",  data$username, ") ", 
+                 "[", data$user_code, "]")
   usercode <- data$user_code
   names(usercode) <- name
+  
+  usercode <- usercode[sort(name)]
   
   return(usercode)
 }
@@ -171,255 +468,339 @@ getDeptList <- function(){
   
 }
 
-#' List all the PIs associated with any project
+#' List all the lans in the project registry
 #'
 #' Used to populate `selectInput` dropdown
 #'
-#' @return A dataframe of PI names, codes, departments, etc
+#' @return A named character vector of lan codes
 #' @examples
 #' \dontrun{
-#' getPIList()
+#' data <- getLanList()
+#' data
 #' }
 
-getPIList <- function() {
+getLanList <- function(){
   data <- lan %>%
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(PI) %>%
-    distinct() %>%
-    left_join(users, by=c("PI"="user_email")) %>%
-    filter(!is.na(user_code)) %>% 
-    collect() %>%
-    mutate(PI.name = gsub("(.+)@.+", "\\1", PI)) %>% 
-    arrange(PI)
+    select(lan, accounting_unit, lan_code) %>%
+    arrange(lan) %>%
+    collect()
+  
+  lans <- data$lan_code
+  names(lans) <- paste0(data$lan, " ", data$accounting_unit, " (", data$lan_code, ")")
+  return(lans)
 }
+
+#' List all the queues in the job logs
+#'
+#' Used to populate `selectInput` dropdown
+#'
+#' @return A named character vector of queues
+#' @examples
+#' \dontrun{
+#' data <- getQueueList()
+#' data
+#' }
+
+getQueueList <- function(){
+  
+  data <- hpclog %>% 
+    select(queue) %>% 
+    distinct() %>%
+    arrange(queue) %>% 
+    pull() 
+  
+  return(data)
+}
+
 
 ## Parameterized queries ----------------
 
-#' Return utilization summary
+#' Generate a set of associated codes
+#'
+#' @description Returns a data table with a set of associated project, lan, pi
+#'   and department codes. The table can be filtered according to any of the
+#'   afore-mentioned fields in order to generate sets of related codes.
+#'   Additionally, will filter on effective project-lan association dates to
+#'   only show data valid during a specified time interval. This convenience
+#'   function is useful for passing in sets of codes to be used in other query
+#'   and filtering functions.
+#'
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,lancode,picode,departmentcode,queuename A vector of codes for
+#'   filtering the associations
+#'
+#' @return A tbl_lazy object with several columns containing codes pertaining to the
+#'   defined associations
+#'
+#' @examples
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
+#' data
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="sceaq")
+#' data
+#' 
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20")
+#' data
+
+#' 
+
+projectFilter <- function(start=service_date, 
+                          end=today(), 
+                          projectcode=NULL, 
+                          lancode=NULL, 
+                          picode=NULL, 
+                          departmentcode=NULL,
+                          queuename=NULL) {
+  data <- project_lan %>% 
+    filter(effective_end_date >= start &
+             effective_start_date < end
+    ) %>% 
+    select(project_code, lan_code)
+  
+  investigator <- lan %>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
+    select(PI, lan_code) %>% 
+    left_join(users, by=c("PI"="user_email")) %>% 
+    select(user_code, department, lan_code) %>% 
+    rename(pi_code = user_code)
+  
+  data %<>%
+    left_join(investigator, by="lan_code")
+  
+  if(!is.null(projectcode)) {
+    data %<>%
+      filter(project_code %in% projectcode)
+  }
+  
+  if(!is.null(lancode)) {
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
+  
+  if(!is.null(picode)) {
+    data %<>%
+      filter(pi_code %in% picode)
+  }
+  
+  if(!is.null(departmentcode)) {
+    data %<>%
+      filter(department %in% departmentcode)
+  }
+  
+  if(!is.null(queuename)){
+    queuedata <- hpclog %>% 
+      filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
+               end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
+      filter(queue %in% queuename) %>% 
+      select(project_code) %>% 
+      distinct() %>% 
+      # show_query()
+      pull()
+    
+    data %<>%
+      filter(project_code %in% queuedata)
+  }
+  
+  # data %<>% collect()
+  return(data)
+}
+
+#' Generate a set of user codes
+#' 
+#' @description Returns a data table with a set of associated project and user
+#'   codes. The table can be filtered according to any of the afore-mentioned
+#'   fields in order to generate sets of related codes. Additionally, will
+#'   filter on effective project-user association dates to only show data valid
+#'   during a specified time interval. Note however, that the project-user
+#'   association table underlying this function was created on 2022-04-29, well
+#'   after the implementation of the HPC core and the use of project codes. Thus
+#'   the `create_datetm` field is not an exact proxy for an `effective_datetm`
+#'   stamp, which in many cases would extend back to 2020-08. Thus if a value is
+#'   supplied to `end` that is earlier than `cli_date`, the value for `end` will
+#'   be adjusted. This convenience function is useful for passing in sets of
+#'   codes to be used in other query and filtering functions.
+#'
+#' @param start,end Start and end dates for effective project-lan associations
+#' @param projectcode,usercode,userid A vector of codes for filtering the associations
+#'
+#' @return A tbl_lazy object with several columns containing codes pertaining to the
+#'   defined associations
+#'
+#' @examples
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
+#' data
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="staylo")
+#' data
+
+userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode=NULL, userid=NULL) {
+  
+  if(end <= cli_date) {
+    end <- cli_date + 1
+  }
+  
+  data <- project_user %>% 
+    filter(expiration_date >= start &
+             create_datetm < end
+    ) 
+  
+  if(!is.null(usercode)){
+    data %<>%
+      filter(user_code %in% usercode)
+  }
+  
+  if(!is.null(projectcode)){
+    data %<>% 
+      filter(project_code %in% projectcode) 
+  }
+  
+  if(!is.null(userid)){
+    userdata <- users %>% 
+      filter(username %in% userid) %>% 
+      select(user_code) %>% 
+      pull()
+    
+    data %<>%
+      filter(user_code %in% userdata)
+  }
+  
+  # data %<>% collect()
+  
+  return(data)
+}
+
+
+#' Return usage summary
 #' 
 #' @description 
-#' Returns summary of utilization between a specified start date and the
-#' present. Utilization is binned by month and tier. Additional filters can be
+#' Returns summary of usage between a specified start date and the
+#' present. Usage is binned by month and tier. Additional filters can be
 #' added using the projectcode and groups parameters. If a given query yields no
 #' records, a NULL result is returned. 
 #' 
 #' This function is mostly used in conjunction with `utilChartServer` to
 #' generate the total utilzation plots.
 #'
-#' @param start The start date, usually the date Cybertron went in service, or
-#'   the date when the core was formed
-#' @param end End date
-#' @param projectcode A character vector specifying one or more project codes
-#'   to filter on
-#' @param usercode A character vector of length 1 specifying the user code
-#'   to filter on
+#' @param start,end The start date and end dates to filter on. Jobs are filtered
+#'   on end_datetm (i.e. when the job completes, not when it was queued or
+#'   started.)
 #' @param groups A character vector specifying one field to group by for
 #'   summarizing, usually queue or tier
+#' @param ... Parameters passed to `summarizeLogs`
 #'   
-#' @return A tibble or NULL
+#' @return A tbl_df object or NULL
 #'
 #' @examples
-#' service_date <- lubridate::parse_date_time('2017-09', "ym")
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' 
-#' data <- getUtilization(start='2022-06-20', end='2022-07-20', projectcode=RSC, groups='queue')
+#' start='2022-06-20'
+#' end='2022-07-20'
+#' data <- getUsage(start, end, groups='Queue')
 #' data
-#' data <- getUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, groups='project_name')
+#' data <- getUsage(start, end, groups='User')
+#' data
+#' data <- getUsage(start, end, groups='User')
+#' data
+#' data <- getUsage(start, end, groups='Department')
+#' data
+#' data <- getUsage(start, end, projectcode=RSC, groups="none")
 #' data
 
-
-getUtilization <- function(start, end=today()+1, projectcode=NULL, usercode=NULL, groups=NULL, threshold = 1000000){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    mutate(
-      rundate = date_trunc('month', end_datetm),
-      tier = case_when(
-        queue == 'freeq' ~ 'Tier 1',
-        queue == 'paidq' ~ 'Tier 2',
-        queue == 'longq' ~ 'LongQ',
-        queue %in% c('testq', 'highmemq', 'gpuq', 'gpoq', 'workq') ~ 'Legacy',
-        TRUE ~ 'Tier 3'
-      )
-    ) %>%
-    
-    select(event_jobid, queue, ncpus, duration_min, start_datetm, end_datetm,
-           units, rundate, tier, project_code, user_name)
+getUsage <- function(start, end, groups=NULL, ...){
   
-  if(countRecords(data)==0){
+  stopifnot(!is.reactive(groups))
+
+  logs <- summarizeLogs(start=start, end=end, groups=groups, ...)
+  
+  ## Return NULL if logs are empty 
+  if(is.null(logs)){
     return(NULL)
   }
   
-  data %<>%
-    left_join((project %>%
-                  select(project_code, project_name)), 
-               by="project_code")
+  logs %<>% collect()
   
-  data %<>%
-    left_join((project_lan %>% 
-                 select(project_code, lan_code)), 
-              by = "project_code") %>%
-    left_join((lan %>% 
-                 mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
-                 select(lan_code, PI)), 
-              by = "lan_code") %>% 
-    left_join((users %>% 
-                 select(user_email, department)), 
-              by=c("PI"="user_email"))
-  
-  if(!is.null(projectcode)){
-    data %<>%
-      filter(project_code %in% projectcode)
+  ## Check if the data has been grouped by the value in groups parameter
+  if(!is.null(groups) && !groups%in%colnames(logs)) {
+    message("groups is not in colnames(logs)")
   }
   
-  if(!is.null(usercode)){
-    
-    user <- users %>%
-      filter(user_code == usercode) %>%
-      select(username) %>%
-      pull()
-    
-    data %<>%
-      filter(user_name == user)
-  }
-  
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  if(is.null(groups) | !groups%in%colnames(data)) {
-    data %<>% group_by(rundate)
-  } else {
-    data %<>% group_by(rundate, .data[[groups]])
-  }
-  
-  data %<>%
-    summarize(cpu_hours = (sum(ncpus * duration_min / 60, na.rm=TRUE)), 
-              Utilization = sum(units, na.rm = TRUE)) %>%
+  ## Calculate the cost
+  logs %<>%
+    mutate(Cost = calculateCost(Usage, rundate)) %>%
     arrange(rundate) %>% 
-    collect() %>%
-    mutate(rundate = as.Date(rundate))
+    mutate(rundate = as.Date(rundate)) %>% 
+    cleanLog()
+  
+  return(logs)
 }
 
 
-#' Return utilization
+#' Summarize usage
+#' 
+#' @description Create a summary table of usage, grouped by a given field. Used to produce
+#'   a top chart
 #'
-#' @description A finer grained version of `getUtilization`. This calculates
-#'   utilization per user, usually filtered by projectcode.If a given query
-#'   yields no records, a NULL result is returned.
-#'
-#'   The output is usually further summarized and refined using
-#'   `getUserUtilization` or `getQueueUtilization`.
-#'
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code to
-#'   filter on.
-#' @param projectcode A character vector specifying the project codes
-#'   to filter on
-#'
-#' @return A tibble or NULL
-#'
-#' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#'
-#' data <- filterUtilization(start='2022-06-20', end='2022-07-19', usercode=staylo, projectcode=RSC)
+#' @param start,end The start date and end dates to filter on. Jobs are filtered
+#'   on end_datetm (i.e. when the job completes, not when it was queued or
+#'   started.)
+#' @param groups A character vector specifying one field to group by for
+#'   summarizing, usually queue or tier
+#' @param ... Parameters passed to `summarizeLogs`
+#' 
+#' @return A tbl_df or NULL
+#' 
+#' @examples 
+#' start='2022-06-20'
+#' end='2022-07-20'
+#' 
+#' ## Summarize by user
+#' data <- summarizeUsage(start, end, groups="User")
 #' data
+#' 
+#' ## Summarize by queue, filter on project
+#' data2 <- summarizeUsage(start, end, groups="Queue")
+#' data2
+#' 
+#' ## Summarize by project
+#' data3 <- summarizeUsage(start, end, groups="Project")
+#' data3
+#' 
+#' ## Summarize by Department
+#' data4 <- summarizeUsage(start, end, groups="Department")
+#' data4
+#' 
+#' ## No grouping
+#' data5 <- summarizeUsage(start, end)
+#' data5
 
-filterUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    select(queue, units, user_name, project_code)
-  
-  
-  if(!is.null(projectcode)){
-    data %<>%
-      filter(project_code %in% projectcode)
-  }
-  
-  if(countRecords(data)==0){
+summarizeUsage <- function(start, end, groups='none', ...){
+  if(groups == "none"){
     return(NULL)
   }
   
-  if(is.null(usercode)){
-    data %<>%
-      left_join(
-        (users %>%
-           select(username, user_email)
-        ), 
-        by=c("user_name"="username"))
-  } else {
-    username <- users %>% 
-      filter(user_code %in% usercode) %>% 
-      select(username) %>% 
-      pull() %>% 
-      unique ()
-    
-    data %<>%
-      filter(user_name %in% username) %>% 
-      left_join(
-        (users %>%
-           select(username, user_email, user_code) %>%
-           filter(user_code %in% usercode)
-        ), 
-        by=c("user_name"="username"))
+  if(is.null(groups)){
+    validate("No grouping specified")
   }
   
-  if(countRecords(data)==0){
+  logs <- summarizeLogs(start=start, end=end, groups=groups, ...)
+  
+  if(is.null(logs)){
     return(NULL)
   }
+  
+  logs %<>% collect()
+  
+  logs %<>%
+    mutate(Cost = calculateCost(Usage, rundate))
+  
+  data <- logs %>%
+    group_by(.data[[groups]]) %>% 
+    summarize(Usage = sum(Usage),
+              Cost = sum(Cost)) %>% 
+    # mutate(Cost = calculateCost(Usage, rundate)) %>%
+    # mutate(Cost = Usage * unitrate) %>%
+    cleanLog() %>% 
+    arrange(desc(Usage)) 
+  
+  data[[groups]] <- forcats::fct_reorder(data[[groups]], data$Usage)
   
   return(data)
-  
-}
-
-#' Summarize utilization by user
-#'
-#' @description Further refinement of `filterUtilization`. Summarizes
-#'   utilization and cost per user, usually for a given project. Used to produce
-#'   a top chart by user.
-#'
-#' @param start Start date
-#' @param end End date
-#' @param usernames A character vector specifying one or more usernames to
-#'   filter on.
-#' @param projectcode A character vector specifying one or more project codes
-#'   to filter on
-#'
-#' @return A tibble or NULL
-#'
-#' @examples
-#'  RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' 
-#' data <- getUserUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo, projectcode=RSC)
-#' data
-#' 
-getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
-  data <- filterUtilization(start, end, usercode, projectcode)
-  
-  if(is.null(data)){
-    return(NULL)
-  }
-  
-  
-  data %<>%
-    group_by(user_name, user_email) %>%
-    summarize(utilization = sum(units, na.rm=TRUE),
-              cost = sum(units, na.rm=TRUE) * 0.0002 ) %>%
-    select(user_name, user_email, utilization,cost )%>%
-    collect() %>%
-    ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(user_name = forcats::fct_reorder(user_name, utilization),
-           cost = mycurrency(cost)) %>% 
-    rename(User = user_name,
-           Utilization = utilization,
-           Cost = cost)
 }
 
 
@@ -431,7 +812,7 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #'
 #' @param start Start date
 #' @param end End date
-#' @param threshold An integer value specifiying the monthly utilization threshold 
+#' @param threshold An integer value specifiying the monthly usage threshold 
 #'   over which a user is considered a power user.
 #'   
 #' @return A tibble or NULL
@@ -442,19 +823,19 @@ getUserUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
+             end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
     mutate(
       rundate = date_trunc('month', end_datetm),
     ) %>%
     group_by(user_name, rundate) %>%
-    summarise(utilization = sum(units, na.rm=TRUE)) %>%
+    summarise(usage = sum(units, na.rm=TRUE)) %>%
     
     group_by(rundate) %>%
     mutate(
       usertype = case_when(
-        utilization >= threshold ~ "Power users",
-        utilization > 0 ~ "Regular users"
+        usage >= threshold ~ "Power users",
+        usage > 0 ~ "Regular users"
         )
       ) %>%
     
@@ -465,295 +846,63 @@ getActiveUsers <- function(start, end, threshold = 100000){
     mutate(rundate = as.Date(rundate))
   }
 
-#' Summarize utilization by queue
-#'
-#' @description Further refinement of `filterUtilization`. Summarizes
-#'   utilization and cost per queue, usually for a given project.Used to produce
-#'   a top chart by queue.
-#'
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 the user code to
-#'   filter on.
-#' @param projectcode A character vector specifying the project codes
-#'   to filter on
-#'
-#' @return A tibble or NULL
-#'
-#' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#'
-#' data <- getQueueUtilization(start="2022-06-20", end="2022-07-20", usercode=staylo, projectcode=RSC)
-#' data
-#'
-getQueueUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
-  data <- filterUtilization(start, end, usercode, projectcode)
-  
-  if(is.null(data)){
-    return(NULL)
-  }
-  
-  data %<>%
-    group_by(queue) %>%
-    summarize(utilization = sum(units, na.rm=TRUE),
-              cost = sum(units, na.rm=TRUE) * 0.0002) %>%
-    select(queue, utilization, cost )%>%
-    collect() %>%
-    ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(queue = forcats::fct_reorder(queue, utilization),
-           cost = mycurrency(cost)) %>% 
-    rename(Queue = queue,
-           Utilization = utilization,
-           Cost =cost)
-  
-}
-
-#' Summarize utilization by project
-#'
-#' @description Summarizes utilization and cost per project, for a given date
-#'   range. Used to produce a top chart by project.
-#'
-#' @param start Start date
-#' @param end End date
-#' @param usercode A character vector of length 1 specifying the user code
-#'   to filter on
-#' @param projectcode A character vector specifying the project codes
-#'   to filter on
-#'   
-#' @return A tibble or NULL
-#'
-#' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', usercode=staylo)
-#' data
-#' 
-#' projectcode <- c('207f23bf-acb6-4835-8bfe-142436acb58c', '9164fb2f-42f9-4075-a1f9-e5e52f22fcfc')
-#' data <- getProjectUtilization(start='2022-06-20', end='2022-07-20', projectcode=projectcode)
-#' data
-#' 
-    
-getProjectUtilization <- function(start, end, usercode=NULL, projectcode=NULL){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    left_join(project, by="project_code")
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  
-  if(!is.null(usercode)){
-    user <- users %>%
-      filter(user_code == usercode) %>%
-      select(username) %>%
-      pull()
-    
-    data %<>%
-      filter(user_name == user)
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  if(!is.null(projectcode)){
-    data %<>%
-      filter(project_code %in% projectcode)
-  }
-  
-  if(countRecords(data)==0){
-    return(NULL)
-  }
-  
-  
-  data %<>%
-    select(project_name, units, end_datetm) %>%
-    group_by(project_name) %>%
-    summarize(utilization = sum(units, na.rm=TRUE),
-              cost = sum(units, na.rm=TRUE) * 0.0002) %>%
-    collect() 
-  
-  data %<>%
-    tidyr::replace_na(list(project_name="Unknown")) %>%
-    ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(project_name = forcats::fct_reorder(project_name, utilization),
-           cost = mycurrency(cost)) %>% 
-    rename(Project = project_name,
-           Utilization = utilization,
-           Cost = cost)
-  
-}
-
-#' Summarize utilization by department
-#'
-#' @description Summarizes utilization and cost per department, for a given date
-#'   range. Used to produce a top chart by department
-#'
-#' @param start Start date
-#' @param end End date
-#'
-#' @return A tibble or NULL
-#'
-#' @examples
-#' data <- getDeptUtilization(start='2022-06-20', end='2022-07-20')
-#' data
-#' 
-    
-getDeptUtilization <- function(start, end){
-  data <- hpclog %>%
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>%
-    left_join(
-      (project_lan %>% filter(effective_start_date < to_date(end, 'yyyy-MM-DD') &
-                                effective_end_date >= to_date(start, 'yyyy-MM-DD'))), 
-      by = "project_code") %>%
-    left_join(
-      (lan %>% mutate(PI = coalesce(owner_email, pi_email_or_group_id))), 
-      by = "lan_code"
-    ) %>% 
-    left_join(users, by=c("PI"="user_email")) %>%
-    select(department, units, end_datetm, user_name) %>%
-    group_by(department) %>%
-    summarize(utilization = sum(units, na.rm=TRUE)) %>%
-    collect() %>%
-    mutate(department = replace(department, (department =="" | is.na(department)), "Unknown")) %>%
-    ungroup() %>%
-    arrange(desc(utilization)) %>%
-    mutate(department = forcats::fct_reorder(department, utilization)) %>% 
-    rename(Department = department,
-           Utilization = utilization) 
-  
-}
-
-
-#' Get summary information describing a given LAN
-#'
-#' @description Returns a data table detailing information relating to a given
-#'   LAN, including the LAN, accounting unit, iLab PI, iLab owner (if
-#'   different), expirate dates and effective dates.
-#'
-#' @param projectcode A character vector specifying the project code
-#'   to filter on.
-#'   
-#' @return A tibble
-#' 
-#' @examples 
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#' 
-#' getLanInfo(projectcode = RSC)
-#' 
-
-getLanInfo <- function(projectcode){
-  data <- project_lan %>%
-    filter(project_code %in% projectcode) %>%
-    inner_join(lan, by = "lan_code") %>%
-    select(lan, accounting_unit, pi_email_or_group_id, owner_email,
-           expiration_date, effective_start_date, effective_end_date) %>%
-    collect() %>% 
-    unique()
-  
-  return(data)
-}
-
-#' Get project metadata
-#'
-#' @description Returns a data table containing the record of the specified
-#'   project from project table in registry.
-#'
-#' @param projectcode A character vector of length 1 specifying the project code
-#'   to filter on.
-#'
-#' @return A tibble
-#'
-#' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#'
-#' getProjectInfo(projectcode = RSC)
-#' 
-
-getProjectInfo <- function(projectcode){
-  data <- project %>%
-    filter(project_code==projectcode) %>%
-    collect()
-  return(data)
-}
-
-
-
 #' Get data on projects and their corresponding LANs
 #'
 #' @description Returns a data table containing the record of the specified
 #'   project from project table in registry joined to relevant LAN information
-#'   associated with that project. Designed for use in the users tab to show
+#'   associated with that project. Designed for use in the users screen to show
 #'   project-LAN associations that are available to the user.
 #'
-#' @param usercode A character vector of length 1 specifying the user code
+#' @param projectcode A character vector  specifying the project code(s)
 #'   to filter on.
+#' @param nolan Boolean switch whether or not to include LAN associations   
 #'
-#' @return A tibble
+#' @return A tbl_df with meta data on projects along with (optionally) associated LANs
 #'
 #' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
 #'
-#' data <- getProjectLanInfo(usercode = staylo)
+#' data <- getProjectLanInfo(projectcode = RSC)
 #' data
 #'
+getProjectLanInfo <- function(projectcode, lancode=NULL, nolan=FALSE){
+  
+  data <- project %>% 
+    filter(project_code %in% projectcode) %>% 
+    select(project_code, project_name, project_created_datetm, project_updated_datetm) 
 
-getProjectLanInfo <- function(usercode){
-  data <- project_user %>%
-    filter(user_code %in% usercode) %>%
-    inner_join(project, by = "project_code") %>%
-    inner_join(project_lan, by = "project_code") %>%
-    inner_join(lan, by = "lan_code") %>%
-    select(project_code, project_name, lan, accounting_unit, pi_email_or_group_id, expiration_date.y) %>%
-    mutate(project_expiration=expiration_date.y,
-           PI = pi_email_or_group_id) %>%
-    select(-c(expiration_date.y, pi_email_or_group_id)) %>%
+  if(nolan){
+    data %<>% collect()
+    return(data)
+  }
+  
+  landata <- getLanInfo()
+    
+  data %<>% 
+    left_join(project_lan, by = "project_code")
+  
+  if(!is.null(lancode)){
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
+  
+  data %<>%
+    inner_join(landata, by = "lan_code") %>%
+    select(project_code, project_name, lan, accounting_unit, PI, expiration_date,
+           effective_start_date, effective_end_date, create_datetm, update_datetm,
+           lan_validated_yn,
+           project_created_datetm, project_updated_datetm) %>%
     arrange(project_name) %>%
     collect()
   
   return(data)
 }
 
-#' Get list of authorized users
-#'
-#' @description Returns a data table detailing information on the authorized
-#'   users for a given project.
-#'
-#' @param projectcode A character vector of length 1 specifying the project code
-#'   to filter on.
-#'
-#' @return A tibble
-#'
-#' @examples
-#' RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-#'
-#' getProjectUsers(projectcode = RSC)
-#' 
-
-getProjectUsers <- function(projectcode){
-  data <- project_user %>%
-    filter(project_code %in% projectcode) %>%
-    inner_join(users, by = "user_code") %>%
-    select(username, user_email, department, job_title) %>%
-    collect() %>% 
-    unique() %>% 
-    arrange(username)
-  
-  return(data)
-}
-
-
 #' Get summary information describing a given user
 #'
 #' @description Returns a data table detailing information relating to a given
 #'   user, including the user id, user email, department, and job title.
 #'
-#' @param usercode A character vector of length 1 specifying the user code
+#' @param usercode A character vector specifying the user code(s)
 #'   to filter on.
 #'   
 #' @return A tibble
@@ -767,97 +916,122 @@ getProjectUsers <- function(projectcode){
 
 getUserInfo <- function(usercode){
   data <- users %>%
-    filter(user_code==usercode) %>%
+    filter(user_code %in% usercode) %>%
     collect()
+  
+  uname <- gsub("(.+)\\.(.+)@.+", "\\2, \\1", data$user_email) %>%
+    stringr::str_to_title()
+  
+  data %<>%
+    mutate(user = uname) %>% 
+    relocate(user) %>% 
+    relocate(user_code, .after = job_title) %>% 
+    arrange(user)
+  
   return(data)
 }
 
-#' Get summary information describing project codes for a department
+#' Get summary information describing a given LAN
 #'
-#' @description Returns a data table detailing information relating to all
-#'   project codes where the PI is affiliated with a specified department.
+#' @description Returns a data table detailing information relating to a given
+#'   LAN, including the LAN, accounting unit, PI, and expiration.
 #'
-#' @param dept A character vector specifying the departments to
-#'   filter on. Must be a value(s) returned by `getDeptList`.
-#' @param start Start date
-#' @param end End date
-#'
+#' @param lancode A character vector specifying the lan code(s)
+#'   to filter on.
+#'   
 #' @return A tibble
-#'
-#' @examples
-#' dept <- "Global Infectious Disease"
-#'
-#' data <- getDeptProjects(dept = dept, start='2022-06-20', end='2022-07-20')
+#' 
+#' @examples 
+#' data <- getLanInfo(lancode = RSClan)
 #' data
 #' 
 
-getDeptProjects <- function(dept, start=core_date, end=today()-1){
+getLanInfo <- function(lancode=NULL){
+  data <- lan %>% 
+    # filter(lan_validated_yn == "Y") %>% 
+    filter(!is.na(lan_validated_yn))
+
+  if(!is.null(lancode)){
+    data %<>%
+      filter(lan_code %in% lancode)
+  }
   
-  stopifnot(dept %in% getDeptList())
+  data %<>% 
+    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>% 
+    select(lan_code, lan, accounting_unit, PI, expiration_date, lan_validated_yn) 
   
-  deptLanInfo <- users %>%
-    filter(department %in% dept) %>%
-    select(user_email) %>%
-    inner_join(
-      (lan %>%
-         mutate(PI = coalesce(owner_email, pi_email_or_group_id))
-      ), 
-      by=c('user_email'='PI')) 
-  
-  deptLanInfo %<>% 
-    inner_join(project_lan, by="lan_code") %>%
-    inner_join(project, by="project_code") %>%
-    filter(effective_end_date >= start &
-             effective_start_date < end
-    ) %>% 
-    rename(PI = user_email) %>%
-    select(PI, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
-    collect() %>% 
-    arrange(PI, project_name) 
-  
-  return(deptLanInfo)
+  return(data)
 }
 
-#' Get summary information describing project codes for a PI
+#' Populate Info boxes on screens
 #'
-#' @description Returns a data table detailing information relating to all
-#'   project codes for a PI
+#' @description Helper function that parses the hpclogs for metadata related to
+#'   the major components of the backend (i.e. users, projects, LANs, etc). Used
+#'   to populate the info boxes on each screen of the interface.
 #'
-#' @param dept A character vector specifying the PI user_code to
-#'   filter on. Must be a usercode value(s) returned by `getPIList`.
-#' @param start Start date
-#' @param end End date
-#'
-#' @return A tibble
-#'
-#' @examples
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#'
-#' data <- getPIProjects(user = staylo, start='2022-06-20', end='2022-07-20')
+#' @param screenname A character vector specifying the subject of an individual
+#'   screen, and thus dictating what information to parse and pass along.
+#' @param usercode Parameter to be passed to underlying getUserInfo function.
+#'   
+#' @return An HTML string
+#'   
+#' @examples 
+#' data <- parseInfo(screenname = "User", usercode=staylo)
 #' data
 #' 
-
-getPIProjects <- function(user, start=core_date, end=today()-1){
+#' data <- parseInfo(screenname = "LAN", lancode = RSClan)
+#' data
+#' 
+parseInfo <- function(screenname, usercode=NULL, projectcode=NULL, picode=NULL, lancode=NULL) {
+  stopifnot(screenname %in% c("User", "Project", "Investigator", "LAN", "Department", "Queue"))
   
-  stopifnot(user %in% getPIList()$user_code)
+  if(screenname == "User" & !is.null(usercode)){
+    userInfo <- getUserInfo(usercode)
+    
+    str1 <- paste0("<h4>User ID:</h4> ", userInfo$username)
+    str2 <- paste0("<h4>User email:</h4> ",userInfo$user_email)
+    str3 <- paste0("<h4>Department:</h4> ",userInfo$department)
+    str4 <- paste0("<h4>Title:</h4> ",userInfo$job_title)
+    str5 <- paste0("<h4>User code:</h4> ",userInfo$user_code)
+    
+    return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
+  }
   
-  pi_lans <- lan %>%
-    mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
-    select(PI, lan_code, lan, accounting_unit) %>%
-    distinct() %>%
-    left_join(users, by=c("PI"="user_email")) %>%
-    select(user_code, username, PI, lan_code, lan, accounting_unit) %>%
-    filter(user_code == user)
+  if(screenname == "Project" & !is.null(projectcode)){
+    projectInfo <- getProjectLanInfo(projectcode=projectcode, nolan=TRUE)
+    
+    str1 <- paste0("<h4>Project Name:</h4> ",projectInfo$project_name)
+    str2 <- paste0("<h4>Project Code:</h4> ",projectInfo$project_code)
+    str3 <- paste0("<h4>Date project created:</h4> ",projectInfo$project_created_datetm)
+    str4 <- paste0("<h4>Date project modified:</h4> ",projectInfo$project_updated_datetm)
+    
+    return(HTML(paste(str1, str2, str3, str4, sep='<br/>')))
+  }
   
-  piLanInfo<- pi_lans %>%
-    inner_join(project_lan, by="lan_code") %>%
-    inner_join(project, by="project_code") %>%
-    filter(effective_end_date >= start &
-             effective_start_date < end
-    ) %>%
-    select(PI, project_code, project_name, lan, accounting_unit, effective_start_date, effective_end_date) %>%
-    collect() %>% 
-    arrange(PI, project_name) 
+  if(screenname == "Investigator" & !is.null(picode)){
+    userInfo <- getUserInfo(usercode=picode)
+    
+    str1 <- paste0("<h4>User ID:</h4> ", userInfo$username)
+    str2 <- paste0("<h4>User email:</h4> ",userInfo$user_email)
+    str3 <- paste0("<h4>Department:</h4> ",userInfo$department)
+    str4 <- paste0("<h4>Title:</h4> ",userInfo$job_title)
+    str5 <- paste0("<h4>User code:</h4> ",userInfo$user_code)
+    
+    return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
+  }
   
-  return(piLanInfo)
+  if(screenname == "LAN" & !is.null(lancode)){
+    lanInfo <- getLanInfo(lancode = lancode) %>% collect()
+    
+    str1 <- paste0("<h4>LAN ID:</h4> ", lanInfo$lan)
+    str2 <- paste0("<h4>Accounting Unit:</h4> ",lanInfo$accounting_unit)
+    str3 <- paste0("<h4>Owner:</h4> ",lanInfo$PI)
+    str4 <- paste0("<h4>Expiration:</h4> ",lanInfo$expiration_date)
+    str5 <- paste0("<h4>LAN code:</h4> ",lanInfo$lan_code)
+    
+    return(HTML(paste(str1, str2, str3, str4, str5, sep='<br/>')))
+  }
+  
+  
+  return (HTML("No data"))
 }

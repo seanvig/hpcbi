@@ -8,17 +8,16 @@
 #' @noRd
 app_ui <- function(request) {
   
-  ## Sidebar layout 
+  ## Sidebar layout -------
   sidebar <- dashboardSidebar(
     sidebarMenu(
-      
-      menuItem("Utilization", tabName='util', icon = icon("dashboard")),
-      menuItem("User", tabName='user', icon=icon("user")),
+      menuItem("Usage", tabName='util', icon = icon("dashboard")),
+      menuItem("User", tabName='user', icon=icon("user")),      
       menuItem("Project", tabName='proj', icon=icon("file")),
       menuItem("Investigator", tabName='pi', icon=icon("flask")),
+      menuItem("LAN", tabName='lan', icon=icon("sack-dollar")),
       menuItem("Department", tabName='dept', icon=icon("building")),
-      
-      menuItem("Cost Recovery", tabName='etm', icon=icon("file-invoice-dollar", lib = "font-awesome")),
+      menuItem("Queue", tabName='queue', icon=icon("laptop")),
       
       tags$footer(title="Your footer here", align = "right", style = "
                   position:absolute;
@@ -34,7 +33,7 @@ app_ui <- function(request) {
     )
   )
   
-  ## Body layout
+  ## Body layout -----------
   body <- dashboardBody(
     # Font options for validation messages
     tags$head(
@@ -46,50 +45,51 @@ app_ui <- function(request) {
     ),
     
     tabItems(
-      # Utilization tab content
+      # Usage screen content
       tabItem(tabName='util',
-              mod_tab_utilization_ui('util', date=service_date)
+              mod_screen_usage_ui('util', date=service_date)
       ),
-      # Project tab content
+      
+      # Project screen content
       tabItem(tabName='proj',
-              mod_tab_projects_ui('proj', date=core_date)
+              mod_screen_template_ui('proj', screenname = "Project", date=service_date)
       ),
       
-      # User tab content
+      # User screen content
       tabItem(tabName='user',
-              mod_tab_user_ui('user', date=core_date)
+              mod_screen_template_ui('user', screenname = "User", date=service_date)
       ),
       
-      # Investigator tab content
+      # Investigator screen content
       tabItem(tabName='pi',
-              mod_tab_pi_ui('pi', date=core_date)
+              mod_screen_template_ui('pi', screenname = "Investigator", date=service_date)
       ),
       
-      
-      # Department tab content
+      # Investigator screen content
+      tabItem(tabName='lan',
+              mod_screen_template_ui('lan', screenname = "LAN", date=service_date)
+      ),
+      # Department screen content
       tabItem(tabName='dept',
-              mod_tab_dept_ui('dept', date=core_date)
+              mod_screen_template_ui('dept', screenname = "Department", date=service_date)
       ),
-      
-      # Cost recovery tab content
-      tabItem(tabName='etm',
-              mod_tab_etm_ui('etm')
+      # Queue screen content
+      tabItem(tabName='queue',
+              mod_screen_template_ui('queue', screenname = "Queue", date=service_date)
       )
     )
   )
-  
   
   tagList(
     # Leave this function for adding external resources
     golem_add_external_resources(),
     # Your application UI logic
     dashboardPage(
-      dashboardHeader(title = "HPC Utilization"),
+      dashboardHeader(title = "HPC Usage"),
       sidebar,
       body
     )
   )
-
 }
 
 #' Add external Resources to the Application

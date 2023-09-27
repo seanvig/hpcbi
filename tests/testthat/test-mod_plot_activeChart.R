@@ -1,7 +1,7 @@
 testServer(
   mod_plot_activeChart_server,
   # Add here your module params
-  args = list()
+  args = list(df=reactive({readRDS(test_path("fixtures", "activeUsers.rds"))}), group=reactive('usertype'))
   , {
     ns <- session$ns
     expect_true(

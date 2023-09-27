@@ -4,10 +4,10 @@
 \alias{getLanInfo}
 \title{Get summary information describing a given LAN}
 \usage{
-getLanInfo(projectcode)
+getLanInfo(lancode = NULL)
 }
 \arguments{
-\item{projectcode}{A character vector specifying the project code
+\item{lancode}{A character vector specifying the lan code(s)
 to filter on.}
 }
 \value{
@@ -15,12 +15,10 @@ A tibble
 }
 \description{
 Returns a data table detailing information relating to a given
-  LAN, including the LAN, accounting unit, iLab PI, iLab owner (if
-  different), expirate dates and effective dates.
+  LAN, including the LAN, accounting unit, PI, and expiration.
 }
 \examples{
-RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-
-getLanInfo(projectcode = RSC)
+data <- getLanInfo(lancode = RSClan)
+data
 
 }

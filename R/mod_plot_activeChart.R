@@ -20,6 +20,9 @@ mod_plot_activeChart_ui <- function(id, label="activeChart"){
 #'
 #' @noRd 
 mod_plot_activeChart_server <- function(id, df, group, ...){
+  stopifnot(is.reactive(df))
+  stopifnot(is.reactive(group))
+  
   moduleServer( id, function(input, output, session){
     ns <- session$ns
     
@@ -47,8 +50,6 @@ mod_plot_activeChart_server <- function(id, df, group, ...){
       ggplotly(p)
       
     })
-    
- 
   })
 }
     

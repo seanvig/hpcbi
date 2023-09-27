@@ -26,6 +26,6 @@ onStop(function() {
 hpclog <- dplyr::tbl(db, "hpc_log") %>% filter(start_datetm != "1970-01-01")
 project <- dplyr::tbl(db, "project")
 users <- dplyr::tbl(db, "users")
-project_lan <- dplyr::tbl(db, "project_lan")
+lan <- dplyr::tbl(db, "lan") %>% filter(lan_validated_yn == "Y")
+project_lan <- dplyr::tbl(db, "project_lan") %>% right_join(lan %>% select(lan_code), by="lan_code")
 project_user <- dplyr::tbl(db, "project_user")
-lan <- dplyr::tbl(db, "lan")

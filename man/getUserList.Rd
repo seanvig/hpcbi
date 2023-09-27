@@ -4,7 +4,7 @@
 \alias{getUserList}
 \title{List all the users in the users registry}
 \usage{
-getUserList()
+getUserList(usercode = NULL)
 }
 \value{
 A named character vector of user codes
@@ -14,6 +14,7 @@ Used to populate `selectInput` dropdown
 }
 \examples{
 \dontrun{
-getUserList()
+data <- getUserList()
+data
 }
 }
