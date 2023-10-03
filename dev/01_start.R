@@ -51,7 +51,7 @@ golem::use_recommended_tests()
 
 ## Favicon ----
 # If you want to change the favicon (default is golem's one)
-golem::use_favicon(path="inst/app/www/rsc_icon.ico") # path = "path/to/ico". Can be an online file.
+golem::use_favicon(path="inst/app/www/cybertron.ico") # path = "path/to/ico". Can be an online file.
 # golem::remove_favicon() # Uncomment to remove the default favicon
 
 ## Add helper functions ----
