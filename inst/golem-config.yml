@@ -1,6 +1,6 @@
 default:
   golem_name: hpcbi
-  golem_version: 3.6.11
+  golem_version: 3.6.12
   app_prod: no
 production:
   app_prod: yes
