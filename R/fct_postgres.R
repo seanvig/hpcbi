@@ -2,6 +2,8 @@
 #'
 #' @description Values and functions setting up the postgress connection to the
 #'   hpc logs
+#'   
+#' @import RPostgreSQL
 #'
 #' @noRd
 
