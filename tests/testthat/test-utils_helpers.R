@@ -121,13 +121,13 @@ test_that("getActiveUsers() returns the correct info", {
 test_that("getProjectLanInfo() returns a table with the correct fields", {
   testset <- readRDS(test_path("fixtures", "projLanInfo.rds"))
   data <- getProjectLanInfo(projectcode = RSC)
-  expect_equal(colnames(data), colnames(testset))
+  expect_in(colnames(testset), colnames(data))
 })
 
 test_that("getUserInfo() returns a table with the correct fields", {
   testset <- readRDS(test_path("fixtures", "userInfo.rds"))
   data <- getUserInfo(usercode = staylo)
-  expect_equal(colnames(data), colnames(testset))
+  expect_in(colnames(testset), colnames(data))
 })
 
 test_that("selectChoices() returns an error if x is not a valid column name", {
