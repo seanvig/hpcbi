@@ -27,7 +27,7 @@
 
 summarizeLogs <- function(start, end, interval='Month', groups='none', 
                           projectcode=NULL, usercode=NULL, queuename=NULL, 
-                          showQuery = FALSE) {
+                          showQuery = FALSE, summarize=TRUE) {
   
   stopifnot(interval %in% c("Week", "Month", "Year", "Billing"))
   stopifnot(!is.null(groups))
@@ -107,6 +107,11 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
   } else {
     logs %<>%
       mutate(rundate = DATE_TRUNC(interval, end_datetm))
+  }
+  
+  ## return logs if requested -------
+  if(!summarize){
+    return(logs)
   }
   
   ## Summarize the table ------
