@@ -12,6 +12,7 @@
 #' @importFrom shiny NS tagList 
 #' @importFrom lubridate today
 #' @importFrom shinycssloaders withSpinner
+#' @import readr
 #' 
 mod_sub_job_ui <- function(id, label = "Job"){
   ns <- NS(id)

@@ -9,7 +9,7 @@
 #' @noRd 
 #'
 #' @importFrom shiny NS tagList 
-#' @importFrom zeallot "%<-%"
+#' @import zeallot
 #' 
 mod_sub_selector_inputDates <- function(id, min, start){
   stopifnot(!is.reactive(min))

@@ -230,6 +230,7 @@ topPlotColorPalette <- function(groups){
 #' @return An unformated numeric vector of the cost
 #' @examples 
 #' units <- c(3034296.92,23239986.30,2517895.80)
+#' units <- 17903765.93
 #' cost <- calculateCost(units, '2023-07-19') 
 #' cost
 #' 
@@ -242,6 +243,8 @@ calculateCost <- Vectorize(function(units, date=NULL){
   brackets <- c(2.5E6,5E6,10E6,20E6,30E6,40E6,Inf)
   rates <- c(unitrate, unitrate*0.8, unitrate*0.4, unitrate*0.2, unitrate*0.1, unitrate*0.05, unitrate*0.025)
   
+  # Note, diff operates pairwise across a vector and will zero out repeated
+  # values at the end from the `pmin`
   cost <- sum(diff(c(0,pmin(units, brackets)))* rates)
   return(cost)
 }) 
@@ -550,12 +553,14 @@ projectFilter <- function(start=service_date,
                           picode=NULL, 
                           departmentcode=NULL,
                           queuename=NULL) {
+  ## project_lan associations filtered by effective dates overlapping a given date range
   data <- project_lan %>% 
     filter(effective_end_date >= start &
              effective_start_date < end
     ) %>% 
     select(project_code, lan_code)
   
+  ## Owners in lan table identified in user table and their user_code and department returned
   investigator <- lan %>% 
     mutate(PI = coalesce(owner_email, pi_email_or_group_id)) %>%
     select(PI, lan_code) %>% 
@@ -563,29 +568,35 @@ projectFilter <- function(start=service_date,
     select(user_code, department, lan_code) %>% 
     rename(pi_code = user_code)
   
+  ## Join pi_code to project and lan codes
   data %<>%
     left_join(investigator, by="lan_code")
   
+  ## filter by project code
   if(!is.null(projectcode)) {
     data %<>%
       filter(project_code %in% projectcode)
   }
   
+  ## filter by lan code
   if(!is.null(lancode)) {
     data %<>%
       filter(lan_code %in% lancode)
   }
   
+  ## filter by pi code
   if(!is.null(picode)) {
     data %<>%
       filter(pi_code %in% picode)
   }
   
+  ## filter by department name
   if(!is.null(departmentcode)) {
     data %<>%
       filter(department %in% departmentcode)
   }
   
+  ## filter on project codes associated with jobs submitted to queue within date range
   if(!is.null(queuename)){
     queuedata <- hpclog %>% 
       filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
@@ -599,6 +610,9 @@ projectFilter <- function(start=service_date,
     data %<>%
       filter(project_code %in% queuedata)
   }
+  
+  ## Keep only unique rows
+  data %<>% distinct()
   
   # data %<>% collect()
   return(data)

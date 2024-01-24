@@ -425,17 +425,42 @@ end <- "2023-08-20"
 
 Some code for troubleshooting during `addLanInfo` to look for potential duplication
 ```{r}
+
+start <- service_date
+end <- today()
+
+logs <- summarizeLogs(start, end, groups = "PI", summarize = FALSE)
+
 #How many jobs are duplicated:
-d2 %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% ungroup() %>% summarise(n())
+logs %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% ungroup() %>% summarise(n())
 
 #What are the jobids that are duplicated
-duplicated <- d2 %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% pull(event_jobid)
+duplicated <- logs %>% group_by(event_jobid) %>% summarize(count = n()) %>% filter(count>1) %>% pull(event_jobid)
 
 #Examine the records that are duplicated
-suspect <- d2 %>% filter(event_jobid %in% duplicated) %>% collect()
+suspect <- logs %>% filter(event_jobid %in% duplicated) %>% collect()
 ```
 
+Why do I get duplication of some jobs?
+```{r}
+jobid <- '106839.pplhpc1hn2.childrens.sea.kids'
+
+logs <- hpclog %>%
+  filter(event_jobid == jobid)
+
+logs %>% 
+  left_join(project_lan %>% select(-c(create_datetm, update_datetm)), by = "project_code") %>% 
+  filter(is.na(lan_code) ||
+           (floor_date(end_datetm, unit='day') >= effective_start_date &&
+              floor_date(end_datetm, unit='day') < effective_end_date)) %>% 
+  left_join(projectFilter(start=start, end=end), by=c("lan_code", "project_code"))
+
+
   
+  
+    
+```
+
 ```{r}
 data <- filterLogs(start='2023-07-20', end='2023-08-20', projectcode = '7c365927-524c-4ceb-bdf5-9d8559106983')
 
