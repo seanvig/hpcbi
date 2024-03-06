@@ -18,7 +18,8 @@
 test_that("getUsage() returns the correct info when grouping by queue", {
   testset <- readRDS(test_path("fixtures", "getUsage_Queue.rds"))
   data <- getUsage(start='2022-06-20', end='2022-06-21', 
-                   groups='Queue')
+                   groups='Queue') %>%
+    arrange(rundate, Queue)
   expect_s3_class(data, "tbl_df")
   expect_equal(data, testset)
 })
