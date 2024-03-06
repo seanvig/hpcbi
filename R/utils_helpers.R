@@ -737,7 +737,7 @@ getUsage <- function(start, end, groups=NULL, ...){
   ## Calculate the cost
   logs %<>%
     mutate(Cost = calculateCost(Usage, rundate)) %>%
-    arrange(rundate, Queue) %>% 
+    arrange(rundate) %>% 
     mutate(rundate = as.Date(rundate)) %>% 
     cleanLog()
   
