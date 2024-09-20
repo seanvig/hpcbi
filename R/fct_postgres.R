@@ -18,7 +18,7 @@ db <- pool::dbPool(
   dbname="p_hpc_registration",
   host="ppldss01",
   user="svc_rsc_hpc_log",
-  password = system("cat /depot/apps/.svc/.ro", intern=TRUE)
+  password = system("cat ~/.ssh/.svc/.ro", intern=TRUE)
 )
 onStop(function() {
   pool::poolClose(db)
