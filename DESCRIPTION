@@ -27,7 +27,8 @@ Imports:
     shinycssloaders,
     shinydashboard,
     tibble,
-    tidyr
+    tidyr,
+    zeallot
 Encoding: UTF-8
 LazyData: true
 RoxygenNote: 7.2.3
