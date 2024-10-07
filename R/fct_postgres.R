@@ -16,7 +16,7 @@ pgdrv <- DBI::dbDriver(drvName = "PostgreSQL")
 db <- pool::dbPool(
   pgdrv,
   dbname="p_hpc_registration",
-  host="ppldss01",
+  host="ppldss01.childrens.sea.kids",
   user="svc_rsc_hpc_log",
   password = system("cat ~/.ssh/.svc/.ro", intern=TRUE)
 )
