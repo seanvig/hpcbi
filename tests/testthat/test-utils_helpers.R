@@ -46,11 +46,11 @@ test_that("required fields in 'lan' table exist", {
 })
 
 test_that("getTotalUsers() returns a number", {
-  expect_vector(getTotalUsers(), ptype=double(), size=1)
+  expect_vector(getTotalUsers(), ptype=integer(), size=1)
 })
 
 test_that("getTotalProjects() returns a number", {
-  expect_vector(getTotalProjects(), ptype = double(), size=1)
+  expect_vector(getTotalProjects(), ptype = integer(), size=1)
 })
 
 test_that("getTotalDepts() returns a number", {

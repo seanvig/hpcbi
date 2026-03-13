@@ -6,9 +6,9 @@ service_date <- lubridate::parse_date_time('2017-09', "ym")
 core_date <- lubridate::parse_date_time('2020-08', "ym")
 cli_date <- as.Date('2022-04-29')
 bracket_date <- as.Date("2023-06-21")
-RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-RSClan <- "c2ad554a-c32c-45b7-bd47-6b0e01c46e8e"
+RSC <- "PROJ-PCG"
+staylo <- "abrow"
+RSClan <- "BINFO01"
 
 milestones <- data.frame(
   date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
