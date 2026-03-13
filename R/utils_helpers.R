@@ -599,9 +599,9 @@ projectFilter <- function(start=service_date,
   ## filter on project codes associated with jobs submitted to queue within date range
   if(!is.null(queuename)){
     queuedata <- hpclog %>% 
-      filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
-               end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
-      filter(queue %in% queuename) %>% 
+      filter(end_datetm >= !!start &
+               end_datetm < !!end) %>%
+      filter(queue %in% queuename) %>%
       select(project_code) %>% 
       distinct() %>% 
       # show_query()
@@ -837,14 +837,17 @@ summarizeUsage <- function(start, end, groups='none', ...){
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
-    filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
-             end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= !!start &
+             end_datetm < !!end) %>%
+    select(user_name, end_datetm, units) %>%
+    collect() %>%
     mutate(
-      rundate = date_trunc('month', end_datetm),
+      end_datetm = as.POSIXct(end_datetm, tz = "UTC"),
+      rundate = floor_date(end_datetm, 'month'),
     ) %>%
     group_by(user_name, rundate) %>%
-    summarise(usage = sum(units, na.rm=TRUE)) %>%
-    
+    summarise(usage = sum(units, na.rm=TRUE), .groups = "drop") %>%
+
     group_by(rundate) %>%
     mutate(
       usertype = case_when(
@@ -852,11 +855,10 @@ getActiveUsers <- function(start, end, threshold = 100000){
         usage > 0 ~ "Regular users"
         )
       ) %>%
-    
+
     group_by(rundate, usertype) %>%
-    summarize(count=n()) %>%
+    summarize(count=n(), .groups = "drop") %>%
     arrange(desc(rundate)) %>%
-    collect() %>%
     mutate(rundate = as.Date(rundate))
   }
 

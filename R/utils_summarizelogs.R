@@ -34,8 +34,8 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
 
   ## Filter hpclogs------
   logs <- hpclog %>%
-    filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
-             end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= !!start &
+             end_datetm < !!end) %>%
     select(event_jobid, queue, ncpus, duration_min, start_datetm, end_datetm,
            units, project_code, user_name, account)
   
@@ -80,8 +80,8 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
     logs %<>% 
       left_join(project_lan %>% select(-c(create_datetm, update_datetm)), by = "project_code") %>% 
       filter(is.na(lan_code) ||
-               (floor_date(end_datetm, unit='day') >= effective_start_date &&
-                  floor_date(end_datetm, unit='day') < effective_end_date)) 
+               (substr(end_datetm, 1, 10) >= effective_start_date &&
+                  substr(end_datetm, 1, 10) < effective_end_date))
     
     ## Join PI and Department codes
     logs %<>% 
@@ -92,6 +92,10 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
       mutate(pi_code = coalesce(pi_code, account))
   }
   
+  ## Collect to R before date calculations (floor_date/as.Date not SQL-translatable)
+  logs <- dplyr::collect(logs) %>%
+    mutate(end_datetm = as.POSIXct(end_datetm, tz = "UTC"))
+
   ## Calculate rundate based on interval -------
   if(interval == 'Billing'){
     # logs %<>% billingCycle()
@@ -99,14 +103,16 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
     logs %<>%
       mutate(day = lubridate::day(end_datetm),
              month = lubridate::month(end_datetm),
-             year = lubridate::year(end_datetm)) %>% 
-      mutate(billing_month = ifelse(day >=20, month+1, month))  %>% 
-      mutate(rundate = TO_DATE(paste(year, billing_month, '20', sep="-"), 'yyyy-mm-dd')) %>% 
-      select(-c(day, month, year, billing_month))
+             year = lubridate::year(end_datetm)) %>%
+      mutate(billing_month = ifelse(day >= 20, month + 1L, month),
+             billing_year  = ifelse(day >= 20 & month == 12L, year + 1L, year),
+             billing_month = ifelse(billing_month > 12L, 1L, billing_month)) %>%
+      mutate(rundate = as.Date(paste(billing_year, billing_month, '20', sep="-"))) %>%
+      select(-c(day, month, year, billing_month, billing_year))
     
   } else {
     logs %<>%
-      mutate(rundate = DATE_TRUNC(interval, end_datetm))
+      mutate(rundate = floor_date(end_datetm, tolower(interval)))
   }
   
   ## return logs if requested -------
@@ -146,8 +152,7 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
   ## Join to user table to add user_code, username, and user_email
   if(groups == "User"){
     logs %<>%
-      left_join((users %>%
-                   select(username, user_email)),
+      left_join(dplyr::collect(users %>% select(username, user_email)),
                 by=c("user_name"="username")
       ) %>%
       mutate(User = user_email) %>%
@@ -183,8 +188,7 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
   ## Join to project table to add Project field containing project pretty name
   if(groups == "Project"){
     logs %<>%
-      left_join((project %>%
-                   select(project_code, project_name)),
+      left_join(dplyr::collect(project %>% select(project_code, project_name)),
                 by="project_code") %>%
       rename("Project"="project_name") %>% 
       select(Project, rundate, Usage)
@@ -194,9 +198,8 @@ summarizeLogs <- function(start, end, interval='Month', groups='none',
   ## Join to user table to get PI information
   if(groups == "PI"){
     logs %<>%
-      left_join((users %>%
-                   select(user_code, user_email) %>%
-                   rename("pi_email"="user_email")),
+      left_join(dplyr::collect(users %>% select(user_code, user_email) %>%
+                                rename("pi_email"="user_email")),
                 by=c("pi_code"="user_code"))
     
     ## create PI fields
