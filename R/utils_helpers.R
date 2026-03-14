@@ -538,7 +538,7 @@ getQueueList <- function(){
 #' @examples
 #' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
 #' data
-#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="sceaq")
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="small_jobs.q")
 #' data
 #' 
 #' data <- projectFilter(start = "2022-06-20", end = "2022-07-20")
@@ -642,7 +642,7 @@ projectFilter <- function(start=service_date,
 #' @examples
 #' data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
 #' data
-#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="staylo")
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="abrown")
 #' data
 
 userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode=NULL, userid=NULL) {
@@ -924,8 +924,6 @@ getProjectLanInfo <- function(projectcode, lancode=NULL, nolan=FALSE){
 #' @return A tibble
 #' 
 #' @examples 
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' 
 #' data <- getUserInfo(usercode = staylo)
 #' data
 #' 
