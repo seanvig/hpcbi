@@ -19,8 +19,8 @@
 
 getJobLogs <- function(start, end, usercode=NULL, projectcode=NULL, queuename=NULL) {
   data <- hpclog %>% 
-    filter(end_datetm >= to_date(start, 'yyyy-MM-DD') & 
-             end_datetm < to_date(end, 'yyyy-MM-DD')) %>% 
+    filter(end_datetm >= !!start &
+             end_datetm < !!end) %>%
     relocate(event_jobid) %>% 
     relocate(ends_with("datetm"), .after=event_type) 
   
@@ -166,9 +166,13 @@ getTimeUsage <- function(...) {
     select(event_jobid, jobname, queue, user_name, exit_status, start_datetm, end_datetm, 
            units, queue_datetm, duration_min) %>% 
     arrange(desc(end_datetm)) %>%
-    head(5000) %>% 
-    collect() %>% 
-    mutate(queue = lubridate::time_length(start_datetm - queue_datetm, unit = "minute")) %>% 
+    head(5000) %>%
+    collect() %>%
+    mutate(
+      start_datetm  = as.POSIXct(start_datetm,  tz = "UTC"),
+      queue_datetm  = as.POSIXct(queue_datetm,  tz = "UTC"),
+      queue = lubridate::time_length(start_datetm - queue_datetm, unit = "minute")
+    ) %>%
     rename(execution = duration_min) %>% 
     tidyr::pivot_longer(cols = c(queue, execution),
                         names_to = "variable",

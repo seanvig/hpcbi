@@ -6,9 +6,9 @@ service_date <- lubridate::parse_date_time('2017-09', "ym")
 core_date <- lubridate::parse_date_time('2020-08', "ym")
 cli_date <- as.Date('2022-04-29')
 bracket_date <- as.Date("2023-06-21")
-RSC <- "207f23bf-acb6-4835-8bfe-142436acb58c"
-staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-RSClan <- "c2ad554a-c32c-45b7-bd47-6b0e01c46e8e"
+RSC <- "PROJ-PCG"
+staylo <- "abrow"
+RSClan <- "BINFO01"
 
 milestones <- data.frame(
   date=as.Date(c("2018-10-01", "2020-03-01", "2020-03-15", "2020-07-01", 
@@ -538,7 +538,7 @@ getQueueList <- function(){
 #' @examples
 #' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", picode=staylo)
 #' data
-#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="sceaq")
+#' data <- projectFilter(start = "2022-06-20", end = "2022-07-20", queuename="small_jobs.q")
 #' data
 #' 
 #' data <- projectFilter(start = "2022-06-20", end = "2022-07-20")
@@ -599,9 +599,9 @@ projectFilter <- function(start=service_date,
   ## filter on project codes associated with jobs submitted to queue within date range
   if(!is.null(queuename)){
     queuedata <- hpclog %>% 
-      filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
-               end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
-      filter(queue %in% queuename) %>% 
+      filter(end_datetm >= !!start &
+               end_datetm < !!end) %>%
+      filter(queue %in% queuename) %>%
       select(project_code) %>% 
       distinct() %>% 
       # show_query()
@@ -642,7 +642,7 @@ projectFilter <- function(start=service_date,
 #' @examples
 #' data <- userFilter(start = "2022-06-20", end = "2022-07-20", projectcode=RSC)
 #' data
-#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="staylo")
+#' data <- userFilter(start = "2022-06-20", end = "2022-07-20", userid="abrown")
 #' data
 
 userFilter <- function(start=cli_date, end=today(), usercode = NULL, projectcode=NULL, userid=NULL) {
@@ -837,14 +837,17 @@ summarizeUsage <- function(start, end, groups='none', ...){
 #' 
 getActiveUsers <- function(start, end, threshold = 100000){
   hpclog %>%
-    filter(end_datetm >= TO_DATE(start, 'yyyy-MM-DD') & 
-             end_datetm < TO_DATE(end, 'yyyy-MM-DD')) %>%
+    filter(end_datetm >= !!start &
+             end_datetm < !!end) %>%
+    select(user_name, end_datetm, units) %>%
+    collect() %>%
     mutate(
-      rundate = date_trunc('month', end_datetm),
+      end_datetm = as.POSIXct(end_datetm, tz = "UTC"),
+      rundate = floor_date(end_datetm, 'month'),
     ) %>%
     group_by(user_name, rundate) %>%
-    summarise(usage = sum(units, na.rm=TRUE)) %>%
-    
+    summarise(usage = sum(units, na.rm=TRUE), .groups = "drop") %>%
+
     group_by(rundate) %>%
     mutate(
       usertype = case_when(
@@ -852,11 +855,10 @@ getActiveUsers <- function(start, end, threshold = 100000){
         usage > 0 ~ "Regular users"
         )
       ) %>%
-    
+
     group_by(rundate, usertype) %>%
-    summarize(count=n()) %>%
+    summarize(count=n(), .groups = "drop") %>%
     arrange(desc(rundate)) %>%
-    collect() %>%
     mutate(rundate = as.Date(rundate))
   }
 
@@ -922,8 +924,6 @@ getProjectLanInfo <- function(projectcode, lancode=NULL, nolan=FALSE){
 #' @return A tibble
 #' 
 #' @examples 
-#' staylo <- "c663d2be-2e84-4b34-abc9-1ca8f90ea9c6"
-#' 
 #' data <- getUserInfo(usercode = staylo)
 #' data
 #' 
